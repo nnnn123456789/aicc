@@ -14,6 +14,31 @@ struct TagScope {
 };
 static TagScope *tag_scope;
 
+// typedef names, flat (single scope for now).
+typedef struct TypedefScope TypedefScope;
+struct TypedefScope {
+    TypedefScope *next;
+    char *name;
+    Type *ty;
+};
+static TypedefScope *typedef_scope;
+
+static Type *find_typedef(Token *tok) {
+    if (tok->kind != TK_IDENT) return NULL;
+    for (TypedefScope *s = typedef_scope; s; s = s->next)
+        if ((int)strlen(s->name) == tok->len && !memcmp(s->name, tok->loc, tok->len))
+            return s->ty;
+    return NULL;
+}
+
+static void push_typedef(char *name, Type *ty) {
+    TypedefScope *s = calloc(1, sizeof(TypedefScope));
+    s->name = name;
+    s->ty = ty;
+    s->next = typedef_scope;
+    typedef_scope = s;
+}
+
 static Type *find_tag(Token *tok) {
     for (TagScope *s = tag_scope; s; s = s->next)
         if ((int)strlen(s->name) == tok->len && !memcmp(s->name, tok->loc, tok->len))
@@ -218,6 +243,7 @@ static Node *mul(Token **rest, Token *tok);
 static Node *unary(Token **rest, Token *tok);
 static Node *primary(Token **rest, Token *tok);
 
+static Node *parse_typedef(Token **rest, Token *tok);
 static Node *declaration(Token **rest, Token *tok);
 static Type *declspec(Token **rest, Token *tok);
 static Type *declarator(Token **rest, Token *tok, Type *ty);
@@ -283,7 +309,9 @@ static Node *stmt(Token **rest, Token *tok) {
 }
 
 static int is_typename(Token *tok) {
-    return equal(tok, "int") || equal(tok, "char") || equal(tok, "struct");
+    if (equal(tok, "int") || equal(tok, "char") || equal(tok, "struct"))
+        return 1;
+    return find_typedef(tok) != NULL;
 }
 
 static Node *compound_stmt(Token **rest, Token *tok) {
@@ -291,7 +319,9 @@ static Node *compound_stmt(Token **rest, Token *tok) {
     Node head = {0};
     Node *cur = &head;
     while (!equal(tok, "}")) {
-        if (is_typename(tok))
+        if (equal(tok, "typedef"))
+            cur = cur->next = parse_typedef(&tok, tok);
+        else if (is_typename(tok))
             cur = cur->next = declaration(&tok, tok);
         else
             cur = cur->next = stmt(&tok, tok);
@@ -306,6 +336,11 @@ static Node *compound_stmt(Token **rest, Token *tok) {
 static Type *struct_decl(Token **rest, Token *tok);
 
 static Type *declspec(Token **rest, Token *tok) {
+    Type *td = find_typedef(tok);
+    if (td) {
+        *rest = tok->next;
+        return td;
+    }
     if (equal(tok, "char")) {
         *rest = tok->next;
         return ty_char;
@@ -314,6 +349,21 @@ static Type *declspec(Token **rest, Token *tok) {
         return struct_decl(rest, tok->next);
     *rest = skip(tok, "int");
     return ty_int;
+}
+
+static Node *parse_typedef(Token **rest, Token *tok) {
+    tok = skip(tok, "typedef");
+    Type *basety = declspec(&tok, tok);
+    int first = 1;
+    while (!equal(tok, ";")) {
+        if (!first) tok = skip(tok, ",");
+        first = 0;
+        Type *ty = declarator(&tok, tok, basety);
+        push_typedef(get_ident(ty->name), ty);
+    }
+    *rest = tok->next;
+    // typedef produces no runtime code — use an empty block.
+    return new_node(ND_BLOCK, tok);
 }
 
 // struct-members = (declspec declarator ("," declarator)* ";")* "}"
@@ -357,18 +407,28 @@ static Type *struct_decl(Token **rest, Token *tok) {
         tok = tok->next;
     }
 
+    // "struct X"  — reference. Forward-declare if X is new so that
+    // `typedef struct X X;` with no body later works.
     if (tag && !equal(tok, "{")) {
         Type *ty = find_tag(tag);
-        if (!ty) error_tok(tag, "unknown struct type");
+        if (!ty) {
+            ty = calloc(1, sizeof(Type));
+            ty->kind = TY_STRUCT;
+            push_tag_scope(tag, ty);
+        }
         *rest = tok;
         return ty;
     }
 
-    Type *ty = calloc(1, sizeof(Type));
-    ty->kind = TY_STRUCT;
-    // Register the tag before parsing members so recursive references
-    // like `struct Cell *next` inside `struct Cell`'s body are visible.
-    if (tag) push_tag_scope(tag, ty);
+    // "struct [X] { ... }" — definition. If we already have an incomplete
+    // type for this tag, fill it in; otherwise create a new one.
+    Type *ty = NULL;
+    if (tag) ty = find_tag(tag);
+    if (!ty) {
+        ty = calloc(1, sizeof(Type));
+        ty->kind = TY_STRUCT;
+        if (tag) push_tag_scope(tag, ty);
+    }
     struct_members(rest, skip(tok, "{"), ty);
     return ty;
 }
@@ -897,6 +957,10 @@ static Token *global_variable(Token *tok, Type *basety) {
 Obj *parse(Token *tok) {
     globals = NULL;
     while (tok->kind != TK_EOF) {
+        if (equal(tok, "typedef")) {
+            parse_typedef(&tok, tok);
+            continue;
+        }
         Type *basety = declspec(&tok, tok);
         if (is_function(tok))
             tok = function(tok, basety);

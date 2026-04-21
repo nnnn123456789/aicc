@@ -363,6 +363,34 @@ int main() {
 
 # pointer to struct + ->
 assert 11 'struct { int a; int b; } p; struct { int a; int b; } *q; q = &p; q->a = 4; q->b = 7; return p.a + p.b;'
+assert_raw 11 '
+typedef int myint;
+int main() { myint a = 4; myint b = 7; return a + b; }
+'
+
+assert_raw 42 '
+typedef int* intptr;
+int main() { int x = 42; intptr p = &x; return *p; }
+'
+
+assert_raw 30 '
+typedef struct Cell Cell;
+struct Cell { int v; Cell *next; };
+int sum(Cell *c) { int s=0; while (c) { s+=c->v; c=c->next; } return s; }
+int main() {
+    Cell a, b, c;
+    a.v=5; b.v=10; c.v=15;
+    a.next=&b; b.next=&c; c.next=0;
+    return sum(&a);
+}
+'
+
+assert_raw 12 '
+typedef struct { int a; int b; } Pair;
+Pair make(int x, int y) { Pair p; p.a=x; p.b=y; return p; }
+int main() { Pair p; p.a=5; p.b=7; return p.a+p.b; }
+'
+
 assert_raw 30 '
 struct Cell { int v; struct Cell *next; };
 int sum(struct Cell *c) {
