@@ -10,11 +10,19 @@ static void pop(const char *reg) {
     printf("    ldr %s, [sp], #16\n", reg);
 }
 
+static void gen_expr(Node *node);
+
 // Load the address of node's lvalue into x0.
 static void gen_addr(Node *node) {
-    if (node->kind == ND_VAR) {
+    switch (node->kind) {
+    case ND_VAR:
         printf("    sub x0, x29, #%d\n", node->var->offset);
         return;
+    case ND_DEREF:
+        gen_expr(node->lhs);
+        return;
+    default:
+        break;
     }
     error("not an lvalue");
 }
@@ -30,6 +38,13 @@ static void gen_expr(Node *node) {
         return;
     case ND_VAR:
         gen_addr(node);
+        printf("    ldr x0, [x0]\n");
+        return;
+    case ND_ADDR:
+        gen_addr(node->lhs);
+        return;
+    case ND_DEREF:
+        gen_expr(node->lhs);
         printf("    ldr x0, [x0]\n");
         return;
     case ND_ASSIGN:

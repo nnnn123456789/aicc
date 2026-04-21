@@ -42,6 +42,8 @@ typedef enum {
     ND_MUL,
     ND_DIV,
     ND_NEG,
+    ND_ADDR,   // unary &
+    ND_DEREF,  // unary *
     ND_EQ,
     ND_NE,
     ND_LT,

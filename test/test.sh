@@ -109,6 +109,12 @@ assert 3 'for (;;) return 3; return 5;'
 assert 10 'r=0; for (i=0;i<5;i=i+1) for (j=0;j<2;j=j+1) r=r+1; return r;'
 assert 2 'if (1) if (1) return 2; else return 3; return 4;'
 
+# pointers: read and write through &, *
+assert 3 'x=3; y=&x; return *y;'
+assert 5 'x=3; y=&x; *y=5; return x;'
+assert 3 'x=3; y=&x; z=&y; return **z;'
+assert 9 'x=3; y=&x; z=&y; **z=9; return x;'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

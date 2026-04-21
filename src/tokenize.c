@@ -56,7 +56,7 @@ static int punct_len(const char *p) {
     static const char *multi[] = {"==", "!=", "<=", ">="};
     for (size_t i = 0; i < sizeof(multi) / sizeof(*multi); i++)
         if (startswith(p, multi[i])) return 2;
-    if (strchr("+-*/()<>=;{}", *p)) return 1;
+    if (strchr("+-*/&()<>=;{}", *p)) return 1;
     return 0;
 }
 

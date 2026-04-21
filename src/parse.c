@@ -35,7 +35,7 @@ static Obj *new_lvar(char *name) {
 //   relational = add ("<" add | "<=" add | ">" add | ">=" add)*
 //   add        = mul ("+" mul | "-" mul)*
 //   mul        = unary ("*" unary | "/" unary)*
-//   unary      = ("+" | "-") unary | primary
+//   unary      = ("+" | "-" | "&" | "*") unary | primary
 //   primary    = num | ident | "(" expr ")"
 
 static Node *new_node(NodeKind kind) {
@@ -242,6 +242,8 @@ static Node *mul(Token **rest, Token *tok) {
 static Node *unary(Token **rest, Token *tok) {
     if (equal(tok, "+")) return unary(rest, tok->next);
     if (equal(tok, "-")) return new_unary(ND_NEG, unary(rest, tok->next));
+    if (equal(tok, "&")) return new_unary(ND_ADDR, unary(rest, tok->next));
+    if (equal(tok, "*")) return new_unary(ND_DEREF, unary(rest, tok->next));
     return primary(rest, tok);
 }
 
