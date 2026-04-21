@@ -39,6 +39,20 @@ static Obj *new_gvar(char *name, Type *ty) {
     return v;
 }
 
+static char *new_unique_name(void) {
+    static int counter;
+    char *buf = calloc(1, 20);
+    snprintf(buf, 20, "L..%d", counter++);
+    return buf;
+}
+
+static Obj *new_string_literal(char *s, Type *ty) {
+    Obj *v = new_gvar(new_unique_name(), ty);
+    v->is_static = 1;
+    v->init_data = s;
+    return v;
+}
+
 // Grammar:
 //   program         = function-definition*
 //   function-def    = declspec declarator "{" compound-stmt
@@ -493,6 +507,13 @@ static Node *primary(Token **rest, Token *tok) {
         Token *ident = tok;
         *rest = tok->next;
         return new_var_node(var, ident);
+    }
+
+    if (tok->kind == TK_STR) {
+        Obj *var = new_string_literal(tok->str, tok->ty);
+        Token *start = tok;
+        *rest = tok->next;
+        return new_var_node(var, start);
     }
 
     if (tok->kind == TK_NUM) {

@@ -7,6 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+typedef struct Type Type;
+typedef struct Node Node;
+
 // --------------------------------------------------------------- tokenizer
 
 typedef enum {
@@ -14,6 +17,7 @@ typedef enum {
     TK_IDENT,
     TK_KEYWORD,
     TK_NUM,
+    TK_STR,
     TK_EOF,
 } TokenKind;
 
@@ -24,6 +28,10 @@ struct Token {
     long val;
     char *loc;
     int len;
+
+    // TK_STR
+    Type *ty;
+    char *str;   // decoded bytes including trailing NUL
 };
 
 void error(char *fmt, ...);
@@ -59,9 +67,6 @@ typedef enum {
     ND_NUM,
 } NodeKind;
 
-typedef struct Type Type;
-typedef struct Node Node;
-
 typedef struct Obj Obj;
 struct Obj {
     Obj *next;
@@ -80,6 +85,10 @@ struct Obj {
     Node *body;
     Obj *locals;
     int stack_size;
+
+    // global var
+    int is_static;      // don't export
+    char *init_data;    // bytes to place in the object's storage
 };
 
 struct Node {

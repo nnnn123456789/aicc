@@ -91,6 +91,47 @@ Token *tokenize(char *p) {
             continue;
         }
 
+        if (*p == '"') {
+            char *start = p + 1;
+            char *q = start;
+            int len = 0;
+            while (*q != '"') {
+                if (!*q || *q == '\n') error_at(p, "unterminated string literal");
+                if (*q == '\\') q++;
+                if (!*q) error_at(p, "unterminated string literal");
+                q++; len++;
+            }
+
+            char *buf = calloc(1, len + 1);
+            int i = 0;
+            for (char *r = start; r != q;) {
+                if (*r != '\\') { buf[i++] = *r++; continue; }
+                r++;
+                switch (*r) {
+                case 'a': buf[i++] = '\a'; break;
+                case 'b': buf[i++] = '\b'; break;
+                case 'n': buf[i++] = '\n'; break;
+                case 't': buf[i++] = '\t'; break;
+                case 'v': buf[i++] = '\v'; break;
+                case 'f': buf[i++] = '\f'; break;
+                case 'r': buf[i++] = '\r'; break;
+                case '0': buf[i++] = '\0'; break;
+                case '\\': buf[i++] = '\\'; break;
+                case '\'': buf[i++] = '\''; break;
+                case '"': buf[i++] = '"'; break;
+                default: buf[i++] = *r; break;
+                }
+                r++;
+            }
+            buf[len] = '\0';
+
+            cur = cur->next = new_token(TK_STR, p, q + 1);
+            cur->ty  = array_of(ty_char, len + 1);
+            cur->str = buf;
+            p = q + 1;
+            continue;
+        }
+
         if (isalpha((unsigned char)*p) || *p == '_') {
             char *q = p++;
             while (isalnum((unsigned char)*p) || *p == '_') p++;

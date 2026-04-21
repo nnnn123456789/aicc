@@ -158,6 +158,27 @@ assert_raw 66 'char f(char x) { return x+1; } int main() { return f(65); }'
 # global char array
 assert_raw 99 'char g[4]; int main() { g[0]=33; g[1]=66; g[2]=0; return g[0]+g[1]; }'
 
+# string literals
+assert 0 '"hello"; return 0;'
+assert 104 'char *s; s="hello"; return s[0];'
+assert 101 'char *s; s="hello"; return s[1];'
+assert 0 'char *s; s="hello"; return s[5];'
+assert 6 'return sizeof("hello");'
+assert 12 'return sizeof("hello world");'
+assert 100 'char *s; s="dabc"; return s[0];'
+
+# escape sequences
+assert 7 'char *s; s="\a"; return s[0];'
+assert 8 'char *s; s="\b"; return s[0];'
+assert 9 'char *s; s="\t"; return s[0];'
+assert 10 'char *s; s="\n"; return s[0];'
+assert 92 'char *s; s="\\\\"; return s[0];'
+
+# string passed to driver helper
+assert 38 'return strsum("abc", 3);'
+assert 1 'return streq("hello", "hello", 5);'
+assert 0 'return streq("hello", "world", 5);'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

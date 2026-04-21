@@ -37,6 +37,12 @@ static void store(Type *ty) {
         printf("    str x0, [x1]\n");
 }
 
+// Static/anonymous globals keep the raw name (so "L.." labels stay
+// file-local); exported globals get Darwin's leading underscore.
+static const char *sym_prefix(Obj *v) {
+    return v->is_static ? "" : "_";
+}
+
 // Load the address of node's lvalue into x0.
 static void gen_addr(Node *node) {
     switch (node->kind) {
@@ -44,8 +50,9 @@ static void gen_addr(Node *node) {
         if (node->var->is_local) {
             printf("    sub x0, x29, #%d\n", node->var->offset);
         } else {
-            printf("    adrp x0, _%s@PAGE\n", node->var->name);
-            printf("    add x0, x0, _%s@PAGEOFF\n", node->var->name);
+            const char *p = sym_prefix(node->var);
+            printf("    adrp x0, %s%s@PAGE\n", p, node->var->name);
+            printf("    add x0, x0, %s%s@PAGEOFF\n", p, node->var->name);
         }
         return;
     case ND_DEREF:
@@ -200,10 +207,18 @@ static void emit_data(Obj *prog) {
             printf(".section __DATA,__data\n");
             first = 0;
         }
-        printf(".globl _%s\n", v->name);
+
+        const char *prefix = sym_prefix(v);
+        if (!v->is_static) printf(".globl %s%s\n", prefix, v->name);
         printf(".p2align %d\n", log2_align(gty_align(v->ty)));
-        printf("_%s:\n", v->name);
-        printf("    .zero %d\n", v->ty->size);
+        printf("%s%s:\n", prefix, v->name);
+
+        if (v->init_data) {
+            for (int i = 0; i < v->ty->size; i++)
+                printf("    .byte %d\n", (unsigned char)v->init_data[i]);
+        } else {
+            printf("    .zero %d\n", v->ty->size);
+        }
     }
 }
 
