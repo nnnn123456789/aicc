@@ -431,6 +431,12 @@ assert 99 'int x=42; switch (x) { case 1: return 1; case 2: return 2; default: r
 # switch inside a loop — break in switch should not exit the loop
 assert 19 'int s=0; int i; for (i=0;i<10;i++) { switch (i) { case 0: s+=1; break; case 5: s+=10; break; default: s+=1; } } return s;'
 
+# goto / labels
+assert 3 'int i=0; loop: i++; if (i<3) goto loop; return i;'
+assert 7 'goto mid; return 1; mid: return 7;'
+assert 15 'int s=0; int i=1; top: s+=i; i++; if (i<=5) goto top; return s;'
+assert 42 'int x=0; goto done; x=99; done: x=42; return x;'
+
 assert_raw 30 '
 struct Cell { int v; struct Cell *next; };
 int sum(struct Cell *c) {

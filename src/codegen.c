@@ -297,6 +297,13 @@ static void gen_stmt(Node *node) {
         if (!cont_label) error_tok(node->tok, "stray 'continue'");
         printf("    b L.cont.%d\n", cont_label);
         return;
+    case ND_GOTO:
+        printf("    b %s\n", node->unique_label);
+        return;
+    case ND_LABEL:
+        printf("%s:\n", node->unique_label);
+        gen_stmt(node->lhs);
+        return;
     default:
         break;
     }

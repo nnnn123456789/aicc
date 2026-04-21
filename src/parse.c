@@ -286,6 +286,11 @@ static char *get_ident(Token *tok) {
 // `default` can attach themselves to it.
 static Node *current_switch;
 
+// Per-function lists so we can resolve `goto L` against `L:` after the
+// whole body has been parsed. Both are reset at the top of function().
+static Node *labels;
+static Node *gotos;
+
 static Node *stmt(Token **rest, Token *tok) {
     if (equal(tok, "return")) {
         Node *node = new_unary(ND_RETURN, expr(&tok, tok->next), tok);
@@ -377,6 +382,27 @@ static Node *stmt(Token **rest, Token *tok) {
     if (equal(tok, "continue")) {
         Node *node = new_node(ND_CONTINUE, tok);
         *rest = skip(tok->next, ";");
+        return node;
+    }
+
+    if (equal(tok, "goto")) {
+        Node *node = new_node(ND_GOTO, tok);
+        if (tok->next->kind != TK_IDENT) error_tok(tok->next, "expected label");
+        node->label = get_ident(tok->next);
+        node->goto_next = gotos;
+        gotos = node;
+        *rest = skip(tok->next->next, ";");
+        return node;
+    }
+
+    // ident ":" stmt  — label (all keyword-prefixed cases handled above)
+    if (tok->kind == TK_IDENT && equal(tok->next, ":")) {
+        Node *node = new_node(ND_LABEL, tok);
+        node->label = strndup(tok->loc, tok->len);
+        node->unique_label = new_unique_name();
+        node->lhs = stmt(rest, tok->next->next);
+        node->goto_next = labels;
+        labels = node;
         return node;
     }
 
@@ -1047,6 +1073,20 @@ static int is_function(Token *tok) {
     return equal(tok->next, "(");
 }
 
+static void resolve_goto_labels(void) {
+    for (Node *g = gotos; g; g = g->goto_next) {
+        for (Node *l = labels; l; l = l->goto_next) {
+            if (!strcmp(g->label, l->label)) {
+                g->unique_label = l->unique_label;
+                break;
+            }
+        }
+        if (!g->unique_label)
+            error_tok(g->tok->next, "use of undeclared label");
+    }
+    labels = gotos = NULL;
+}
+
 static Token *function(Token *tok, Type *basety) {
     Type *ty = declarator(&tok, tok, basety);
 
@@ -1054,6 +1094,8 @@ static Token *function(Token *tok, Type *basety) {
     fn->is_function = 1;
 
     locals = NULL;
+    labels = NULL;
+    gotos  = NULL;
     create_param_lvars(ty->params);
     fn->params = locals;
 
@@ -1061,6 +1103,7 @@ static Token *function(Token *tok, Type *basety) {
     fn->body = compound_stmt(&tok, tok);
     fn->locals = locals;
     assign_lvar_offsets(fn);
+    resolve_goto_labels();
     return tok;
 }
 

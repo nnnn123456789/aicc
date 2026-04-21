@@ -79,6 +79,8 @@ typedef enum {
     ND_CASE,
     ND_BREAK,
     ND_CONTINUE,
+    ND_GOTO,
+    ND_LABEL,
     ND_FUNCALL,   // function call
     ND_MEMBER,    // . / -> member access
     ND_VAR,
@@ -134,6 +136,11 @@ struct Node {
     int brk_label;
     int cont_label;
     int case_label;
+
+    // ND_GOTO / ND_LABEL
+    char *label;
+    char *unique_label;
+    Node *goto_next;
 
     // ND_FUNCALL
     char *funcname;
