@@ -89,6 +89,8 @@ typedef enum {
     ND_LABEL,
     ND_FUNCALL,   // function call
     ND_MEMBER,    // . / -> member access
+    ND_VA_START,
+    ND_VA_ARG,
     ND_VAR,
     ND_NUM,
 } NodeKind;

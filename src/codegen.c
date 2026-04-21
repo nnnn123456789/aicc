@@ -123,6 +123,26 @@ static void gen_expr(Node *node) {
         gen_addr(node);
         load(node->ty);
         return;
+    case ND_VA_START:
+        // Store (x29 + 16) — the first variadic slot — into *ap.
+        gen_addr(node->lhs);
+        push();
+        printf("    add x0, x29, #16\n");
+        pop("x1");
+        printf("    str x0, [x1]\n");
+        return;
+    case ND_VA_ARG: {
+        // x0 = *ap (load the 8-byte slot value), then advance *ap by 8.
+        gen_addr(node->lhs);            // &ap
+        printf("    mov x9, x0\n");     // save &ap in x9
+        printf("    ldr x0, [x9]\n");   // ap's current value (a pointer)
+        printf("    mov x10, x0\n");    // save old ptr for the load
+        printf("    add x0, x0, #8\n"); // new ap
+        printf("    str x0, [x9]\n");   // write back
+        printf("    mov x0, x10\n");    // x0 points to the slot
+        load(node->ty);                 // load value of the right width
+        return;
+    }
     case ND_ASSIGN:
         gen_addr(node->lhs);
         push();

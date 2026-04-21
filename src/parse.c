@@ -1323,6 +1323,37 @@ static Node *primary(Token **rest, Token *tok) {
     }
 
     if (tok->kind == TK_IDENT) {
+        // Recognized variadic built-ins. They look like function calls
+        // in source but have special semantics.
+        if (equal(tok, "va_start") && equal(tok->next, "(")) {
+            Token *start = tok;
+            tok = tok->next->next;                 // past "(" past "va_start"
+            Node *ap = assign(&tok, tok);
+            tok = skip(tok, ",");
+            // Consume and discard the "last named parameter".
+            (void)assign(&tok, tok);
+            *rest = skip(tok, ")");
+            return new_unary(ND_VA_START, ap, start);
+        }
+        if (equal(tok, "va_end") && equal(tok->next, "(")) {
+            Token *start = tok;
+            tok = tok->next->next;
+            (void)assign(&tok, tok);
+            *rest = skip(tok, ")");
+            return new_num(0, start);              // no-op
+        }
+        if (equal(tok, "va_arg") && equal(tok->next, "(")) {
+            Token *start = tok;
+            tok = tok->next->next;
+            Node *ap = assign(&tok, tok);
+            tok = skip(tok, ",");
+            Type *ty = typename(&tok, tok);
+            *rest = skip(tok, ")");
+            Node *node = new_unary(ND_VA_ARG, ap, start);
+            node->ty = ty;
+            return node;
+        }
+
         EnumConst *ec = find_enum_const(tok);
         if (ec) {
             Node *node = new_num(ec->val, tok);

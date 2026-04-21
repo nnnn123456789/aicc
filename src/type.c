@@ -134,6 +134,12 @@ void add_type(Node *node) {
     case ND_MEMBER:
         node->ty = node->member->ty;
         return;
+    case ND_VA_START:
+        node->ty = ty_void;
+        return;
+    case ND_VA_ARG:
+        // ty is set during parse; nothing to do.
+        return;
     default:
         return;
     }

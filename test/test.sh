@@ -378,6 +378,35 @@ static int priv = 7;
 int main() { return priv; }
 '
 
+# variadic receiver: sum of variadic ints
+assert_raw 30 '
+#include <stdarg.h>
+int sum(int count, ...) {
+    va_list ap;
+    va_start(ap, count);
+    int total = 0;
+    int i;
+    for (i = 0; i < count; i++) total += va_arg(ap, int);
+    va_end(ap);
+    return total;
+}
+int main() { return sum(3, 10, 20) + sum(2, 0, 0); }
+'
+
+# forward variadic args to printf
+assert_raw 0 '
+#include <stdarg.h>
+#include <stdio.h>
+int vprintf(char *fmt, va_list ap);
+void trace(char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    vprintf(fmt, ap);
+    va_end(ap);
+}
+int main() { trace("hello %d %d\n", 1, 2); return 0; }
+'
+
 # char literals
 assert 97 "return 'a';"
 assert 10 "return '\\n';"
