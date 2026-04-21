@@ -534,6 +534,43 @@ assert 10 'char s[10] = "hi"; return sizeof(s);'
 assert 104 'char s[10] = "hi"; return s[0];'
 assert 0 'char s[10] = "hi"; return s[2];'
 
+# function pointers
+assert_raw 42 '
+int sq(int x) { return x*x; }
+int main() {
+    int (*f)(int);
+    f = sq;
+    return f(6) + 6;
+}
+'
+
+assert_raw 17 '
+int my_add(int a, int b) { return a+b; }
+int my_mul(int a, int b) { return a*b; }
+int apply(int (*op)(int, int), int x, int y) { return op(x, y); }
+int main() { return apply(my_add, 2, 3) + apply(my_mul, 2, 6); }
+'
+
+assert_raw 30 '
+int my_add(int a, int b) { return a+b; }
+int main() {
+    int (*fp)(int, int) = my_add;
+    return fp(10, 20);
+}
+'
+
+# array of function pointers
+assert_raw 25 '
+int a(int x) { return x+1; }
+int b(int x) { return x*2; }
+int c(int x) { return x-3; }
+int main() {
+    int (*fs[3])(int);
+    fs[0] = a; fs[1] = b; fs[2] = c;
+    return fs[0](4) + fs[1](10) + fs[2](3);
+}
+'
+
 # nested/arrays-of-arrays not supported by the simple initializer yet.
 
 assert_raw 30 '

@@ -25,10 +25,11 @@ static void pop(const char *reg) {
 
 static void gen_expr(Node *node);
 
-// If x0 holds the address of a scalar, load it. For arrays and
-// structs we keep the address: their "value" is their address.
+// If x0 holds the address of a scalar, load it. For arrays, structs
+// and functions we keep the address: their "value" is their address.
 static void load(Type *ty) {
-    if (ty->kind == TY_ARRAY || ty->kind == TY_STRUCT) return;
+    if (ty->kind == TY_ARRAY || ty->kind == TY_STRUCT || ty->kind == TY_FUNC)
+        return;
     if (ty->size == 1)      printf("    ldrsb w0, [x0]\n");
     else if (ty->size == 2) printf("    ldrsh w0, [x0]\n");
     else if (ty->size == 4) printf("    ldrsw x0, [x0]\n");
@@ -163,14 +164,32 @@ static void gen_expr(Node *node) {
         return;
     }
     case ND_FUNCALL: {
+        // Direct call: lhs is an ND_VAR naming a function. Emit `bl _name`
+        // so Darwin's linker can bind the symbol.
+        if (node->lhs->kind == ND_VAR && node->lhs->var->is_function) {
+            int nargs = 0;
+            for (Node *a = node->args; a; a = a->next) {
+                gen_expr(a);
+                push();
+                nargs++;
+            }
+            for (int i = nargs - 1; i >= 0; i--) pop(argreg[i]);
+            printf("    bl _%s\n", node->lhs->var->name);
+            return;
+        }
+
+        // Indirect call through a function pointer.
+        gen_expr(node->lhs);
+        push();                      // [fn]
         int nargs = 0;
         for (Node *a = node->args; a; a = a->next) {
             gen_expr(a);
-            push();
+            push();                  // [fn, arg0, arg1, ...]
             nargs++;
         }
         for (int i = nargs - 1; i >= 0; i--) pop(argreg[i]);
-        printf("    bl _%s\n", node->funcname);
+        pop("x9");                   // callee address
+        printf("    blr x9\n");
         return;
     }
     default:
@@ -347,6 +366,7 @@ static void emit_text(Obj *prog) {
     int first = 1;
     for (Obj *fn = prog; fn; fn = fn->next) {
         if (!fn->is_function) continue;
+        if (!fn->body) continue;  // extern / implicit declaration, no body
         if (first) {
             printf(".section __TEXT,__text\n");
             first = 0;

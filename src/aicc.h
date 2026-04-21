@@ -143,7 +143,6 @@ struct Node {
     Node *goto_next;
 
     // ND_FUNCALL
-    char *funcname;
     Node *args;
 
     // ND_MEMBER

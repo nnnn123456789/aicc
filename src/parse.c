@@ -609,9 +609,11 @@ static Type *struct_decl(Token **rest, Token *tok) {
     return ty;
 }
 
+static Type *maybe_named_declarator(Token **rest, Token *tok, Type *ty);
+
 // type-suffix = "(" func-params? ")" | "[" num "]" type-suffix | epsilon
 // func-params = param ("," param)*
-// param       = declspec declarator
+// param       = declspec (declarator | abstract-declarator)
 static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
     if (equal(tok, "(")) {
         tok = tok->next;
@@ -621,7 +623,7 @@ static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
         while (!equal(tok, ")")) {
             if (cur != &head) tok = skip(tok, ",");
             Type *basety = declspec(&tok, tok, NULL);
-            Type *pty = declarator(&tok, tok, basety);
+            Type *pty = maybe_named_declarator(&tok, tok, basety);
             cur = cur->next = copy_type(pty);
         }
 
@@ -651,12 +653,29 @@ static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
     return ty;
 }
 
-// declarator = "*"* ident type-suffix
+// declarator = "*"* ("(" declarator ")" | ident) type-suffix
+//
+// When we see a "(", the inner declarator's base type is the one built
+// from the *outer* type-suffix. We handle this by first skipping the
+// inner declarator with a dummy type (to find the closing ")"), then
+// reading the outer type-suffix, and finally re-parsing the inner
+// declarator with the correct outer type as its base. This lets
+// `int (*fp)(int)` parse as "pointer to function(int) returning int".
 static Type *declarator(Token **rest, Token *tok, Type *ty) {
     while (equal(tok, "*")) {
         ty = pointer_to(ty);
         tok = tok->next;
     }
+
+    if (equal(tok, "(")) {
+        Token *start = tok;
+        Type dummy = {0};
+        declarator(&tok, tok->next, &dummy);
+        tok = skip(tok, ")");
+        ty = type_suffix(rest, tok, ty);
+        return declarator(&start, start->next, ty);
+    }
+
     if (tok->kind != TK_IDENT)
         error_tok(tok, "expected a variable name");
 
@@ -666,13 +685,50 @@ static Type *declarator(Token **rest, Token *tok, Type *ty) {
     return ty;
 }
 
-// abstract-declarator = "*"* type-suffix
+// abstract-declarator = "*"* ("(" abstract-declarator ")")? type-suffix
 static Type *abstract_declarator(Token **rest, Token *tok, Type *ty) {
     while (equal(tok, "*")) {
         ty = pointer_to(ty);
         tok = tok->next;
     }
+
+    if (equal(tok, "(")) {
+        Token *start = tok;
+        Type dummy = {0};
+        abstract_declarator(&tok, tok->next, &dummy);
+        tok = skip(tok, ")");
+        ty = type_suffix(rest, tok, ty);
+        return abstract_declarator(&tok, start->next, ty);
+    }
+
     return type_suffix(rest, tok, ty);
+}
+
+// A declarator that may or may not include an identifier. Used in
+// function parameter lists where names are optional.
+static Type *maybe_named_declarator(Token **rest, Token *tok, Type *ty) {
+    while (equal(tok, "*")) {
+        ty = pointer_to(ty);
+        tok = tok->next;
+    }
+
+    if (equal(tok, "(")) {
+        Token *start = tok;
+        Type dummy = {0};
+        maybe_named_declarator(&tok, tok->next, &dummy);
+        tok = skip(tok, ")");
+        ty = type_suffix(rest, tok, ty);
+        return maybe_named_declarator(&tok, start->next, ty);
+    }
+
+    Token *name = NULL;
+    if (tok->kind == TK_IDENT) {
+        name = tok;
+        tok = tok->next;
+    }
+    ty = type_suffix(rest, tok, ty);
+    if (name) ty->name = name;
+    return ty;
 }
 
 // typename = declspec abstract-declarator
@@ -1008,6 +1064,7 @@ static Node *mul(Token **rest, Token *tok) {
 }
 
 static Node *postfix(Token **rest, Token *tok);
+static Node *funcall(Node *fn, Token **rest, Token *tok);
 
 static Node *unary(Token **rest, Token *tok) {
     if (equal(tok, "+")) return unary(rest, tok->next);
@@ -1055,11 +1112,16 @@ static Node *struct_ref(Node *lhs, Token *ident) {
     return node;
 }
 
-// postfix = primary ("[" expr "]" | "." ident | "->" ident | "++" | "--")*
+// postfix = primary ("[" expr "]" | "(" args ")"
+//                   | "." ident | "->" ident | "++" | "--")*
 // a[i] desugars to *(a+i); a->b to (*a).b.
 static Node *postfix(Token **rest, Token *tok) {
     Node *node = primary(&tok, tok);
     for (;;) {
+        if (equal(tok, "(")) {
+            node = funcall(node, &tok, tok);
+            continue;
+        }
         if (equal(tok, "[")) {
             Token *start = tok;
             Node *idx = expr(&tok, tok->next);
@@ -1100,10 +1162,10 @@ static Node *postfix(Token **rest, Token *tok) {
     return node;
 }
 
-// funcall = ident "(" (assign ("," assign)*)? ")"
-static Node *funcall(Token **rest, Token *tok) {
+// Call `fn` with a comma-separated argument list. tok points at "(".
+static Node *funcall(Node *fn, Token **rest, Token *tok) {
     Token *start = tok;
-    tok = tok->next->next;  // skip ident and '('
+    tok = tok->next;  // skip '('
 
     Node head = {0};
     Node *cur = &head;
@@ -1115,7 +1177,7 @@ static Node *funcall(Token **rest, Token *tok) {
     *rest = skip(tok, ")");
 
     Node *node = new_node(ND_FUNCALL, start);
-    node->funcname = strndup(start->loc, start->len);
+    node->lhs = fn;
     node->args = head.next;
     return node;
 }
@@ -1128,9 +1190,6 @@ static Node *primary(Token **rest, Token *tok) {
     }
 
     if (tok->kind == TK_IDENT) {
-        if (equal(tok->next, "("))
-            return funcall(rest, tok);
-
         EnumConst *ec = find_enum_const(tok);
         if (ec) {
             Node *node = new_num(ec->val, tok);
@@ -1139,7 +1198,17 @@ static Node *primary(Token **rest, Token *tok) {
         }
 
         Obj *var = find_var(tok);
-        if (!var) error_tok(tok, "undefined variable");
+        if (!var) {
+            // For a not-yet-declared callable name, conjure an implicit
+            // `int f()` so `f(1,2)` keeps working without a prototype.
+            if (equal(tok->next, "(")) {
+                Type *fty = func_type(ty_int);
+                var = new_gvar(get_ident(tok), fty);
+                var->is_function = 1;
+            } else {
+                error_tok(tok, "undefined variable");
+            }
+        }
         Token *ident = tok;
         *rest = tok->next;
         return new_var_node(var, ident);
@@ -1175,10 +1244,13 @@ static void assign_lvar_offsets(Obj *fn) {
 // Create one Obj per formal parameter, in declaration order. Recursion
 // first hits the list's tail, so `new_lvar` pushes the last param
 // first; after we unwind, `locals` reads head-first as [p0, p1, ...].
+// An anonymous param (prototype-only) still gets a slot with a
+// placeholder name so offsets line up with argreg indices.
 static void create_param_lvars(Type *params) {
     if (!params) return;
     create_param_lvars(params->next);
-    new_lvar(get_ident(params->name), params);
+    char *name = params->name ? get_ident(params->name) : new_unique_name();
+    new_lvar(name, params);
 }
 
 // Lookahead: after consuming the declspec, decide whether the rest of

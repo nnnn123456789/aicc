@@ -120,10 +120,15 @@ void add_type(Node *node) {
             error_tok(node->tok, "invalid pointer dereference");
         node->ty = node->lhs->ty->base;
         return;
-    case ND_FUNCALL:
-        // We don't track return types yet — assume every call returns int.
-        node->ty = ty_int;
+    case ND_FUNCALL: {
+        Type *callee = node->lhs->ty;
+        if (callee->kind == TY_PTR) callee = callee->base;
+        if (callee->kind == TY_FUNC)
+            node->ty = callee->return_ty;
+        else
+            node->ty = ty_int;
         return;
+    }
     case ND_MEMBER:
         node->ty = node->member->ty;
         return;
