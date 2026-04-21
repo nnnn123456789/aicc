@@ -31,6 +31,10 @@ assert 0 0
 assert 42 42
 assert 123 123
 assert 255 255
+assert 21 "5+20-4"
+assert 41 " 12 + 34 - 5 "
+assert 100 "50+50"
+assert 0 "10-10"
 
 echo
 echo "$pass passed, $fail failed"
