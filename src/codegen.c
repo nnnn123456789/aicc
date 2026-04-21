@@ -3,7 +3,7 @@
 // Integer-argument registers per the AAPCS64 / Darwin arm64 ABI.
 static const char *argreg[] = {"x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7"};
 
-static Function *current_fn;
+static Obj *current_fn;
 
 // Darwin arm64 requires a 16-byte aligned SP on all memory accesses,
 // so each push/pop moves SP by 16 even though we only use 8 bytes.
@@ -28,7 +28,12 @@ static void load(Type *ty) {
 static void gen_addr(Node *node) {
     switch (node->kind) {
     case ND_VAR:
-        printf("    sub x0, x29, #%d\n", node->var->offset);
+        if (node->var->is_local) {
+            printf("    sub x0, x29, #%d\n", node->var->offset);
+        } else {
+            printf("    adrp x0, _%s@PAGE\n", node->var->name);
+            printf("    add x0, x0, _%s@PAGEOFF\n", node->var->name);
+        }
         return;
     case ND_DEREF:
         gen_expr(node->lhs);
@@ -164,10 +169,30 @@ static void gen_stmt(Node *node) {
     error_tok(node->tok, "invalid statement");
 }
 
-void codegen(Function *prog) {
-    printf(".section __TEXT,__text\n");
+static void emit_data(Obj *prog) {
+    int first = 1;
+    for (Obj *v = prog; v; v = v->next) {
+        if (v->is_function) continue;
+        if (first) {
+            printf(".section __DATA,__data\n");
+            first = 0;
+        }
+        printf(".globl _%s\n", v->name);
+        printf(".p2align 3\n");
+        printf("_%s:\n", v->name);
+        printf("    .zero %d\n", v->ty->size);
+    }
+}
 
-    for (Function *fn = prog; fn; fn = fn->next) {
+static void emit_text(Obj *prog) {
+    int first = 1;
+    for (Obj *fn = prog; fn; fn = fn->next) {
+        if (!fn->is_function) continue;
+        if (first) {
+            printf(".section __TEXT,__text\n");
+            first = 0;
+        }
+
         current_fn = fn;
 
         printf(".globl _%s\n", fn->name);
@@ -179,7 +204,6 @@ void codegen(Function *prog) {
         if (fn->stack_size)
             printf("    sub sp, sp, #%d\n", fn->stack_size);
 
-        // Copy passed args (x0..) into the param locals.
         int i = 0;
         for (Obj *p = fn->params; p; p = p->next)
             printf("    str %s, [x29, #-%d]\n", argreg[i++], p->offset);
@@ -191,4 +215,9 @@ void codegen(Function *prog) {
         printf("    ldp x29, x30, [sp], #16\n");
         printf("    ret\n");
     }
+}
+
+void codegen(Obj *prog) {
+    emit_data(prog);
+    emit_text(prog);
 }

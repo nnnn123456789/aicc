@@ -60,16 +60,28 @@ typedef enum {
 } NodeKind;
 
 typedef struct Type Type;
+typedef struct Node Node;
 
 typedef struct Obj Obj;
 struct Obj {
     Obj *next;
     char *name;
     Type *ty;
-    int offset;  // from frame pointer
+    int is_local;     // local var vs global var
+
+    // local var
+    int offset;
+
+    // global var / function
+    int is_function;
+
+    // function
+    Obj *params;
+    Node *body;
+    Obj *locals;
+    int stack_size;
 };
 
-typedef struct Node Node;
 struct Node {
     NodeKind kind;
     Node *next;  // next statement in a program / block
@@ -97,18 +109,7 @@ struct Node {
     long val;    // ND_NUM
 };
 
-typedef struct Function Function;
-struct Function {
-    Function *next;
-    char *name;
-    Obj *params;
-
-    Node *body;
-    Obj *locals;
-    int stack_size;
-};
-
-Function *parse(Token *tok);
+Obj *parse(Token *tok);
 
 // -------------------------------------------------------------------- type
 
@@ -145,6 +146,6 @@ void add_type(Node *node);
 
 // ----------------------------------------------------------------- codegen
 
-void codegen(Function *prog);
+void codegen(Obj *prog);
 
 #endif

@@ -2,20 +2,40 @@
 
 // Locals accumulated while parsing the current function body.
 static Obj *locals;
+// Globals accumulated across the whole translation unit.
+static Obj *globals;
 
 static Obj *find_var(Token *tok) {
     for (Obj *v = locals; v; v = v->next)
         if ((int)strlen(v->name) == tok->len &&
             !memcmp(v->name, tok->loc, tok->len))
             return v;
+    for (Obj *v = globals; v; v = v->next)
+        if ((int)strlen(v->name) == tok->len &&
+            !memcmp(v->name, tok->loc, tok->len))
+            return v;
     return NULL;
 }
 
-static Obj *new_lvar(char *name) {
+static Obj *new_var(char *name, Type *ty) {
     Obj *v = calloc(1, sizeof(Obj));
     v->name = name;
+    v->ty = ty;
+    return v;
+}
+
+static Obj *new_lvar(char *name, Type *ty) {
+    Obj *v = new_var(name, ty);
+    v->is_local = 1;
     v->next = locals;
     locals = v;
+    return v;
+}
+
+static Obj *new_gvar(char *name, Type *ty) {
+    Obj *v = new_var(name, ty);
+    v->next = globals;
+    globals = v;
     return v;
 }
 
@@ -283,8 +303,7 @@ static Node *declaration(Token **rest, Token *tok) {
         if (i++ > 0) tok = skip(tok, ",");
 
         Type *ty = declarator(&tok, tok, basety);
-        Obj *var = new_lvar(get_ident(ty->name));
-        var->ty = ty;
+        Obj *var = new_lvar(get_ident(ty->name), ty);
 
         if (!equal(tok, "=")) continue;
 
@@ -483,13 +502,13 @@ static int align_to(int n, int align) {
     return (n + align - 1) / align * align;
 }
 
-static void assign_lvar_offsets(Function *prog) {
+static void assign_lvar_offsets(Obj *fn) {
     int offset = 0;
-    for (Obj *v = prog->locals; v; v = v->next) {
+    for (Obj *v = fn->locals; v; v = v->next) {
         offset += v->ty->size;
         v->offset = offset;
     }
-    prog->stack_size = align_to(offset, 16);
+    fn->stack_size = align_to(offset, 16);
 }
 
 // Create one Obj per formal parameter, in declaration order. Recursion
@@ -498,32 +517,53 @@ static void assign_lvar_offsets(Function *prog) {
 static void create_param_lvars(Type *params) {
     if (!params) return;
     create_param_lvars(params->next);
-    Obj *v = new_lvar(get_ident(params->name));
-    v->ty = params;
+    new_lvar(get_ident(params->name), params);
 }
 
-static Function *function(Token **rest, Token *tok) {
-    Type *basety = declspec(&tok, tok);
+// Lookahead: after consuming the declspec, decide whether the rest of
+// the declaration is a function definition or a global variable decl.
+static int is_function(Token *tok) {
+    while (equal(tok, "*")) tok = tok->next;
+    if (tok->kind != TK_IDENT) return 0;
+    return equal(tok->next, "(");
+}
+
+static Token *function(Token *tok, Type *basety) {
     Type *ty = declarator(&tok, tok, basety);
 
+    Obj *fn = new_gvar(get_ident(ty->name), ty);
+    fn->is_function = 1;
+
     locals = NULL;
-    Function *fn = calloc(1, sizeof(Function));
-    fn->name = get_ident(ty->name);
     create_param_lvars(ty->params);
     fn->params = locals;
 
     tok = skip(tok, "{");
     fn->body = compound_stmt(&tok, tok);
     fn->locals = locals;
-    *rest = tok;
     assign_lvar_offsets(fn);
-    return fn;
+    return tok;
 }
 
-Function *parse(Token *tok) {
-    Function head = {0};
-    Function *cur = &head;
-    while (tok->kind != TK_EOF)
-        cur = cur->next = function(&tok, tok);
-    return head.next;
+static Token *global_variable(Token *tok, Type *basety) {
+    int first = 1;
+    while (!equal(tok, ";")) {
+        if (!first) tok = skip(tok, ",");
+        first = 0;
+        Type *ty = declarator(&tok, tok, basety);
+        new_gvar(get_ident(ty->name), ty);
+    }
+    return tok->next;
+}
+
+Obj *parse(Token *tok) {
+    globals = NULL;
+    while (tok->kind != TK_EOF) {
+        Type *basety = declspec(&tok, tok);
+        if (is_function(tok))
+            tok = function(tok, basety);
+        else
+            tok = global_variable(tok, basety);
+    }
+    return globals;
 }

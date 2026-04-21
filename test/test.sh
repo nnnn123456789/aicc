@@ -130,6 +130,12 @@ assert 8 'int x[2][3]; return sizeof(x[0][0]);'
 assert 3 'int x[3]; int *p=x; p[0]=3; return x[0];'
 assert 5 'int x[3]; x[0]=3; x[1]=4; x[2]=5; int *p=x; return *(p+2);'
 
+# global variables
+assert_raw 3 'int g; int main() { g=3; return g; }'
+assert_raw 7 'int g; int bump() { g=g+1; return g; } int main() { g=4; bump(); bump(); bump(); return g; }'
+assert_raw 10 'int xs[3]; int main() { xs[0]=2; xs[1]=3; xs[2]=5; return xs[0]+xs[1]+xs[2]; }'
+assert_raw 42 'int g1; int g2; int main() { g1=40; g2=2; return g1+g2; }'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
