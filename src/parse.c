@@ -72,7 +72,9 @@ static Obj *new_string_literal(char *s, Type *ty) {
 //                   | expr-stmt
 //   expr-stmt       = expr? ";"
 //   expr       = assign
-//   assign     = equality ("=" assign)?
+//   assign     = logor ("=" assign)?
+//   logor      = logand ("||" logand)*
+//   logand     = equality ("&&" equality)*
 //   equality   = relational ("==" relational | "!=" relational)*
 //   relational = add ("<" add | "<=" add | ">" add | ">=" add)*
 //   add        = mul ("+" mul | "-" mul)*
@@ -166,6 +168,8 @@ static Node *stmt(Token **rest, Token *tok);
 static Node *expr_stmt(Token **rest, Token *tok);
 static Node *expr(Token **rest, Token *tok);
 static Node *assign(Token **rest, Token *tok);
+static Node *logor(Token **rest, Token *tok);
+static Node *logand(Token **rest, Token *tok);
 static Node *equality(Token **rest, Token *tok);
 static Node *relational(Token **rest, Token *tok);
 static Node *add(Token **rest, Token *tok);
@@ -357,10 +361,30 @@ static Node *expr(Token **rest, Token *tok) {
 }
 
 static Node *assign(Token **rest, Token *tok) {
-    Node *node = equality(&tok, tok);
+    Node *node = logor(&tok, tok);
     if (equal(tok, "=")) {
         Token *op = tok;
         node = new_binary(ND_ASSIGN, node, assign(&tok, tok->next), op);
+    }
+    *rest = tok;
+    return node;
+}
+
+static Node *logor(Token **rest, Token *tok) {
+    Node *node = logand(&tok, tok);
+    while (equal(tok, "||")) {
+        Token *op = tok;
+        node = new_binary(ND_LOGOR, node, logand(&tok, tok->next), op);
+    }
+    *rest = tok;
+    return node;
+}
+
+static Node *logand(Token **rest, Token *tok) {
+    Node *node = equality(&tok, tok);
+    while (equal(tok, "&&")) {
+        Token *op = tok;
+        node = new_binary(ND_LOGAND, node, equality(&tok, tok->next), op);
     }
     *rest = tok;
     return node;

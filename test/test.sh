@@ -229,6 +229,28 @@ assert 255 'return ~0;'
 assert 254 'return ~1;'
 assert 0 'return ~-1;'
 
+# short-circuit &&, ||
+assert 1 'return 1 && 2;'
+assert 0 'return 0 && 2;'
+assert 0 'return 1 && 0;'
+assert 1 'return 1 || 0;'
+assert 1 'return 0 || 1;'
+assert 0 'return 0 || 0;'
+assert 1 'return 1 && 1 && 1;'
+assert 1 'return 0 || 0 || 7;'
+assert 0 'return 1 && 2 && 0;'
+
+# precedence: && higher than ||
+assert 1 'return 0 || 1 && 1;'
+assert 1 'return 1 || 0 && 0;'
+assert 0 'return (1 || 0) && 0;'
+
+# short-circuit actually skips the RHS side effect
+assert 3 'int a=3; 0 && (a=9); return a;'
+assert 9 'int a=3; 1 && (a=9); return a;'
+assert 3 'int a=3; 1 || (a=9); return a;'
+assert 9 'int a=3; 0 || (a=9); return a;'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

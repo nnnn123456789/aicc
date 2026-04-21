@@ -104,6 +104,36 @@ static void gen_expr(Node *node) {
         gen_expr(node->rhs);
         store(node->ty);
         return;
+    case ND_LOGAND: {
+        int c = label_count();
+        gen_expr(node->lhs);
+        printf("    cmp x0, #0\n");
+        printf("    b.eq L.false.%d\n", c);
+        gen_expr(node->rhs);
+        printf("    cmp x0, #0\n");
+        printf("    b.eq L.false.%d\n", c);
+        printf("    mov x0, #1\n");
+        printf("    b L.end.%d\n", c);
+        printf("L.false.%d:\n", c);
+        printf("    mov x0, #0\n");
+        printf("L.end.%d:\n", c);
+        return;
+    }
+    case ND_LOGOR: {
+        int c = label_count();
+        gen_expr(node->lhs);
+        printf("    cmp x0, #0\n");
+        printf("    b.ne L.true.%d\n", c);
+        gen_expr(node->rhs);
+        printf("    cmp x0, #0\n");
+        printf("    b.ne L.true.%d\n", c);
+        printf("    mov x0, #0\n");
+        printf("    b L.end.%d\n", c);
+        printf("L.true.%d:\n", c);
+        printf("    mov x0, #1\n");
+        printf("L.end.%d:\n", c);
+        return;
+    }
     case ND_FUNCALL: {
         int nargs = 0;
         for (Node *a = node->args; a; a = a->next) {

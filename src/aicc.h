@@ -59,6 +59,8 @@ typedef enum {
     ND_NE,
     ND_LT,
     ND_LE,
+    ND_LOGAND,  // &&
+    ND_LOGOR,   // ||
     ND_ASSIGN,
     ND_EXPR_STMT,
     ND_RETURN,
