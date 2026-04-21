@@ -58,10 +58,13 @@ typedef enum {
     ND_NUM,
 } NodeKind;
 
+typedef struct Type Type;
+
 typedef struct Obj Obj;
 struct Obj {
     Obj *next;
     char *name;
+    Type *ty;
     int offset;  // from frame pointer
 };
 
@@ -69,6 +72,9 @@ typedef struct Node Node;
 struct Node {
     NodeKind kind;
     Node *next;  // next statement in a program / block
+    Type *ty;    // assigned by add_type
+    Token *tok;  // representative token for diagnostics
+
     Node *lhs;
     Node *rhs;
 
@@ -94,6 +100,24 @@ struct Function {
 };
 
 Function *parse(Token *tok);
+
+// -------------------------------------------------------------------- type
+
+typedef enum {
+    TY_INT,
+    TY_PTR,
+} TypeKind;
+
+struct Type {
+    TypeKind kind;
+    Type *base;  // TY_PTR
+};
+
+extern Type *ty_int;
+
+int is_integer(Type *ty);
+Type *pointer_to(Type *base);
+void add_type(Node *node);
 
 // ----------------------------------------------------------------- codegen
 
