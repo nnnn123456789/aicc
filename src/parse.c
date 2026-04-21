@@ -5,6 +5,25 @@ static Obj *locals;
 // Globals accumulated across the whole translation unit.
 static Obj *globals;
 
+// Lexical scope stack mapping source-level names to Obj*. Entries push
+// onto the front; a function records the scope top on entry and pops
+// back to it on exit so locals stop being visible outside the body.
+typedef struct VarScope VarScope;
+struct VarScope {
+    VarScope *next;
+    char *name;
+    Obj *var;
+};
+static VarScope *var_scope;
+
+static void push_var_scope(char *name, Obj *var) {
+    VarScope *s = calloc(1, sizeof(VarScope));
+    s->name = name;
+    s->var = var;
+    s->next = var_scope;
+    var_scope = s;
+}
+
 // Struct tags, flat (single scope for now).
 typedef struct TagScope TagScope;
 struct TagScope {
@@ -80,14 +99,10 @@ static void push_tag_scope(Token *tok, Type *ty) {
 }
 
 static Obj *find_var(Token *tok) {
-    for (Obj *v = locals; v; v = v->next)
-        if ((int)strlen(v->name) == tok->len &&
-            !memcmp(v->name, tok->loc, tok->len))
-            return v;
-    for (Obj *v = globals; v; v = v->next)
-        if ((int)strlen(v->name) == tok->len &&
-            !memcmp(v->name, tok->loc, tok->len))
-            return v;
+    for (VarScope *s = var_scope; s; s = s->next)
+        if ((int)strlen(s->name) == tok->len &&
+            !memcmp(s->name, tok->loc, tok->len))
+            return s->var;
     return NULL;
 }
 
@@ -103,6 +118,7 @@ static Obj *new_lvar(char *name, Type *ty) {
     v->is_local = 1;
     v->next = locals;
     locals = v;
+    push_var_scope(name, v);
     return v;
 }
 
@@ -110,6 +126,7 @@ static Obj *new_gvar(char *name, Type *ty) {
     Obj *v = new_var(name, ty);
     v->next = globals;
     globals = v;
+    push_var_scope(name, v);
     return v;
 }
 
@@ -418,7 +435,8 @@ static Node *stmt(Token **rest, Token *tok) {
 
 static int is_typename(Token *tok) {
     if (equal(tok, "char") || equal(tok, "short") || equal(tok, "int") ||
-        equal(tok, "long") || equal(tok, "struct") || equal(tok, "enum") ||
+        equal(tok, "long") || equal(tok, "void") || equal(tok, "const") ||
+        equal(tok, "struct") || equal(tok, "enum") ||
         equal(tok, "typedef") || equal(tok, "static"))
         return 1;
     return find_typedef(tok) != NULL;
@@ -456,21 +474,31 @@ enum {
 };
 
 static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
-    // Consume any leading storage-class specifiers (typedef, static).
-    while (equal(tok, "typedef") || equal(tok, "static")) {
-        if (!attr)
-            error_tok(tok, "storage class specifier not allowed here");
-        if (equal(tok, "typedef")) attr->is_typedef = 1;
-        else                        attr->is_static = 1;
-        if (attr->is_typedef && attr->is_static)
-            error_tok(tok, "typedef and static may not be used together");
-        tok = tok->next;
+    // Consume any leading storage-class specifiers and type qualifiers.
+    // `const` is accepted and discarded (no meaningful semantics yet).
+    for (;;) {
+        if (equal(tok, "typedef") || equal(tok, "static")) {
+            if (!attr)
+                error_tok(tok, "storage class specifier not allowed here");
+            if (equal(tok, "typedef")) attr->is_typedef = 1;
+            else                        attr->is_static = 1;
+            if (attr->is_typedef && attr->is_static)
+                error_tok(tok, "typedef and static may not be used together");
+            tok = tok->next;
+            continue;
+        }
+        if (equal(tok, "const")) { tok = tok->next; continue; }
+        break;
     }
 
     Type *td = find_typedef(tok);
     if (td) {
         *rest = tok->next;
         return td;
+    }
+    if (equal(tok, "void")) {
+        *rest = tok->next;
+        return ty_void;
     }
     if (equal(tok, "struct"))
         return struct_decl(rest, tok->next);
@@ -479,11 +507,13 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
 
     int counter = 0;
     while (equal(tok, "char") || equal(tok, "short") ||
-           equal(tok, "int")  || equal(tok, "long")) {
+           equal(tok, "int")  || equal(tok, "long") ||
+           equal(tok, "const")) {
         if      (equal(tok, "char"))  counter += SPEC_CHAR;
         else if (equal(tok, "short")) counter += SPEC_SHORT;
         else if (equal(tok, "int"))   counter += SPEC_INT;
         else if (equal(tok, "long"))  counter += SPEC_LONG;
+        // `const` is consumed here but ignored.
         tok = tok->next;
     }
 
@@ -618,6 +648,13 @@ static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
     if (equal(tok, "(")) {
         tok = tok->next;
 
+        // "(void)" means no parameters.
+        if (equal(tok, "void") && equal(tok->next, ")")) {
+            ty = func_type(ty);
+            *rest = tok->next->next;
+            return ty;
+        }
+
         Type head = {0};
         Type *cur = &head;
         int is_variadic = 0;
@@ -748,10 +785,6 @@ static Node *declaration(Token **rest, Token *tok) {
     VarAttr attr = {0};
     Type *basety = declspec(&tok, tok, &attr);
 
-    // `static` at function scope (static local) isn't supported yet.
-    if (attr.is_static)
-        error_tok(tok, "static locals are not supported");
-
     Node head = {0};
     Node *cur = &head;
     int i = 0;
@@ -763,6 +796,22 @@ static Node *declaration(Token **rest, Token *tok) {
 
         if (attr.is_typedef) {
             push_typedef(get_ident(ty->name), ty);
+            continue;
+        }
+
+        if (attr.is_static) {
+            // Static local: storage is a global with a unique mangled
+            // name; the source-level name is bound in the current
+            // scope so later uses resolve to this global.
+            char *source_name = get_ident(ty->name);
+            Obj *var = new_gvar(new_unique_name(), ty);
+            var->is_static = 1;
+            push_var_scope(source_name, var);
+            // Skip any initializer — static locals must be constant-
+            // initialised, which we don't support yet.
+            if (equal(tok, "=")) {
+                error_tok(tok, "static local initializers are not supported");
+            }
             continue;
         }
 
@@ -1297,6 +1346,11 @@ static Token *function(Token *tok, Type *basety, VarAttr *attr) {
     locals = NULL;
     labels = NULL;
     gotos  = NULL;
+
+    // Snapshot the scope so locals introduced in this function drop
+    // out after the body is parsed.
+    VarScope *saved_scope = var_scope;
+
     create_param_lvars(ty->params);
     fn->params = locals;
 
@@ -1305,6 +1359,8 @@ static Token *function(Token *tok, Type *basety, VarAttr *attr) {
     fn->locals = locals;
     assign_lvar_offsets(fn);
     resolve_goto_labels();
+
+    var_scope = saved_scope;
     return tok;
 }
 

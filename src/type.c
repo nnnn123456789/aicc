@@ -1,9 +1,11 @@
 #include "aicc.h"
 
+static Type ty_void_inst  = {.kind = TY_VOID,  .size = 1, .align = 1};
 static Type ty_char_inst  = {.kind = TY_CHAR,  .size = 1, .align = 1};
 static Type ty_short_inst = {.kind = TY_SHORT, .size = 2, .align = 2};
 static Type ty_int_inst   = {.kind = TY_INT,   .size = 4, .align = 4};
 static Type ty_long_inst  = {.kind = TY_LONG,  .size = 8, .align = 8};
+Type *ty_void  = &ty_void_inst;
 Type *ty_char  = &ty_char_inst;
 Type *ty_short = &ty_short_inst;
 Type *ty_int   = &ty_int_inst;

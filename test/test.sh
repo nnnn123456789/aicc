@@ -280,6 +280,25 @@ int main() { return X; }
 # Macro used with include guards
 assert_file 0 test/programs/hello.c
 
+# const is parsed and ignored
+assert 7 'const int x = 7; return x;'
+assert 42 'int const y = 42; return y;'
+# void as a proper type / empty param list
+assert_raw 5 '
+int get5(void) { return 5; }
+int main() { return get5(); }
+'
+
+# static local
+assert_raw 3 '
+int counter(void) {
+    static int n;
+    n = n + 1;
+    return n;
+}
+int main() { counter(); counter(); return counter(); }
+'
+
 # char literals
 assert 97 "return 'a';"
 assert 10 "return '\\n';"

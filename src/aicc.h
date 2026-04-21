@@ -163,6 +163,7 @@ Obj *parse(Token *tok);
 // -------------------------------------------------------------------- type
 
 typedef enum {
+    TY_VOID,
     TY_CHAR,
     TY_SHORT,
     TY_INT,
@@ -200,6 +201,7 @@ struct Type {
     Type *next;
 };
 
+extern Type *ty_void;
 extern Type *ty_char;
 extern Type *ty_short;
 extern Type *ty_int;
