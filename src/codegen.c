@@ -44,10 +44,14 @@ static void store(Type *ty) {
     else                    printf("    str x0, [x1]\n");
 }
 
-// Static/anonymous globals keep the raw name (so "L.." labels stay
-// file-local); exported globals get Darwin's leading underscore.
+// Anonymous file-local labels like "L..N" (strings, compiler-minted
+// statics) keep the raw name so the linker sees them as file-local
+// per the Mach-O convention. Everything else (including user-written
+// `static int foo`) keeps Darwin's leading underscore.
 static const char *sym_prefix(Obj *v) {
-    return v->is_static ? "" : "_";
+    if (v->name[0] == 'L' && v->name[1] == '.' && v->name[2] == '.')
+        return "";
+    return "_";
 }
 
 // Load the address of node's lvalue into x0.
@@ -350,7 +354,7 @@ static void emit_text(Obj *prog) {
 
         current_fn = fn;
 
-        printf(".globl _%s\n", fn->name);
+        if (!fn->is_static) printf(".globl _%s\n", fn->name);
         printf(".p2align 2\n");
         printf("_%s:\n", fn->name);
 

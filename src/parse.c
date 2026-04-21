@@ -268,9 +268,13 @@ static Node *mul(Token **rest, Token *tok);
 static Node *unary(Token **rest, Token *tok);
 static Node *primary(Token **rest, Token *tok);
 
-static Node *parse_typedef(Token **rest, Token *tok);
+typedef struct VarAttr {
+    int is_typedef;
+    int is_static;
+} VarAttr;
+
 static Node *declaration(Token **rest, Token *tok);
-static Type *declspec(Token **rest, Token *tok);
+static Type *declspec(Token **rest, Token *tok, VarAttr *attr);
 static Type *declarator(Token **rest, Token *tok, Type *ty);
 static Type *abstract_declarator(Token **rest, Token *tok, Type *ty);
 static Type *typename(Token **rest, Token *tok);
@@ -414,7 +418,8 @@ static Node *stmt(Token **rest, Token *tok) {
 
 static int is_typename(Token *tok) {
     if (equal(tok, "char") || equal(tok, "short") || equal(tok, "int") ||
-        equal(tok, "long") || equal(tok, "struct") || equal(tok, "enum"))
+        equal(tok, "long") || equal(tok, "struct") || equal(tok, "enum") ||
+        equal(tok, "typedef") || equal(tok, "static"))
         return 1;
     return find_typedef(tok) != NULL;
 }
@@ -424,9 +429,7 @@ static Node *compound_stmt(Token **rest, Token *tok) {
     Node head = {0};
     Node *cur = &head;
     while (!equal(tok, "}")) {
-        if (equal(tok, "typedef"))
-            cur = cur->next = parse_typedef(&tok, tok);
-        else if (is_typename(tok))
+        if (is_typename(tok))
             cur = cur->next = declaration(&tok, tok);
         else
             cur = cur->next = stmt(&tok, tok);
@@ -452,7 +455,18 @@ enum {
     SPEC_LONG  = 1 << 6,
 };
 
-static Type *declspec(Token **rest, Token *tok) {
+static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
+    // Consume any leading storage-class specifiers (typedef, static).
+    while (equal(tok, "typedef") || equal(tok, "static")) {
+        if (!attr)
+            error_tok(tok, "storage class specifier not allowed here");
+        if (equal(tok, "typedef")) attr->is_typedef = 1;
+        else                        attr->is_static = 1;
+        if (attr->is_typedef && attr->is_static)
+            error_tok(tok, "typedef and static may not be used together");
+        tok = tok->next;
+    }
+
     Type *td = find_typedef(tok);
     if (td) {
         *rest = tok->next;
@@ -528,28 +542,13 @@ static Type *enum_specifier(Token **rest, Token *tok) {
     return ty_int;
 }
 
-static Node *parse_typedef(Token **rest, Token *tok) {
-    tok = skip(tok, "typedef");
-    Type *basety = declspec(&tok, tok);
-    int first = 1;
-    while (!equal(tok, ";")) {
-        if (!first) tok = skip(tok, ",");
-        first = 0;
-        Type *ty = declarator(&tok, tok, basety);
-        push_typedef(get_ident(ty->name), ty);
-    }
-    *rest = tok->next;
-    // typedef produces no runtime code — use an empty block.
-    return new_node(ND_BLOCK, tok);
-}
-
 // struct-members = (declspec declarator ("," declarator)* ";")* "}"
 static void struct_members(Token **rest, Token *tok, Type *ty) {
     Member head = {0};
     Member *cur = &head;
 
     while (!equal(tok, "}")) {
-        Type *basety = declspec(&tok, tok);
+        Type *basety = declspec(&tok, tok, NULL);
         int first = 1;
         while (!equal(tok, ";")) {
             if (!first) tok = skip(tok, ",");
@@ -621,7 +620,7 @@ static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
         Type *cur = &head;
         while (!equal(tok, ")")) {
             if (cur != &head) tok = skip(tok, ",");
-            Type *basety = declspec(&tok, tok);
+            Type *basety = declspec(&tok, tok, NULL);
             Type *pty = declarator(&tok, tok, basety);
             cur = cur->next = copy_type(pty);
         }
@@ -671,12 +670,17 @@ static Type *abstract_declarator(Token **rest, Token *tok, Type *ty) {
 
 // typename = declspec abstract-declarator
 static Type *typename(Token **rest, Token *tok) {
-    Type *ty = declspec(&tok, tok);
+    Type *ty = declspec(&tok, tok, NULL);
     return abstract_declarator(rest, tok, ty);
 }
 
 static Node *declaration(Token **rest, Token *tok) {
-    Type *basety = declspec(&tok, tok);
+    VarAttr attr = {0};
+    Type *basety = declspec(&tok, tok, &attr);
+
+    // `static` at function scope (static local) isn't supported yet.
+    if (attr.is_static)
+        error_tok(tok, "static locals are not supported");
 
     Node head = {0};
     Node *cur = &head;
@@ -686,6 +690,12 @@ static Node *declaration(Token **rest, Token *tok) {
         if (i++ > 0) tok = skip(tok, ",");
 
         Type *ty = declarator(&tok, tok, basety);
+
+        if (attr.is_typedef) {
+            push_typedef(get_ident(ty->name), ty);
+            continue;
+        }
+
         Obj *var = new_lvar(get_ident(ty->name), ty);
 
         if (!equal(tok, "=")) continue;
@@ -1124,11 +1134,12 @@ static void resolve_goto_labels(void) {
     labels = gotos = NULL;
 }
 
-static Token *function(Token *tok, Type *basety) {
+static Token *function(Token *tok, Type *basety, VarAttr *attr) {
     Type *ty = declarator(&tok, tok, basety);
 
     Obj *fn = new_gvar(get_ident(ty->name), ty);
     fn->is_function = 1;
+    fn->is_static = attr->is_static;
 
     locals = NULL;
     labels = NULL;
@@ -1144,13 +1155,14 @@ static Token *function(Token *tok, Type *basety) {
     return tok;
 }
 
-static Token *global_variable(Token *tok, Type *basety) {
+static Token *global_variable(Token *tok, Type *basety, VarAttr *attr) {
     int first = 1;
     while (!equal(tok, ";")) {
         if (!first) tok = skip(tok, ",");
         first = 0;
         Type *ty = declarator(&tok, tok, basety);
-        new_gvar(get_ident(ty->name), ty);
+        Obj *var = new_gvar(get_ident(ty->name), ty);
+        var->is_static = attr->is_static;
     }
     return tok->next;
 }
@@ -1158,15 +1170,25 @@ static Token *global_variable(Token *tok, Type *basety) {
 Obj *parse(Token *tok) {
     globals = NULL;
     while (tok->kind != TK_EOF) {
-        if (equal(tok, "typedef")) {
-            parse_typedef(&tok, tok);
+        VarAttr attr = {0};
+        Type *basety = declspec(&tok, tok, &attr);
+
+        if (attr.is_typedef) {
+            int first = 1;
+            while (!equal(tok, ";")) {
+                if (!first) tok = skip(tok, ",");
+                first = 0;
+                Type *ty = declarator(&tok, tok, basety);
+                push_typedef(get_ident(ty->name), ty);
+            }
+            tok = tok->next;
             continue;
         }
-        Type *basety = declspec(&tok, tok);
+
         if (is_function(tok))
-            tok = function(tok, basety);
+            tok = function(tok, basety, &attr);
         else
-            tok = global_variable(tok, basety);
+            tok = global_variable(tok, basety, &attr);
     }
     return globals;
 }

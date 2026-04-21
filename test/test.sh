@@ -489,6 +489,31 @@ int use(short x) { return x + 1; }
 int main() { return use(10); }
 '
 
+# static global variable
+assert_raw 42 '
+static int g;
+int main() { g = 42; return g; }
+'
+
+# static functions (file-local)
+assert_raw 42 '
+static int helper(int x) { return x + 2; }
+int main() { return helper(40); }
+'
+
+# mix of static and non-static
+assert_raw 30 '
+static int private_data;
+int public_get() { return private_data; }
+int main() { private_data = 30; return public_get(); }
+'
+
+# typedef still works through the unified declspec path
+assert_raw 100 '
+typedef int T;
+T main() { T x = 100; return x; }
+'
+
 assert_raw 30 '
 struct Cell { int v; struct Cell *next; };
 int sum(struct Cell *c) {
