@@ -54,7 +54,7 @@ static int startswith(const char *p, const char *q) {
 }
 
 static int punct_len(const char *p) {
-    static const char *three[] = {"<<=", ">>="};
+    static const char *three[] = {"<<=", ">>=", "..."};
     static const char *two[]   = {
         "==", "!=", "<=", ">=", "&&", "||", "<<", ">>",
         "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=",

@@ -164,32 +164,64 @@ static void gen_expr(Node *node) {
         return;
     }
     case ND_FUNCALL: {
-        // Direct call: lhs is an ND_VAR naming a function. Emit `bl _name`
-        // so Darwin's linker can bind the symbol.
-        if (node->lhs->kind == ND_VAR && node->lhs->var->is_function) {
-            int nargs = 0;
-            for (Node *a = node->args; a; a = a->next) {
-                gen_expr(a);
-                push();
-                nargs++;
-            }
-            for (int i = nargs - 1; i >= 0; i--) pop(argreg[i]);
-            printf("    bl _%s\n", node->lhs->var->name);
-            return;
+        int is_direct = node->lhs->kind == ND_VAR && node->lhs->var->is_function;
+
+        // Peek the callee's function type (if statically known) so we
+        // know the named-parameter count for variadic calls.
+        Type *ft = is_direct ? node->lhs->var->ty : node->lhs->ty;
+        if (ft && ft->kind == TY_PTR) ft = ft->base;
+        int is_variadic = ft && ft->kind == TY_FUNC && ft->is_variadic;
+
+        int nfixed = 0;
+        if (ft && ft->kind == TY_FUNC)
+            for (Type *p = ft->params; p; p = p->next) nfixed++;
+
+        int nargs = 0;
+        for (Node *a = node->args; a; a = a->next) nargs++;
+        int nvar = is_variadic && nargs > nfixed ? nargs - nfixed : 0;
+
+        // Darwin's arm64 ABI places variadic args in the caller's frame
+        // above sp, with 16-byte alignment.
+        int var_space = (nvar * 8 + 15) / 16 * 16;
+        if (var_space) {
+            printf("    sub sp, sp, #%d\n", var_space);
+            printf("    mov x10, sp\n");
         }
 
-        // Indirect call through a function pointer.
-        gen_expr(node->lhs);
-        push();                      // [fn]
-        int nargs = 0;
-        for (Node *a = node->args; a; a = a->next) {
-            gen_expr(a);
-            push();                  // [fn, arg0, arg1, ...]
-            nargs++;
+        int fixed_limit = is_variadic ? nfixed : nargs;
+        int pushed = 0;
+        int i = 0;
+
+        // For indirect calls, stash the callee first so arg evaluation
+        // can't clobber the address.
+        if (!is_direct) {
+            gen_expr(node->lhs);
+            push();
+            pushed++;
         }
-        for (int i = nargs - 1; i >= 0; i--) pop(argreg[i]);
-        pop("x9");                   // callee address
-        printf("    blr x9\n");
+
+        for (Node *a = node->args; a; a = a->next, i++) {
+            gen_expr(a);
+            if (i < fixed_limit) {
+                push();
+                pushed++;
+            } else {
+                printf("    str x0, [x10, #%d]\n", (i - nfixed) * 8);
+            }
+        }
+
+        int n_fixed_to_pop = pushed - (is_direct ? 0 : 1);
+        for (int k = n_fixed_to_pop - 1; k >= 0; k--) pop(argreg[k]);
+
+        if (is_direct) {
+            printf("    bl _%s\n", node->lhs->var->name);
+        } else {
+            pop("x9");
+            printf("    blr x9\n");
+        }
+
+        if (var_space)
+            printf("    add sp, sp, #%d\n", var_space);
         return;
     }
     default:

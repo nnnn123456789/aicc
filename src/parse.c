@@ -620,8 +620,14 @@ static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
 
         Type head = {0};
         Type *cur = &head;
+        int is_variadic = 0;
         while (!equal(tok, ")")) {
             if (cur != &head) tok = skip(tok, ",");
+            if (equal(tok, "...")) {
+                is_variadic = 1;
+                tok = tok->next;
+                break;
+            }
             Type *basety = declspec(&tok, tok, NULL);
             Type *pty = maybe_named_declarator(&tok, tok, basety);
             cur = cur->next = copy_type(pty);
@@ -629,7 +635,8 @@ static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
 
         ty = func_type(ty);
         ty->params = head.next;
-        *rest = tok->next;
+        ty->is_variadic = is_variadic;
+        *rest = skip(tok, ")");
         return ty;
     }
 
@@ -1281,6 +1288,11 @@ static Token *function(Token *tok, Type *basety, VarAttr *attr) {
     Obj *fn = new_gvar(get_ident(ty->name), ty);
     fn->is_function = 1;
     fn->is_static = attr->is_static;
+
+    // Prototype only — no body, no storage emitted. emit_text skips these.
+    if (equal(tok, ";")) {
+        return tok->next;
+    }
 
     locals = NULL;
     labels = NULL;

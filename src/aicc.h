@@ -190,6 +190,7 @@ struct Type {
     // TY_FUNC
     Type *return_ty;
     Type *params;      // linked list threaded on `next`
+    int is_variadic;
     Type *next;
 };
 

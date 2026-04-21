@@ -571,6 +571,27 @@ int main() {
 }
 '
 
+# variadic call — printf from libc, linked by cc on Darwin
+assert_raw 0 '
+int printf(char *fmt, ...);
+int main() { printf("hello from aicc\n"); return 0; }
+'
+
+assert_raw 0 '
+int printf(char *fmt, ...);
+int main() { printf("answer = %d\n", 42); return 0; }
+'
+
+assert_raw 0 '
+int printf(char *fmt, ...);
+int main() {
+    int xs[4];
+    xs[0]=10; xs[1]=20; xs[2]=30; xs[3]=40;
+    printf("[%d %d %d %d]\n", xs[0], xs[1], xs[2], xs[3]);
+    return 0;
+}
+'
+
 # nested/arrays-of-arrays not supported by the simple initializer yet.
 
 assert_raw 30 '
