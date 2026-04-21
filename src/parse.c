@@ -1,13 +1,17 @@
 #include "aicc.h"
 
 // Grammar:
-//   expr       = equality
+//   program    = stmt*
+//   stmt       = expr-stmt
+//   expr-stmt  = expr ";"
+//   expr       = assign
+//   assign     = equality ("=" assign)?
 //   equality   = relational ("==" relational | "!=" relational)*
 //   relational = add ("<" add | "<=" add | ">" add | ">=" add)*
 //   add        = mul ("+" mul | "-" mul)*
 //   mul        = unary ("*" unary | "/" unary)*
 //   unary      = ("+" | "-") unary | primary
-//   primary    = num | "(" expr ")"
+//   primary    = num | ident | "(" expr ")"
 
 static Node *new_node(NodeKind kind) {
     Node *node = calloc(1, sizeof(Node));
@@ -34,7 +38,16 @@ static Node *new_num(long val) {
     return node;
 }
 
+static Node *new_var(char name) {
+    Node *node = new_node(ND_VAR);
+    node->name = name;
+    return node;
+}
+
+static Node *stmt(Token **rest, Token *tok);
+static Node *expr_stmt(Token **rest, Token *tok);
 static Node *expr(Token **rest, Token *tok);
+static Node *assign(Token **rest, Token *tok);
 static Node *equality(Token **rest, Token *tok);
 static Node *relational(Token **rest, Token *tok);
 static Node *add(Token **rest, Token *tok);
@@ -42,8 +55,26 @@ static Node *mul(Token **rest, Token *tok);
 static Node *unary(Token **rest, Token *tok);
 static Node *primary(Token **rest, Token *tok);
 
+static Node *stmt(Token **rest, Token *tok) {
+    return expr_stmt(rest, tok);
+}
+
+static Node *expr_stmt(Token **rest, Token *tok) {
+    Node *node = new_unary(ND_EXPR_STMT, expr(&tok, tok));
+    *rest = skip(tok, ";");
+    return node;
+}
+
 static Node *expr(Token **rest, Token *tok) {
-    return equality(rest, tok);
+    return assign(rest, tok);
+}
+
+static Node *assign(Token **rest, Token *tok) {
+    Node *node = equality(&tok, tok);
+    if (equal(tok, "="))
+        node = new_binary(ND_ASSIGN, node, assign(&tok, tok->next));
+    *rest = tok;
+    return node;
 }
 
 static Node *equality(Token **rest, Token *tok) {
@@ -130,6 +161,11 @@ static Node *primary(Token **rest, Token *tok) {
         *rest = skip(tok, ")");
         return node;
     }
+    if (tok->kind == TK_IDENT) {
+        Node *node = new_var(tok->loc[0]);
+        *rest = tok->next;
+        return node;
+    }
     if (tok->kind == TK_NUM) {
         Node *node = new_num(tok->val);
         *rest = tok->next;
@@ -140,7 +176,9 @@ static Node *primary(Token **rest, Token *tok) {
 }
 
 Node *parse(Token *tok) {
-    Node *node = expr(&tok, tok);
-    if (tok->kind != TK_EOF) error_tok(tok, "extra token");
-    return node;
+    Node head = {0};
+    Node *cur = &head;
+    while (tok->kind != TK_EOF)
+        cur = cur->next = stmt(&tok, tok);
+    return head.next;
 }

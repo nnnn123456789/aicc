@@ -11,6 +11,7 @@
 
 typedef enum {
     TK_PUNCT,
+    TK_IDENT,
     TK_NUM,
     TK_EOF,
 } TokenKind;
@@ -44,21 +45,26 @@ typedef enum {
     ND_NE,
     ND_LT,
     ND_LE,
+    ND_ASSIGN,
+    ND_EXPR_STMT,
+    ND_VAR,
     ND_NUM,
 } NodeKind;
 
 typedef struct Node Node;
 struct Node {
     NodeKind kind;
+    Node *next;  // next statement in a program
     Node *lhs;
     Node *rhs;
-    long val;  // ND_NUM
+    char name;   // ND_VAR (single-letter identifier)
+    long val;    // ND_NUM
 };
 
 Node *parse(Token *tok);
 
 // ----------------------------------------------------------------- codegen
 
-void codegen(Node *node);
+void codegen(Node *prog);
 
 #endif
