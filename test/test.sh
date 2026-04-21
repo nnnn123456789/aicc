@@ -76,6 +76,13 @@ assert 8 'foo=3;bar=5;foo+bar;'
 assert 6 'x_1=2;x_2=3;x_1*x_2;'
 assert 42 'the_answer=42;the_answer;'
 
+# return statement
+assert 7 'return 7;'
+assert 3 'return 1+2;'
+assert 5 'a=5;return a;'
+assert 1 'return 1; return 2;'
+assert 4 'a=1;a=a+1;return a*2;a=99;'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

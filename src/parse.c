@@ -21,7 +21,7 @@ static Obj *new_lvar(char *name) {
 
 // Grammar:
 //   program    = stmt*
-//   stmt       = expr-stmt
+//   stmt       = "return" expr ";" | expr-stmt
 //   expr-stmt  = expr ";"
 //   expr       = assign
 //   assign     = equality ("=" assign)?
@@ -75,6 +75,11 @@ static Node *unary(Token **rest, Token *tok);
 static Node *primary(Token **rest, Token *tok);
 
 static Node *stmt(Token **rest, Token *tok) {
+    if (equal(tok, "return")) {
+        Node *node = new_unary(ND_RETURN, expr(&tok, tok->next));
+        *rest = skip(tok, ";");
+        return node;
+    }
     return expr_stmt(rest, tok);
 }
 

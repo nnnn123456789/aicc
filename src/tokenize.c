@@ -60,6 +60,21 @@ static int punct_len(const char *p) {
     return 0;
 }
 
+static int is_keyword(Token *tok) {
+    static const char *kw[] = {"return"};
+    for (size_t i = 0; i < sizeof(kw) / sizeof(*kw); i++) {
+        int len = strlen(kw[i]);
+        if (tok->len == len && !memcmp(tok->loc, kw[i], len)) return 1;
+    }
+    return 0;
+}
+
+static void convert_keywords(Token *tok) {
+    for (; tok->kind != TK_EOF; tok = tok->next)
+        if (tok->kind == TK_IDENT && is_keyword(tok))
+            tok->kind = TK_KEYWORD;
+}
+
 Token *tokenize(char *p) {
     current_input = p;
     Token head = {0};
@@ -94,5 +109,6 @@ Token *tokenize(char *p) {
     }
 
     cur->next = new_token(TK_EOF, p, p);
+    convert_keywords(head.next);
     return head.next;
 }

@@ -12,6 +12,7 @@
 typedef enum {
     TK_PUNCT,
     TK_IDENT,
+    TK_KEYWORD,
     TK_NUM,
     TK_EOF,
 } TokenKind;
@@ -47,6 +48,7 @@ typedef enum {
     ND_LE,
     ND_ASSIGN,
     ND_EXPR_STMT,
+    ND_RETURN,
     ND_VAR,
     ND_NUM,
 } NodeKind;
