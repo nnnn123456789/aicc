@@ -6,13 +6,16 @@
 
 // aicc — a small C compiler targeting arm64-apple-darwin.
 //
-// Stage 4: parse arithmetic expressions into an AST with proper
-// precedence, then emit stack-based arm64 code.
+// Stage 5: parse expressions with arithmetic, comparison and equality
+// operators into an AST, then emit stack-based arm64 code.
 //
-//   expr    = mul ("+" mul | "-" mul)*
-//   mul     = unary ("*" unary | "/" unary)*
-//   unary   = ("+" | "-") unary | primary
-//   primary = num | "(" expr ")"
+//   expr       = equality
+//   equality   = relational ("==" relational | "!=" relational)*
+//   relational = add ("<" add | "<=" add | ">" add | ">=" add)*
+//   add        = mul ("+" mul | "-" mul)*
+//   mul        = unary ("*" unary | "/" unary)*
+//   unary      = ("+" | "-") unary | primary
+//   primary    = num | "(" expr ")"
 
 // --------------------------------------------------------------- tokenizer
 
@@ -79,6 +82,18 @@ static Token *new_token(TokenKind kind, char *start, char *end) {
     return tok;
 }
 
+static int startswith(const char *p, const char *q) {
+    return strncmp(p, q, strlen(q)) == 0;
+}
+
+static int punct_len(const char *p) {
+    static const char *multi[] = {"==", "!=", "<=", ">="};
+    for (size_t i = 0; i < sizeof(multi) / sizeof(*multi); i++)
+        if (startswith(p, multi[i])) return 2;
+    if (strchr("+-*/()<>", *p)) return 1;
+    return 0;
+}
+
 static Token *tokenize(char *p) {
     current_input = p;
     Token head = {0};
@@ -95,9 +110,10 @@ static Token *tokenize(char *p) {
             continue;
         }
 
-        if (strchr("+-*/()", *p)) {
-            cur = cur->next = new_token(TK_PUNCT, p, p + 1);
-            p++;
+        int len = punct_len(p);
+        if (len) {
+            cur = cur->next = new_token(TK_PUNCT, p, p + len);
+            p += len;
             continue;
         }
 
@@ -116,6 +132,10 @@ typedef enum {
     ND_MUL,
     ND_DIV,
     ND_NEG,
+    ND_EQ,
+    ND_NE,
+    ND_LT,
+    ND_LE,
     ND_NUM,
 } NodeKind;
 
@@ -153,11 +173,59 @@ static Node *new_num(long val) {
 }
 
 static Node *expr(Token **rest, Token *tok);
+static Node *equality(Token **rest, Token *tok);
+static Node *relational(Token **rest, Token *tok);
+static Node *add(Token **rest, Token *tok);
 static Node *mul(Token **rest, Token *tok);
 static Node *unary(Token **rest, Token *tok);
 static Node *primary(Token **rest, Token *tok);
 
 static Node *expr(Token **rest, Token *tok) {
+    return equality(rest, tok);
+}
+
+static Node *equality(Token **rest, Token *tok) {
+    Node *node = relational(&tok, tok);
+    for (;;) {
+        if (equal(tok, "==")) {
+            node = new_binary(ND_EQ, node, relational(&tok, tok->next));
+            continue;
+        }
+        if (equal(tok, "!=")) {
+            node = new_binary(ND_NE, node, relational(&tok, tok->next));
+            continue;
+        }
+        *rest = tok;
+        return node;
+    }
+}
+
+static Node *relational(Token **rest, Token *tok) {
+    Node *node = add(&tok, tok);
+    for (;;) {
+        if (equal(tok, "<")) {
+            node = new_binary(ND_LT, node, add(&tok, tok->next));
+            continue;
+        }
+        if (equal(tok, "<=")) {
+            node = new_binary(ND_LE, node, add(&tok, tok->next));
+            continue;
+        }
+        // x > y  ≡  y < x
+        if (equal(tok, ">")) {
+            node = new_binary(ND_LT, add(&tok, tok->next), node);
+            continue;
+        }
+        if (equal(tok, ">=")) {
+            node = new_binary(ND_LE, add(&tok, tok->next), node);
+            continue;
+        }
+        *rest = tok;
+        return node;
+    }
+}
+
+static Node *add(Token **rest, Token *tok) {
     Node *node = mul(&tok, tok);
     for (;;) {
         if (equal(tok, "+")) {
@@ -245,6 +313,22 @@ static void gen_expr(Node *node) {
     case ND_SUB: printf("    sub x0, x0, x1\n"); return;
     case ND_MUL: printf("    mul x0, x0, x1\n"); return;
     case ND_DIV: printf("    sdiv x0, x0, x1\n"); return;
+    case ND_EQ:
+        printf("    cmp x0, x1\n");
+        printf("    cset x0, eq\n");
+        return;
+    case ND_NE:
+        printf("    cmp x0, x1\n");
+        printf("    cset x0, ne\n");
+        return;
+    case ND_LT:
+        printf("    cmp x0, x1\n");
+        printf("    cset x0, lt\n");
+        return;
+    case ND_LE:
+        printf("    cmp x0, x1\n");
+        printf("    cset x0, le\n");
+        return;
     default: break;
     }
     error("invalid node kind");
