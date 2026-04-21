@@ -16,6 +16,7 @@ int main(int argc, char **argv) {
         usage();
     }
 
+    tok = preprocess(tok);
     Obj *prog = parse(tok);
     codegen(prog);
     return 0;

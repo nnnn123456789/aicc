@@ -29,6 +29,8 @@ struct Token {
     long val;
     char *loc;
     int len;
+    char at_bol;   // 1 if this token is the first on its line
+    char *file;    // source file path for error/include resolution
 
     // TK_STR
     Type *ty;
@@ -43,6 +45,10 @@ int equal(Token *tok, char *s);
 Token *skip(Token *tok, char *s);
 Token *tokenize(char *input);
 Token *tokenize_file(char *path);
+
+// ----------------------------------------------------------- preprocessor
+
+Token *preprocess(Token *tok);
 
 // ------------------------------------------------------------------ parser
 

@@ -211,6 +211,7 @@ return 8;'
 assert_file 42 test/programs/simple.c
 assert_file 55 test/programs/fib.c
 assert_file 30 test/programs/globals.c
+assert_file 0 test/programs/hello.c
 
 # char literals
 assert 97 "return 'a';"

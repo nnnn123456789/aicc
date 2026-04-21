@@ -64,7 +64,7 @@ static int punct_len(const char *p) {
         if (startswith(p, three[i])) return 3;
     for (size_t i = 0; i < sizeof(two) / sizeof(*two); i++)
         if (startswith(p, two[i])) return 2;
-    if (strchr("+-*/%&|^()<>=;{},[]!~.:", *p)) return 1;
+    if (strchr("+-*/%&|^()<>=;{},[]!~.:#", *p)) return 1;
     return 0;
 }
 
@@ -92,8 +92,10 @@ Token *tokenize(char *p) {
     current_input = p;
     Token head = {0};
     Token *cur = &head;
+    int at_bol = 1;  // start-of-file counts as BOL
 
     while (*p) {
+        if (*p == '\n') { at_bol = 1; p++; continue; }
         if (isspace((unsigned char)*p)) { p++; continue; }
 
         // Line comment.
@@ -109,9 +111,11 @@ Token *tokenize(char *p) {
             p += 2;
             while (*p) {
                 if (p[0] == '*' && p[1] == '/') { p += 2; break; }
+                if (*p == '\n') at_bol = 1;
                 p++;
             }
-            if (!*p) error_at(start, "unterminated block comment");
+            if (!*p && !(p[-2] == '*' && p[-1] == '/'))
+                error_at(start, "unterminated block comment");
             continue;
         }
 
@@ -120,6 +124,7 @@ Token *tokenize(char *p) {
             long val = strtol(p, &p, 10);
             cur = cur->next = new_token(TK_NUM, q, p);
             cur->val = val;
+            cur->at_bol = at_bol; at_bol = 0;
             continue;
         }
 
@@ -150,6 +155,7 @@ Token *tokenize(char *p) {
             p++;
             cur = cur->next = new_token(TK_NUM, start, p);
             cur->val = c;
+            cur->at_bol = at_bol; at_bol = 0;
             continue;
         }
 
@@ -190,6 +196,7 @@ Token *tokenize(char *p) {
             cur = cur->next = new_token(TK_STR, p, q + 1);
             cur->ty  = array_of(ty_char, len + 1);
             cur->str = buf;
+            cur->at_bol = at_bol; at_bol = 0;
             p = q + 1;
             continue;
         }
@@ -198,12 +205,14 @@ Token *tokenize(char *p) {
             char *q = p++;
             while (isalnum((unsigned char)*p) || *p == '_') p++;
             cur = cur->next = new_token(TK_IDENT, q, p);
+            cur->at_bol = at_bol; at_bol = 0;
             continue;
         }
 
         int len = punct_len(p);
         if (len) {
             cur = cur->next = new_token(TK_PUNCT, p, p + len);
+            cur->at_bol = at_bol; at_bol = 0;
             p += len;
             continue;
         }
@@ -247,5 +256,8 @@ static char *read_file(char *path) {
 }
 
 Token *tokenize_file(char *path) {
-    return tokenize(read_file(path));
+    Token *tok = tokenize(read_file(path));
+    for (Token *t = tok; t; t = t->next)
+        t->file = path;
+    return tok;
 }
