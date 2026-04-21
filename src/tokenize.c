@@ -54,9 +54,15 @@ static int startswith(const char *p, const char *q) {
 }
 
 static int punct_len(const char *p) {
-    static const char *multi[] = {"==", "!=", "<=", ">=", "&&", "||", "<<", ">>"};
-    for (size_t i = 0; i < sizeof(multi) / sizeof(*multi); i++)
-        if (startswith(p, multi[i])) return 2;
+    static const char *three[] = {"<<=", ">>="};
+    static const char *two[]   = {
+        "==", "!=", "<=", ">=", "&&", "||", "<<", ">>",
+        "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=",
+    };
+    for (size_t i = 0; i < sizeof(three) / sizeof(*three); i++)
+        if (startswith(p, three[i])) return 3;
+    for (size_t i = 0; i < sizeof(two) / sizeof(*two); i++)
+        if (startswith(p, two[i])) return 2;
     if (strchr("+-*/%&|^()<>=;{},[]!~", *p)) return 1;
     return 0;
 }

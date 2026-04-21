@@ -72,7 +72,9 @@ static Obj *new_string_literal(char *s, Type *ty) {
 //                   | expr-stmt
 //   expr-stmt       = expr? ";"
 //   expr       = assign ("," expr)?
-//   assign     = logor ("=" assign)?
+//   assign     = logor (assign-op assign)?
+//   assign-op  = "=" | "+=" | "-=" | "*=" | "/=" | "%="
+//              | "&=" | "|=" | "^=" | "<<=" | ">>="
 //   logor      = logand ("||" logand)*
 //   logand     = bitor  ("&&" bitor)*
 //   bitor      = bitxor ("|"  bitxor)*
@@ -374,12 +376,60 @@ static Node *expr(Token **rest, Token *tok) {
     return node;
 }
 
+// Convert "A op= B" into "tmp = &A, *tmp = *tmp op B" so A is evaluated
+// exactly once. `binary` is the already-constructed "A op B" node.
+static Node *to_assign(Node *binary) {
+    add_type(binary->lhs);
+    add_type(binary->rhs);
+    Token *tok = binary->tok;
+
+    Obj *var = new_lvar("", pointer_to(binary->lhs->ty));
+
+    Node *expr1 = new_binary(
+        ND_ASSIGN,
+        new_var_node(var, tok),
+        new_unary(ND_ADDR, binary->lhs, tok),
+        tok);
+
+    Node *expr2 = new_binary(
+        ND_ASSIGN,
+        new_unary(ND_DEREF, new_var_node(var, tok), tok),
+        new_binary(binary->kind,
+                   new_unary(ND_DEREF, new_var_node(var, tok), tok),
+                   binary->rhs, tok),
+        tok);
+
+    return new_binary(ND_COMMA, expr1, expr2, tok);
+}
+
 static Node *assign(Token **rest, Token *tok) {
     Node *node = logor(&tok, tok);
-    if (equal(tok, "=")) {
-        Token *op = tok;
-        node = new_binary(ND_ASSIGN, node, assign(&tok, tok->next), op);
-    }
+    Token *op = tok;
+
+    if (equal(tok, "="))
+        return new_binary(ND_ASSIGN, node, assign(rest, tok->next), op);
+
+    if (equal(tok, "+="))
+        return to_assign(new_add(node, assign(rest, tok->next), op));
+    if (equal(tok, "-="))
+        return to_assign(new_sub(node, assign(rest, tok->next), op));
+    if (equal(tok, "*="))
+        return to_assign(new_binary(ND_MUL, node, assign(rest, tok->next), op));
+    if (equal(tok, "/="))
+        return to_assign(new_binary(ND_DIV, node, assign(rest, tok->next), op));
+    if (equal(tok, "%="))
+        return to_assign(new_binary(ND_MOD, node, assign(rest, tok->next), op));
+    if (equal(tok, "&="))
+        return to_assign(new_binary(ND_BITAND, node, assign(rest, tok->next), op));
+    if (equal(tok, "|="))
+        return to_assign(new_binary(ND_BITOR, node, assign(rest, tok->next), op));
+    if (equal(tok, "^="))
+        return to_assign(new_binary(ND_BITXOR, node, assign(rest, tok->next), op));
+    if (equal(tok, "<<="))
+        return to_assign(new_binary(ND_SHL, node, assign(rest, tok->next), op));
+    if (equal(tok, ">>="))
+        return to_assign(new_binary(ND_SHR, node, assign(rest, tok->next), op));
+
     *rest = tok;
     return node;
 }

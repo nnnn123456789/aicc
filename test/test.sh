@@ -281,6 +281,29 @@ assert 5 'int a=1; int b=2; return (a=3, b=5, b);'
 assert 7 'int x; x = (1, 2, 3, 7); return x;'
 assert 9 'int a=0; int b=0; a=3, b=6; return a+b;'
 
+# compound assignment
+assert 7 'int a=3; a+=4; return a;'
+assert 2 'int a=5; a-=3; return a;'
+assert 12 'int a=3; a*=4; return a;'
+assert 4 'int a=20; a/=5; return a;'
+assert 1 'int a=10; a%=3; return a;'
+assert 12 'int a=15; a&=12; return a;'
+assert 15 'int a=12; a|=3; return a;'
+assert 6  'int a=5; a^=3; return a;'
+assert 16 'int a=1; a<<=4; return a;'
+assert 2  'int a=16; a>>=3; return a;'
+
+# compound assign with pointer scaling
+assert 2 'int xs[3]; xs[0]=1; xs[1]=2; xs[2]=3; int *p=xs; p+=1; return *p;'
+assert 3 'int xs[3]; xs[0]=1; xs[1]=2; xs[2]=3; int *p=xs; p+=2; return *p;'
+assert 1 'int xs[3]; xs[0]=1; xs[1]=2; xs[2]=3; int *p=xs+2; p-=2; return *p;'
+
+# compound assign through indirection (lhs has side effect)
+assert 42 'int v=7; int *p=&v; *p += 35; return v;'
+
+# compound assign with array element
+assert 17 'int xs[3]; xs[0]=5; xs[1]=7; xs[0]+=xs[1]; xs[0]+=5; return xs[0];'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
