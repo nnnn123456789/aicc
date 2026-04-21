@@ -391,6 +391,22 @@ Pair make(int x, int y) { Pair p; p.a=x; p.b=y; return p; }
 int main() { Pair p; p.a=5; p.b=7; return p.a+p.b; }
 '
 
+# enum
+assert 0 'enum { A, B, C }; return A;'
+assert 1 'enum { A, B, C }; return B;'
+assert 2 'enum { A, B, C }; return C;'
+assert 5 'enum { A=5, B, C }; return A;'
+assert 6 'enum { A=5, B, C }; return B;'
+assert 7 'enum { A=5, B, C }; return C;'
+assert 42 'enum { RED=1, GREEN=42, BLUE=99 }; return GREEN;'
+assert 4 'enum { A, B, C }; enum { D, E, F }; return C + F;'
+
+# enum used as type (effectively int)
+assert_raw 7 '
+enum Dir { N, S, E, W };
+int main() { enum Dir d; d = E; return d + 5; }
+'
+
 assert_raw 30 '
 struct Cell { int v; struct Cell *next; };
 int sum(struct Cell *c) {

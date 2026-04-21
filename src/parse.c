@@ -14,6 +14,31 @@ struct TagScope {
 };
 static TagScope *tag_scope;
 
+// enum constants, flat.
+typedef struct EnumConst EnumConst;
+struct EnumConst {
+    EnumConst *next;
+    char *name;
+    long val;
+};
+static EnumConst *enum_consts;
+
+static EnumConst *find_enum_const(Token *tok) {
+    if (tok->kind != TK_IDENT) return NULL;
+    for (EnumConst *c = enum_consts; c; c = c->next)
+        if ((int)strlen(c->name) == tok->len && !memcmp(c->name, tok->loc, tok->len))
+            return c;
+    return NULL;
+}
+
+static void push_enum_const(char *name, long val) {
+    EnumConst *c = calloc(1, sizeof(EnumConst));
+    c->name = name;
+    c->val = val;
+    c->next = enum_consts;
+    enum_consts = c;
+}
+
 // typedef names, flat (single scope for now).
 typedef struct TypedefScope TypedefScope;
 struct TypedefScope {
@@ -309,7 +334,7 @@ static Node *stmt(Token **rest, Token *tok) {
 }
 
 static int is_typename(Token *tok) {
-    if (equal(tok, "int") || equal(tok, "char") || equal(tok, "struct"))
+    if (equal(tok, "int") || equal(tok, "char") || equal(tok, "struct") || equal(tok, "enum"))
         return 1;
     return find_typedef(tok) != NULL;
 }
@@ -334,6 +359,7 @@ static Node *compound_stmt(Token **rest, Token *tok) {
 }
 
 static Type *struct_decl(Token **rest, Token *tok);
+static Type *enum_specifier(Token **rest, Token *tok);
 
 static Type *declspec(Token **rest, Token *tok) {
     Type *td = find_typedef(tok);
@@ -347,7 +373,42 @@ static Type *declspec(Token **rest, Token *tok) {
     }
     if (equal(tok, "struct"))
         return struct_decl(rest, tok->next);
+    if (equal(tok, "enum"))
+        return enum_specifier(rest, tok->next);
     *rest = skip(tok, "int");
+    return ty_int;
+}
+
+// enum-specifier = ident? "{" (ident ("=" num)? ("," ident ("=" num)?)* ","?)? "}"
+//                | ident
+static Type *enum_specifier(Token **rest, Token *tok) {
+    if (tok->kind == TK_IDENT) tok = tok->next;   // optional tag, ignored
+
+    if (!equal(tok, "{")) {
+        *rest = tok;
+        return ty_int;
+    }
+    tok = tok->next;
+
+    long val = 0;
+    int first = 1;
+    while (!equal(tok, "}")) {
+        if (!first) tok = skip(tok, ",");
+        first = 0;
+        if (equal(tok, "}")) break;   // trailing comma
+
+        if (tok->kind != TK_IDENT) error_tok(tok, "expected enumerator");
+        char *name = get_ident(tok);
+        tok = tok->next;
+        if (equal(tok, "=")) {
+            if (tok->next->kind != TK_NUM)
+                error_tok(tok->next, "expected constant integer");
+            val = tok->next->val;
+            tok = tok->next->next;
+        }
+        push_enum_const(name, val++);
+    }
+    *rest = tok->next;
     return ty_int;
 }
 
@@ -874,6 +935,13 @@ static Node *primary(Token **rest, Token *tok) {
     if (tok->kind == TK_IDENT) {
         if (equal(tok->next, "("))
             return funcall(rest, tok);
+
+        EnumConst *ec = find_enum_const(tok);
+        if (ec) {
+            Node *node = new_num(ec->val, tok);
+            *rest = tok->next;
+            return node;
+        }
 
         Obj *var = find_var(tok);
         if (!var) error_tok(tok, "undefined variable");

@@ -69,7 +69,7 @@ static int punct_len(const char *p) {
 }
 
 static int is_keyword(Token *tok) {
-    static const char *kw[] = {"return", "if", "else", "while", "for", "int", "char", "sizeof", "struct", "typedef"};
+    static const char *kw[] = {"return", "if", "else", "while", "for", "int", "char", "sizeof", "struct", "typedef", "enum"};
     for (size_t i = 0; i < sizeof(kw) / sizeof(*kw); i++) {
         int len = strlen(kw[i]);
         if (tok->len == len && !memcmp(tok->loc, kw[i], len)) return 1;
