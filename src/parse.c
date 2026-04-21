@@ -282,6 +282,10 @@ static char *get_ident(Token *tok) {
     return strndup(tok->loc, tok->len);
 }
 
+// The innermost switch currently being parsed, used so that `case`/
+// `default` can attach themselves to it.
+static Node *current_switch;
+
 static Node *stmt(Token **rest, Token *tok) {
     if (equal(tok, "return")) {
         Node *node = new_unary(ND_RETURN, expr(&tok, tok->next), tok);
@@ -324,6 +328,55 @@ static Node *stmt(Token **rest, Token *tok) {
         tok = skip(tok, ")");
 
         node->then = stmt(rest, tok);
+        return node;
+    }
+
+    if (equal(tok, "switch")) {
+        Node *node = new_node(ND_SWITCH, tok);
+        tok = skip(tok->next, "(");
+        node->cond = expr(&tok, tok);
+        tok = skip(tok, ")");
+
+        Node *sw = current_switch;
+        current_switch = node;
+        node->then = stmt(&tok, tok);
+        current_switch = sw;
+
+        *rest = tok;
+        return node;
+    }
+
+    if (equal(tok, "case")) {
+        if (!current_switch) error_tok(tok, "stray 'case'");
+        Node *node = new_node(ND_CASE, tok);
+        tok = tok->next;
+        if (tok->kind != TK_NUM) error_tok(tok, "expected an integer constant");
+        node->val = tok->val;
+        tok = skip(tok->next, ":");
+        node->lhs = stmt(rest, tok);
+        node->case_next = current_switch->case_next;
+        current_switch->case_next = node;
+        return node;
+    }
+
+    if (equal(tok, "default")) {
+        if (!current_switch) error_tok(tok, "stray 'default'");
+        Node *node = new_node(ND_CASE, tok);
+        tok = skip(tok->next, ":");
+        node->lhs = stmt(rest, tok);
+        current_switch->default_case = node;
+        return node;
+    }
+
+    if (equal(tok, "break")) {
+        Node *node = new_node(ND_BREAK, tok);
+        *rest = skip(tok->next, ";");
+        return node;
+    }
+
+    if (equal(tok, "continue")) {
+        Node *node = new_node(ND_CONTINUE, tok);
+        *rest = skip(tok->next, ";");
         return node;
     }
 

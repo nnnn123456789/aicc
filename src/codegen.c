@@ -6,6 +6,13 @@ static const char *argreg32[] = {"w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7"}
 
 static Obj *current_fn;
 
+// Labels currently in scope for break/continue. 0 means "no enclosing
+// loop or switch" and using break/continue there will emit a branch to
+// the 0 label which is never defined — a parse-time check would be
+// better, but programs that don't misuse them never hit it.
+static int brk_label;
+static int cont_label;
+
 // Darwin arm64 requires a 16-byte aligned SP on all memory accesses,
 // so each push/pop moves SP by 16 even though we only use 8 bytes.
 static void push(void) {
@@ -234,6 +241,10 @@ static void gen_stmt(Node *node) {
     }
     case ND_FOR: {
         int c = label_count();
+        int saved_brk = brk_label, saved_cont = cont_label;
+        brk_label = c;
+        cont_label = c;
+
         if (node->init) gen_stmt(node->init);
         printf("L.begin.%d:\n", c);
         if (node->cond) {
@@ -242,11 +253,50 @@ static void gen_stmt(Node *node) {
             printf("    b.eq L.end.%d\n", c);
         }
         gen_stmt(node->then);
+        printf("L.cont.%d:\n", c);
         if (node->inc) gen_expr(node->inc);
         printf("    b L.begin.%d\n", c);
         printf("L.end.%d:\n", c);
+
+        brk_label = saved_brk;
+        cont_label = saved_cont;
         return;
     }
+    case ND_SWITCH: {
+        int c = label_count();
+        int saved_brk = brk_label;
+        brk_label = c;
+
+        gen_expr(node->cond);
+        for (Node *n = node->case_next; n; n = n->case_next) {
+            n->case_label = label_count();
+            printf("    mov x1, #%ld\n", n->val);
+            printf("    cmp x0, x1\n");
+            printf("    b.eq L.case.%d\n", n->case_label);
+        }
+        if (node->default_case) {
+            node->default_case->case_label = label_count();
+            printf("    b L.case.%d\n", node->default_case->case_label);
+        }
+        printf("    b L.end.%d\n", c);
+        gen_stmt(node->then);
+        printf("L.end.%d:\n", c);
+
+        brk_label = saved_brk;
+        return;
+    }
+    case ND_CASE:
+        printf("L.case.%d:\n", node->case_label);
+        gen_stmt(node->lhs);
+        return;
+    case ND_BREAK:
+        if (!brk_label) error_tok(node->tok, "stray 'break'");
+        printf("    b L.end.%d\n", brk_label);
+        return;
+    case ND_CONTINUE:
+        if (!cont_label) error_tok(node->tok, "stray 'continue'");
+        printf("    b L.cont.%d\n", cont_label);
+        return;
     default:
         break;
     }

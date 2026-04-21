@@ -64,12 +64,16 @@ static int punct_len(const char *p) {
         if (startswith(p, three[i])) return 3;
     for (size_t i = 0; i < sizeof(two) / sizeof(*two); i++)
         if (startswith(p, two[i])) return 2;
-    if (strchr("+-*/%&|^()<>=;{},[]!~.", *p)) return 1;
+    if (strchr("+-*/%&|^()<>=;{},[]!~.:", *p)) return 1;
     return 0;
 }
 
 static int is_keyword(Token *tok) {
-    static const char *kw[] = {"return", "if", "else", "while", "for", "int", "char", "sizeof", "struct", "typedef", "enum"};
+    static const char *kw[] = {
+        "return", "if", "else", "while", "for", "int", "char", "sizeof",
+        "struct", "typedef", "enum",
+        "switch", "case", "default", "break", "continue",
+    };
     for (size_t i = 0; i < sizeof(kw) / sizeof(*kw); i++) {
         int len = strlen(kw[i]);
         if (tok->len == len && !memcmp(tok->loc, kw[i], len)) return 1;

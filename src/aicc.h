@@ -74,7 +74,11 @@ typedef enum {
     ND_RETURN,
     ND_BLOCK,
     ND_IF,
-    ND_FOR,       // "for" or "while"
+    ND_FOR,        // "for" or "while"
+    ND_SWITCH,
+    ND_CASE,
+    ND_BREAK,
+    ND_CONTINUE,
     ND_FUNCALL,   // function call
     ND_MEMBER,    // . / -> member access
     ND_VAR,
@@ -123,6 +127,13 @@ struct Node {
 
     // ND_BLOCK: body is a linked list (via `next`)
     Node *body;
+
+    // ND_SWITCH / ND_CASE
+    Node *case_next;
+    Node *default_case;
+    int brk_label;
+    int cont_label;
+    int case_label;
 
     // ND_FUNCALL
     char *funcname;

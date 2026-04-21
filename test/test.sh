@@ -407,6 +407,30 @@ enum Dir { N, S, E, W };
 int main() { enum Dir d; d = E; return d + 5; }
 '
 
+# break / continue in loops
+assert 5 'int i; for (i=0; i<10; i++) if (i==5) break; return i;'
+assert 15 'int s=0; int i; for (i=1; i<=10; i++) { if (i>5) break; s+=i; } return s;'
+assert 15 'int s=0; int i=0; while (i<10) { i++; if (i>5) break; s+=i; } return s;'
+assert 25 'int s=0; int i; for (i=1; i<=10; i++) { if (i%2==0) continue; s+=i; } return s;'
+assert 55 'int s=0; int i=0; while (i<10) { i++; s+=i; } return s;'
+
+# nested loops: break only exits the innermost
+assert 20 'int s=0; int i; int j; for (i=0;i<5;i++) { for (j=0;j<10;j++) { if (j>=2) break; s+=1; } s+=2; } return s;'
+
+# switch basics
+assert 10 'int x=2; switch (x) { case 1: return 1; case 2: return 10; case 3: return 100; } return 0;'
+assert 0 'int x=99; switch (x) { case 1: return 1; case 2: return 10; } return 0;'
+
+# switch + break and fallthrough
+assert 7 'int x=1; int r=0; switch (x) { case 1: r+=1; case 2: r+=2; break; case 3: r+=10; } return r+4;'
+assert 2 'int x=2; int r=0; switch (x) { case 1: r+=1; break; case 2: r+=2; break; case 3: r+=3; } return r;'
+
+# default
+assert 99 'int x=42; switch (x) { case 1: return 1; case 2: return 2; default: return 99; }'
+
+# switch inside a loop — break in switch should not exit the loop
+assert 19 'int s=0; int i; for (i=0;i<10;i++) { switch (i) { case 0: s+=1; break; case 5: s+=10; break; default: s+=1; } } return s;'
+
 assert_raw 30 '
 struct Cell { int v; struct Cell *next; };
 int sum(struct Cell *c) {
