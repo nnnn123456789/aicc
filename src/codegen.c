@@ -78,6 +78,15 @@ static void gen_expr(Node *node) {
         gen_expr(node->lhs);
         printf("    neg x0, x0\n");
         return;
+    case ND_NOT:
+        gen_expr(node->lhs);
+        printf("    cmp x0, #0\n");
+        printf("    cset x0, eq\n");
+        return;
+    case ND_BITNOT:
+        gen_expr(node->lhs);
+        printf("    mvn x0, x0\n");
+        return;
     case ND_VAR:
         gen_addr(node);
         load(node->ty);

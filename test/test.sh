@@ -212,6 +212,23 @@ assert_file 42 test/programs/simple.c
 assert_file 55 test/programs/fib.c
 assert_file 30 test/programs/globals.c
 
+# char literals
+assert 97 "return 'a';"
+assert 10 "return '\\n';"
+assert 92 "return '\\\\';"
+assert 48 "return '0';"
+
+# unary ! (logical not)
+assert 1 'return !0;'
+assert 0 'return !1;'
+assert 0 'return !42;'
+assert 1 'return !!0==0;'
+
+# unary ~ (bitwise not). ~0 == -1, which becomes 255 as an exit byte.
+assert 255 'return ~0;'
+assert 254 'return ~1;'
+assert 0 'return ~-1;'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

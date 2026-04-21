@@ -59,8 +59,12 @@ void add_type(Node *node) {
     case ND_MUL:
     case ND_DIV:
     case ND_NEG:
+    case ND_BITNOT:
     case ND_ASSIGN:
         node->ty = node->lhs->ty;
+        return;
+    case ND_NOT:
+        node->ty = ty_int;
         return;
     case ND_EQ:
     case ND_NE:

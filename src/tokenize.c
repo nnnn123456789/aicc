@@ -57,7 +57,7 @@ static int punct_len(const char *p) {
     static const char *multi[] = {"==", "!=", "<=", ">="};
     for (size_t i = 0; i < sizeof(multi) / sizeof(*multi); i++)
         if (startswith(p, multi[i])) return 2;
-    if (strchr("+-*/&()<>=;{},[]", *p)) return 1;
+    if (strchr("+-*/&()<>=;{},[]!~", *p)) return 1;
     return 0;
 }
 
@@ -108,6 +108,36 @@ Token *tokenize(char *p) {
             long val = strtol(p, &p, 10);
             cur = cur->next = new_token(TK_NUM, q, p);
             cur->val = val;
+            continue;
+        }
+
+        if (*p == '\'') {
+            char *start = p++;
+            char c;
+            if (*p == '\\') {
+                p++;
+                switch (*p) {
+                case 'a': c = '\a'; break;
+                case 'b': c = '\b'; break;
+                case 'n': c = '\n'; break;
+                case 't': c = '\t'; break;
+                case 'v': c = '\v'; break;
+                case 'f': c = '\f'; break;
+                case 'r': c = '\r'; break;
+                case '0': c = '\0'; break;
+                case '\\': c = '\\'; break;
+                case '\'': c = '\''; break;
+                case '"': c = '"'; break;
+                default: c = *p; break;
+                }
+                p++;
+            } else {
+                c = *p++;
+            }
+            if (*p != '\'') error_at(start, "unterminated char literal");
+            p++;
+            cur = cur->next = new_token(TK_NUM, start, p);
+            cur->val = c;
             continue;
         }
 

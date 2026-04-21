@@ -449,6 +449,8 @@ static Node *unary(Token **rest, Token *tok) {
     if (equal(tok, "-")) return new_unary(ND_NEG, unary(rest, tok->next), tok);
     if (equal(tok, "&")) return new_unary(ND_ADDR, unary(rest, tok->next), tok);
     if (equal(tok, "*")) return new_unary(ND_DEREF, unary(rest, tok->next), tok);
+    if (equal(tok, "!")) return new_unary(ND_NOT, unary(rest, tok->next), tok);
+    if (equal(tok, "~")) return new_unary(ND_BITNOT, unary(rest, tok->next), tok);
     if (equal(tok, "sizeof")) {
         Node *node = unary(rest, tok->next);
         add_type(node);
