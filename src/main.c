@@ -6,22 +6,27 @@
 
 // aicc — a small C compiler targeting arm64-apple-darwin.
 //
-// Stage 2: the input is an arithmetic expression in `+` and `-`, for
-// example "5+20-4". We tokenize into numbers and punctuators, then emit
-// assembly that evaluates the expression left-to-right using w0.
+// Stage 3: parse arithmetic expressions into an AST with proper
+// precedence, then emit stack-based arm64 code.
+//
+//   expr    = mul ("+" mul | "-" mul)*
+//   mul     = primary ("*" primary | "/" primary)*
+//   primary = num | "(" expr ")"
+
+// --------------------------------------------------------------- tokenizer
 
 typedef enum {
-    TK_PUNCT,  // punctuators
-    TK_NUM,    // integer literal
-    TK_EOF,    // end of input
+    TK_PUNCT,
+    TK_NUM,
+    TK_EOF,
 } TokenKind;
 
 typedef struct Token Token;
 struct Token {
     TokenKind kind;
     Token *next;
-    long val;    // TK_NUM
-    char *loc;   // pointer into source
+    long val;
+    char *loc;
     int len;
 };
 
@@ -50,18 +55,19 @@ static void error_at(char *loc, char *fmt, ...) {
     verror_at(loc, fmt, ap);
 }
 
+static void error_tok(Token *tok, char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    verror_at(tok->loc, fmt, ap);
+}
+
 static int equal(Token *tok, char *s) {
     return memcmp(tok->loc, s, tok->len) == 0 && s[tok->len] == '\0';
 }
 
 static Token *skip(Token *tok, char *s) {
-    if (!equal(tok, s)) error_at(tok->loc, "expected '%s'", s);
+    if (!equal(tok, s)) error_tok(tok, "expected '%s'", s);
     return tok->next;
-}
-
-static long get_number(Token *tok) {
-    if (tok->kind != TK_NUM) error_at(tok->loc, "expected a number");
-    return tok->val;
 }
 
 static Token *new_token(TokenKind kind, char *start, char *end) {
@@ -88,7 +94,7 @@ static Token *tokenize(char *p) {
             continue;
         }
 
-        if (*p == '+' || *p == '-') {
+        if (strchr("+-*/()", *p)) {
             cur = cur->next = new_token(TK_PUNCT, p, p + 1);
             p++;
             continue;
@@ -101,32 +107,142 @@ static Token *tokenize(char *p) {
     return head.next;
 }
 
+// ------------------------------------------------------------------ parser
+
+typedef enum {
+    ND_ADD,
+    ND_SUB,
+    ND_MUL,
+    ND_DIV,
+    ND_NUM,
+} NodeKind;
+
+typedef struct Node Node;
+struct Node {
+    NodeKind kind;
+    Node *lhs;
+    Node *rhs;
+    long val;  // ND_NUM
+};
+
+static Node *new_node(NodeKind kind) {
+    Node *node = calloc(1, sizeof(Node));
+    node->kind = kind;
+    return node;
+}
+
+static Node *new_binary(NodeKind kind, Node *lhs, Node *rhs) {
+    Node *node = new_node(kind);
+    node->lhs = lhs;
+    node->rhs = rhs;
+    return node;
+}
+
+static Node *new_num(long val) {
+    Node *node = new_node(ND_NUM);
+    node->val = val;
+    return node;
+}
+
+static Node *expr(Token **rest, Token *tok);
+static Node *mul(Token **rest, Token *tok);
+static Node *primary(Token **rest, Token *tok);
+
+static Node *expr(Token **rest, Token *tok) {
+    Node *node = mul(&tok, tok);
+    for (;;) {
+        if (equal(tok, "+")) {
+            node = new_binary(ND_ADD, node, mul(&tok, tok->next));
+            continue;
+        }
+        if (equal(tok, "-")) {
+            node = new_binary(ND_SUB, node, mul(&tok, tok->next));
+            continue;
+        }
+        *rest = tok;
+        return node;
+    }
+}
+
+static Node *mul(Token **rest, Token *tok) {
+    Node *node = primary(&tok, tok);
+    for (;;) {
+        if (equal(tok, "*")) {
+            node = new_binary(ND_MUL, node, primary(&tok, tok->next));
+            continue;
+        }
+        if (equal(tok, "/")) {
+            node = new_binary(ND_DIV, node, primary(&tok, tok->next));
+            continue;
+        }
+        *rest = tok;
+        return node;
+    }
+}
+
+static Node *primary(Token **rest, Token *tok) {
+    if (equal(tok, "(")) {
+        Node *node = expr(&tok, tok->next);
+        *rest = skip(tok, ")");
+        return node;
+    }
+    if (tok->kind == TK_NUM) {
+        Node *node = new_num(tok->val);
+        *rest = tok->next;
+        return node;
+    }
+    error_tok(tok, "expected an expression");
+    return NULL;
+}
+
+// --------------------------------------------------------------- code gen
+
+// Darwin arm64 requires a 16-byte aligned SP on all memory accesses, so
+// we push/pop 16 bytes at a time even though we only use 8.
+static void push(void) {
+    printf("    str x0, [sp, #-16]!\n");
+}
+
+static void pop(const char *reg) {
+    printf("    ldr %s, [sp], #16\n", reg);
+}
+
+static void gen_expr(Node *node) {
+    if (node->kind == ND_NUM) {
+        printf("    mov x0, #%ld\n", node->val);
+        return;
+    }
+
+    gen_expr(node->rhs);
+    push();
+    gen_expr(node->lhs);
+    pop("x1");
+
+    switch (node->kind) {
+    case ND_ADD: printf("    add x0, x0, x1\n"); return;
+    case ND_SUB: printf("    sub x0, x0, x1\n"); return;
+    case ND_MUL: printf("    mul x0, x0, x1\n"); return;
+    case ND_DIV: printf("    sdiv x0, x0, x1\n"); return;
+    default: break;
+    }
+    error("invalid node kind");
+}
+
+// ---------------------------------------------------------------- driver
+
 int main(int argc, char **argv) {
     if (argc != 2) error("usage: aicc <expression>");
 
     Token *tok = tokenize(argv[1]);
+    Node *node = expr(&tok, tok);
+    if (tok->kind != TK_EOF) error_tok(tok, "extra token");
 
     printf(".section __TEXT,__text\n");
     printf(".globl _main\n");
     printf(".p2align 2\n");
     printf("_main:\n");
 
-    // First term must be a number; load it into w0.
-    printf("    mov w0, #%ld\n", get_number(tok));
-    tok = tok->next;
-
-    // Consume (+|-) <number> pairs.
-    while (tok->kind != TK_EOF) {
-        if (equal(tok, "+")) {
-            tok = tok->next;
-            printf("    add w0, w0, #%ld\n", get_number(tok));
-            tok = tok->next;
-            continue;
-        }
-        tok = skip(tok, "-");
-        printf("    sub w0, w0, #%ld\n", get_number(tok));
-        tok = tok->next;
-    }
+    gen_expr(node);
 
     printf("    ret\n");
     return 0;
