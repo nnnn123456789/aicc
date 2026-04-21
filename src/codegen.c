@@ -159,6 +159,15 @@ static void gen_expr(Node *node) {
     case ND_SUB: printf("    sub x0, x0, x1\n"); return;
     case ND_MUL: printf("    mul x0, x0, x1\n"); return;
     case ND_DIV: printf("    sdiv x0, x0, x1\n"); return;
+    case ND_MOD:
+        printf("    sdiv x2, x0, x1\n");
+        printf("    msub x0, x2, x1, x0\n");
+        return;
+    case ND_BITAND: printf("    and x0, x0, x1\n"); return;
+    case ND_BITOR:  printf("    orr x0, x0, x1\n"); return;
+    case ND_BITXOR: printf("    eor x0, x0, x1\n"); return;
+    case ND_SHL:    printf("    lsl x0, x0, x1\n"); return;
+    case ND_SHR:    printf("    asr x0, x0, x1\n"); return;
     case ND_EQ:
         printf("    cmp x0, x1\n");
         printf("    cset x0, eq\n");

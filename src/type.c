@@ -58,6 +58,12 @@ void add_type(Node *node) {
     case ND_SUB:
     case ND_MUL:
     case ND_DIV:
+    case ND_MOD:
+    case ND_BITAND:
+    case ND_BITOR:
+    case ND_BITXOR:
+    case ND_SHL:
+    case ND_SHR:
     case ND_NEG:
     case ND_BITNOT:
     case ND_ASSIGN:

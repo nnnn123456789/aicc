@@ -74,11 +74,15 @@ static Obj *new_string_literal(char *s, Type *ty) {
 //   expr       = assign
 //   assign     = logor ("=" assign)?
 //   logor      = logand ("||" logand)*
-//   logand     = equality ("&&" equality)*
+//   logand     = bitor  ("&&" bitor)*
+//   bitor      = bitxor ("|"  bitxor)*
+//   bitxor     = bitand ("^"  bitand)*
+//   bitand     = equality ("&" equality)*
 //   equality   = relational ("==" relational | "!=" relational)*
-//   relational = add ("<" add | "<=" add | ">" add | ">=" add)*
+//   relational = shift ("<" shift | "<=" shift | ">" shift | ">=" shift)*
+//   shift      = add ("<<" add | ">>" add)*
 //   add        = mul ("+" mul | "-" mul)*
-//   mul        = unary ("*" unary | "/" unary)*
+//   mul        = unary ("*" unary | "/" unary | "%" unary)*
 //   unary      = ("+" | "-" | "&" | "*") unary | "sizeof" unary | postfix
 //   postfix    = primary ("[" expr "]")*
 //   primary    = num | ident func-args? | "(" expr ")"
@@ -170,8 +174,12 @@ static Node *expr(Token **rest, Token *tok);
 static Node *assign(Token **rest, Token *tok);
 static Node *logor(Token **rest, Token *tok);
 static Node *logand(Token **rest, Token *tok);
+static Node *bitor_(Token **rest, Token *tok);
+static Node *bitxor(Token **rest, Token *tok);
+static Node *bitand_(Token **rest, Token *tok);
 static Node *equality(Token **rest, Token *tok);
 static Node *relational(Token **rest, Token *tok);
+static Node *shift(Token **rest, Token *tok);
 static Node *add(Token **rest, Token *tok);
 static Node *mul(Token **rest, Token *tok);
 static Node *unary(Token **rest, Token *tok);
@@ -381,10 +389,40 @@ static Node *logor(Token **rest, Token *tok) {
 }
 
 static Node *logand(Token **rest, Token *tok) {
-    Node *node = equality(&tok, tok);
+    Node *node = bitor_(&tok, tok);
     while (equal(tok, "&&")) {
         Token *op = tok;
-        node = new_binary(ND_LOGAND, node, equality(&tok, tok->next), op);
+        node = new_binary(ND_LOGAND, node, bitor_(&tok, tok->next), op);
+    }
+    *rest = tok;
+    return node;
+}
+
+static Node *bitor_(Token **rest, Token *tok) {
+    Node *node = bitxor(&tok, tok);
+    while (equal(tok, "|")) {
+        Token *op = tok;
+        node = new_binary(ND_BITOR, node, bitxor(&tok, tok->next), op);
+    }
+    *rest = tok;
+    return node;
+}
+
+static Node *bitxor(Token **rest, Token *tok) {
+    Node *node = bitand_(&tok, tok);
+    while (equal(tok, "^")) {
+        Token *op = tok;
+        node = new_binary(ND_BITXOR, node, bitand_(&tok, tok->next), op);
+    }
+    *rest = tok;
+    return node;
+}
+
+static Node *bitand_(Token **rest, Token *tok) {
+    Node *node = equality(&tok, tok);
+    while (equal(tok, "&")) {
+        Token *op = tok;
+        node = new_binary(ND_BITAND, node, equality(&tok, tok->next), op);
     }
     *rest = tok;
     return node;
@@ -408,23 +446,40 @@ static Node *equality(Token **rest, Token *tok) {
 }
 
 static Node *relational(Token **rest, Token *tok) {
-    Node *node = add(&tok, tok);
+    Node *node = shift(&tok, tok);
     for (;;) {
         Token *op = tok;
         if (equal(tok, "<")) {
-            node = new_binary(ND_LT, node, add(&tok, tok->next), op);
+            node = new_binary(ND_LT, node, shift(&tok, tok->next), op);
             continue;
         }
         if (equal(tok, "<=")) {
-            node = new_binary(ND_LE, node, add(&tok, tok->next), op);
+            node = new_binary(ND_LE, node, shift(&tok, tok->next), op);
             continue;
         }
         if (equal(tok, ">")) {
-            node = new_binary(ND_LT, add(&tok, tok->next), node, op);
+            node = new_binary(ND_LT, shift(&tok, tok->next), node, op);
             continue;
         }
         if (equal(tok, ">=")) {
-            node = new_binary(ND_LE, add(&tok, tok->next), node, op);
+            node = new_binary(ND_LE, shift(&tok, tok->next), node, op);
+            continue;
+        }
+        *rest = tok;
+        return node;
+    }
+}
+
+static Node *shift(Token **rest, Token *tok) {
+    Node *node = add(&tok, tok);
+    for (;;) {
+        Token *op = tok;
+        if (equal(tok, "<<")) {
+            node = new_binary(ND_SHL, node, add(&tok, tok->next), op);
+            continue;
+        }
+        if (equal(tok, ">>")) {
+            node = new_binary(ND_SHR, node, add(&tok, tok->next), op);
             continue;
         }
         *rest = tok;
@@ -459,6 +514,10 @@ static Node *mul(Token **rest, Token *tok) {
         }
         if (equal(tok, "/")) {
             node = new_binary(ND_DIV, node, unary(&tok, tok->next), op);
+            continue;
+        }
+        if (equal(tok, "%")) {
+            node = new_binary(ND_MOD, node, unary(&tok, tok->next), op);
             continue;
         }
         *rest = tok;

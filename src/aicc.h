@@ -50,6 +50,12 @@ typedef enum {
     ND_SUB,
     ND_MUL,
     ND_DIV,
+    ND_MOD,
+    ND_BITAND,  // &
+    ND_BITOR,   // |
+    ND_BITXOR,  // ^
+    ND_SHL,     // <<
+    ND_SHR,     // >> (arithmetic)
     ND_NEG,
     ND_ADDR,    // unary &
     ND_DEREF,   // unary *

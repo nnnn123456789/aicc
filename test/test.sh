@@ -251,6 +251,30 @@ assert 9 'int a=3; 1 && (a=9); return a;'
 assert 3 'int a=3; 1 || (a=9); return a;'
 assert 9 'int a=3; 0 || (a=9); return a;'
 
+# modulo
+assert 1 'return 10 % 3;'
+assert 0 'return 12 % 4;'
+assert 7 'return 100 % 93;'
+assert 4 'return (-10) % 3 + 5;'
+
+# bitwise binary
+assert 12 'return 12 & 14;'
+assert 14 'return 12 | 10;'
+assert 6  'return 12 ^ 10;'
+assert 0  'return 5 & ~5;'
+
+# shifts
+assert 8 'return 1 << 3;'
+assert 1 'return 8 >> 3;'
+assert 32 'return 1 << 5;'
+assert 255 'return (-1) >> 0;'   # exit-byte of -1 is 255
+assert 4 'return 16 >> 2;'
+
+# combined
+assert 7 'return (1<<2) | (1<<1) | 1;'
+assert 5 'return (15 & 7) ^ 2;'
+assert 3 'return 10 % 7;'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
