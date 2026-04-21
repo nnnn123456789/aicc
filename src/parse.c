@@ -5,6 +5,30 @@ static Obj *locals;
 // Globals accumulated across the whole translation unit.
 static Obj *globals;
 
+// Struct tags, flat (single scope for now).
+typedef struct TagScope TagScope;
+struct TagScope {
+    TagScope *next;
+    char *name;
+    Type *ty;
+};
+static TagScope *tag_scope;
+
+static Type *find_tag(Token *tok) {
+    for (TagScope *s = tag_scope; s; s = s->next)
+        if ((int)strlen(s->name) == tok->len && !memcmp(s->name, tok->loc, tok->len))
+            return s->ty;
+    return NULL;
+}
+
+static void push_tag_scope(Token *tok, Type *ty) {
+    TagScope *s = calloc(1, sizeof(TagScope));
+    s->name = strndup(tok->loc, tok->len);
+    s->ty = ty;
+    s->next = tag_scope;
+    tag_scope = s;
+}
+
 static Obj *find_var(Token *tok) {
     for (Obj *v = locals; v; v = v->next)
         if ((int)strlen(v->name) == tok->len &&
@@ -37,6 +61,11 @@ static Obj *new_gvar(char *name, Type *ty) {
     v->next = globals;
     globals = v;
     return v;
+}
+
+// Round up n to the next multiple of align.
+static int align_to(int n, int align) {
+    return (n + align - 1) / align * align;
 }
 
 static char *new_unique_name(void) {
@@ -254,7 +283,7 @@ static Node *stmt(Token **rest, Token *tok) {
 }
 
 static int is_typename(Token *tok) {
-    return equal(tok, "int") || equal(tok, "char");
+    return equal(tok, "int") || equal(tok, "char") || equal(tok, "struct");
 }
 
 static Node *compound_stmt(Token **rest, Token *tok) {
@@ -274,13 +303,74 @@ static Node *compound_stmt(Token **rest, Token *tok) {
     return block_tok;
 }
 
+static Type *struct_decl(Token **rest, Token *tok);
+
 static Type *declspec(Token **rest, Token *tok) {
     if (equal(tok, "char")) {
         *rest = tok->next;
         return ty_char;
     }
+    if (equal(tok, "struct"))
+        return struct_decl(rest, tok->next);
     *rest = skip(tok, "int");
     return ty_int;
+}
+
+// struct-members = (declspec declarator ("," declarator)* ";")* "}"
+static void struct_members(Token **rest, Token *tok, Type *ty) {
+    Member head = {0};
+    Member *cur = &head;
+
+    while (!equal(tok, "}")) {
+        Type *basety = declspec(&tok, tok);
+        int first = 1;
+        while (!equal(tok, ";")) {
+            if (!first) tok = skip(tok, ",");
+            first = 0;
+            Member *m = calloc(1, sizeof(Member));
+            m->ty = declarator(&tok, tok, basety);
+            m->name = m->ty->name;
+            cur = cur->next = m;
+        }
+        tok = tok->next;  // consume ';'
+    }
+    *rest = tok->next;    // consume '}'
+
+    // Lay out members at increasing offsets, honoring each one's alignment.
+    int offset = 0;
+    ty->align = 1;
+    for (Member *m = head.next; m; m = m->next) {
+        offset = align_to(offset, m->ty->align);
+        m->offset = offset;
+        offset += m->ty->size;
+        if (ty->align < m->ty->align) ty->align = m->ty->align;
+    }
+    ty->size = align_to(offset, ty->align);
+    ty->members = head.next;
+}
+
+// struct-decl = ident? ("{" struct-members)?
+static Type *struct_decl(Token **rest, Token *tok) {
+    Token *tag = NULL;
+    if (tok->kind == TK_IDENT) {
+        tag = tok;
+        tok = tok->next;
+    }
+
+    if (tag && !equal(tok, "{")) {
+        Type *ty = find_tag(tag);
+        if (!ty) error_tok(tag, "unknown struct type");
+        *rest = tok;
+        return ty;
+    }
+
+    Type *ty = calloc(1, sizeof(Type));
+    ty->kind = TY_STRUCT;
+    // Register the tag before parsing members so recursive references
+    // like `struct Cell *next` inside `struct Cell`'s body are visible.
+    if (tag) push_tag_scope(tag, ty);
+    struct_members(rest, skip(tok, "{"), ty);
+    return ty;
 }
 
 // type-suffix = "(" func-params? ")" | "[" num "]" type-suffix | epsilon
@@ -632,8 +722,25 @@ static Node *unary(Token **rest, Token *tok) {
     return postfix(rest, tok);
 }
 
-// postfix = primary ("[" expr "]" | "++" | "--")*
-// a[i] desugars to *(a+i). a++ to (a += 1) + (-1), a-- to (a -= 1) + 1.
+static Member *find_member(Type *ty, Token *tok) {
+    for (Member *m = ty->members; m; m = m->next)
+        if (m->name->len == tok->len && !memcmp(m->name->loc, tok->loc, tok->len))
+            return m;
+    error_tok(tok, "no such member");
+    return NULL;
+}
+
+static Node *struct_ref(Node *lhs, Token *ident) {
+    add_type(lhs);
+    if (lhs->ty->kind != TY_STRUCT)
+        error_tok(ident, "not a struct");
+    Node *node = new_unary(ND_MEMBER, lhs, ident);
+    node->member = find_member(lhs->ty, ident);
+    return node;
+}
+
+// postfix = primary ("[" expr "]" | "." ident | "->" ident | "++" | "--")*
+// a[i] desugars to *(a+i); a->b to (*a).b.
 static Node *postfix(Token **rest, Token *tok) {
     Node *node = primary(&tok, tok);
     for (;;) {
@@ -642,6 +749,17 @@ static Node *postfix(Token **rest, Token *tok) {
             Node *idx = expr(&tok, tok->next);
             tok = skip(tok, "]");
             node = new_unary(ND_DEREF, new_add(node, idx, start), start);
+            continue;
+        }
+        if (equal(tok, ".")) {
+            node = struct_ref(node, tok->next);
+            tok = tok->next->next;
+            continue;
+        }
+        if (equal(tok, "->")) {
+            node = new_unary(ND_DEREF, node, tok);
+            node = struct_ref(node, tok->next);
+            tok = tok->next->next;
             continue;
         }
         if (equal(tok, "++")) {
@@ -721,22 +839,11 @@ static Node *primary(Token **rest, Token *tok) {
     return NULL;
 }
 
-// Round up n to the next multiple of align.
-static int align_to(int n, int align) {
-    return (n + align - 1) / align * align;
-}
-
-// For scalars we align to their own size; for arrays, to their element's.
-static int ty_align(Type *ty) {
-    while (ty->kind == TY_ARRAY) ty = ty->base;
-    return ty->size;
-}
-
 static void assign_lvar_offsets(Obj *fn) {
     int offset = 0;
     for (Obj *v = fn->locals; v; v = v->next) {
         offset += v->ty->size;
-        offset = align_to(offset, ty_align(v->ty));
+        offset = align_to(offset, v->ty->align);
         v->offset = offset;
     }
     fn->stack_size = align_to(offset, 16);

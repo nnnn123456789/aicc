@@ -9,6 +9,7 @@
 
 typedef struct Type Type;
 typedef struct Node Node;
+typedef struct Member Member;
 
 // --------------------------------------------------------------- tokenizer
 
@@ -75,6 +76,7 @@ typedef enum {
     ND_IF,
     ND_FOR,       // "for" or "while"
     ND_FUNCALL,   // function call
+    ND_MEMBER,    // . / -> member access
     ND_VAR,
     ND_NUM,
 } NodeKind;
@@ -126,6 +128,9 @@ struct Node {
     char *funcname;
     Node *args;
 
+    // ND_MEMBER
+    Member *member;
+
     Obj *var;    // ND_VAR
     long val;    // ND_NUM
 };
@@ -140,16 +145,28 @@ typedef enum {
     TY_PTR,
     TY_FUNC,
     TY_ARRAY,
+    TY_STRUCT,
 } TypeKind;
+
+struct Member {
+    Member *next;
+    Type *ty;
+    Token *name;
+    int offset;
+};
 
 struct Type {
     TypeKind kind;
     int size;          // sizeof(T)
+    int align;         // alignof(T)
     Type *base;        // TY_PTR, TY_ARRAY
     Token *name;       // declarator's identifier token
 
     // TY_ARRAY
     int array_len;
+
+    // TY_STRUCT
+    Member *members;
 
     // TY_FUNC
     Type *return_ty;

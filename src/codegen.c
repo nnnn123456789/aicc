@@ -58,6 +58,15 @@ static void gen_addr(Node *node) {
     case ND_DEREF:
         gen_expr(node->lhs);
         return;
+    case ND_MEMBER:
+        gen_addr(node->lhs);
+        if (node->member->offset)
+            printf("    add x0, x0, #%d\n", node->member->offset);
+        return;
+    case ND_COMMA:
+        gen_expr(node->lhs);
+        gen_addr(node->rhs);
+        return;
     default:
         break;
     }
@@ -96,6 +105,10 @@ static void gen_expr(Node *node) {
         return;
     case ND_DEREF:
         gen_expr(node->lhs);
+        load(node->ty);
+        return;
+    case ND_MEMBER:
+        gen_addr(node);
         load(node->ty);
         return;
     case ND_ASSIGN:
@@ -246,11 +259,6 @@ static int log2_align(int n) {
     return r;
 }
 
-static int gty_align(Type *ty) {
-    while (ty->kind == TY_ARRAY) ty = ty->base;
-    return ty->size;
-}
-
 static void emit_data(Obj *prog) {
     int first = 1;
     for (Obj *v = prog; v; v = v->next) {
@@ -262,7 +270,7 @@ static void emit_data(Obj *prog) {
 
         const char *prefix = sym_prefix(v);
         if (!v->is_static) printf(".globl %s%s\n", prefix, v->name);
-        printf(".p2align %d\n", log2_align(gty_align(v->ty)));
+        printf(".p2align %d\n", log2_align(v->ty->align));
         printf("%s%s:\n", prefix, v->name);
 
         if (v->init_data) {

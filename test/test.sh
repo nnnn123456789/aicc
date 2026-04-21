@@ -335,6 +335,49 @@ assert 24 'return sizeof(int[3]);'
 assert 48 'return sizeof(int[2][3]);'
 assert 1 'return sizeof(char) + 0;'
 
+# struct basics
+assert 1 'struct { int a; int b; } p; p.a=1; p.b=2; return p.a;'
+assert 3 'struct { int a; int b; } p; p.a=1; p.b=2; return p.a + p.b;'
+assert 16 'struct { int a; int b; } p; return sizeof(p);'
+assert 3 'struct { char a; int b; } p; p.a=1; p.b=2; return p.a + p.b;'
+
+# alignment inside a struct (char, then int)
+assert 16 'struct { char a; int b; } p; return sizeof(p);'
+assert 24 'struct { char a; int b; char c; } p; return sizeof(p);'
+assert 16 'struct { char a; char b; int c; } p; return sizeof(p);'
+
+# nested / arrays in structs
+assert 32 'struct { int xs[3]; char c; } p; return sizeof(p);'
+assert 2 'struct { int xs[3]; } p; p.xs[0]=1; p.xs[1]=2; return p.xs[1];'
+
+# tagged struct, re-used
+assert_raw 8 '
+struct Point { int x; int y; };
+int main() {
+    struct Point p;
+    p.x = 3;
+    p.y = 5;
+    return p.x + p.y;
+}
+'
+
+# pointer to struct + ->
+assert 11 'struct { int a; int b; } p; struct { int a; int b; } *q; q = &p; q->a = 4; q->b = 7; return p.a + p.b;'
+assert_raw 30 '
+struct Cell { int v; struct Cell *next; };
+int sum(struct Cell *c) {
+    int s = 0;
+    while (c) { s += c->v; c = c->next; }
+    return s;
+}
+int main() {
+    struct Cell a, b, c;
+    a.v = 5; b.v = 10; c.v = 15;
+    a.next = &b; b.next = &c; c.next = 0;
+    return sum(&a);
+}
+'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

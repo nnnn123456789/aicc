@@ -1,7 +1,7 @@
 #include "aicc.h"
 
-static Type ty_int_inst  = {.kind = TY_INT,  .size = 8};
-static Type ty_char_inst = {.kind = TY_CHAR, .size = 1};
+static Type ty_int_inst  = {.kind = TY_INT,  .size = 8, .align = 8};
+static Type ty_char_inst = {.kind = TY_CHAR, .size = 1, .align = 1};
 Type *ty_int  = &ty_int_inst;
 Type *ty_char = &ty_char_inst;
 
@@ -19,6 +19,7 @@ Type *pointer_to(Type *base) {
     Type *ty = calloc(1, sizeof(Type));
     ty->kind = TY_PTR;
     ty->size = 8;
+    ty->align = 8;
     ty->base = base;
     return ty;
 }
@@ -34,6 +35,7 @@ Type *array_of(Type *base, int len) {
     Type *ty = calloc(1, sizeof(Type));
     ty->kind = TY_ARRAY;
     ty->size = base->size * len;
+    ty->align = base->align;
     ty->base = base;
     ty->array_len = len;
     return ty;
@@ -102,6 +104,9 @@ void add_type(Node *node) {
     case ND_FUNCALL:
         // We don't track return types yet — assume every call returns int.
         node->ty = ty_int;
+        return;
+    case ND_MEMBER:
+        node->ty = node->member->ty;
         return;
     default:
         return;
