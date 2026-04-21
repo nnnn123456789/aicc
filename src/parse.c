@@ -1491,6 +1491,14 @@ static void add_reloc(Obj *var, int offset, char *label, long addend) {
     *cur = r;
 }
 
+static Member *find_member_opt(Type *ty, Token *tok) {
+    for (Member *m = ty->members; m; m = m->next)
+        if (m->name->len == tok->len &&
+            !memcmp(m->name->loc, tok->loc, tok->len))
+            return m;
+    return NULL;
+}
+
 // Fill a region of var's storage starting at `offset` with the value of
 // the initializer at *tok, according to `ty`. Advances *rest.
 static void gvar_init(Token **rest, Token *tok, Obj *var, Type *ty, int offset) {
@@ -1516,6 +1524,37 @@ static void gvar_init(Token **rest, Token *tok, Obj *var, Type *ty, int offset) 
                     error_tok(tok, "too many array initializers");
                 gvar_init(&tok, tok, var, elem, offset + i * elem->size);
                 i++;
+                if (equal(tok, ",") && equal(tok->next, "}")) tok = tok->next;
+                if (!equal(tok, ",")) break;
+                tok = tok->next;
+            }
+        }
+        *rest = skip(tok, "}");
+        return;
+    }
+
+    // Brace-enclosed struct initializer. Supports both positional
+    //   (struct P){1, 2}
+    // and designated
+    //   (struct P){.y = 2, .x = 1}
+    // members not covered stay zero-initialised.
+    if (ty->kind == TY_STRUCT && equal(tok, "{")) {
+        tok = tok->next;
+        Member *m = ty->members;
+        if (!equal(tok, "}")) {
+            for (;;) {
+                if (equal(tok, ".")) {
+                    Token *name = tok->next;
+                    Member *d = find_member_opt(ty, name);
+                    if (!d) error_tok(name, "unknown struct member");
+                    tok = skip(name->next, "=");
+                    gvar_init(&tok, tok, var, d->ty, offset + d->offset);
+                    m = d->next;
+                } else {
+                    if (!m) error_tok(tok, "too many struct initializers");
+                    gvar_init(&tok, tok, var, m->ty, offset + m->offset);
+                    m = m->next;
+                }
                 if (equal(tok, ",") && equal(tok->next, "}")) tok = tok->next;
                 if (!equal(tok, ",")) break;
                 tok = tok->next;

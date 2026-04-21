@@ -378,6 +378,38 @@ static int priv = 7;
 int main() { return priv; }
 '
 
+# global struct initializer — positional
+assert_raw 12 '
+struct Point { int x; int y; };
+struct Point origin = {5, 7};
+int main() { return origin.x + origin.y; }
+'
+
+# global struct initializer — designated
+assert_raw 12 '
+struct Point { int x; int y; };
+struct Point origin = {.y = 7, .x = 5};
+int main() { return origin.x + origin.y; }
+'
+
+# global array of structs
+assert_raw 10 '
+struct Point { int x; int y; };
+struct Point pts[] = {{1,2}, {3,4}};
+int main() { return pts[0].x + pts[0].y + pts[1].x + pts[1].y; }
+'
+
+# designated init with typedef struct (mimics aicc`s own usage)
+assert_raw 4 '
+typedef struct Type {
+    int kind;
+    int size;
+    int align;
+} Type;
+Type ty_int = {.kind = 2, .size = 4, .align = 4};
+int main() { return ty_int.size; }
+'
+
 # variadic receiver: sum of variadic ints
 assert_raw 30 '
 #include <stdarg.h>
