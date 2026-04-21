@@ -15,7 +15,7 @@ assert() {
     input="$2"
 
     wrapped="int main() { $input }"
-    "$AICC" "$wrapped" > tmp.s || { echo "FAIL (aicc errored): $input"; fail=$((fail+1)); return; }
+    "$AICC" -e "$wrapped" > tmp.s || { echo "FAIL (aicc errored): $input"; fail=$((fail+1)); return; }
     cc -o tmp tmp.s "$DRIVER" || { echo "FAIL (link errored): $input"; fail=$((fail+1)); return; }
     ./tmp
     actual=$?
@@ -35,7 +35,7 @@ assert_raw() {
     expected="$1"
     input="$2"
 
-    "$AICC" "$input" > tmp.s || { echo "FAIL (aicc errored): $input"; fail=$((fail+1)); return; }
+    "$AICC" -e "$input" > tmp.s || { echo "FAIL (aicc errored): $input"; fail=$((fail+1)); return; }
     cc -o tmp tmp.s "$DRIVER" || { echo "FAIL (link errored): $input"; fail=$((fail+1)); return; }
     ./tmp
     actual=$?
@@ -45,6 +45,25 @@ assert_raw() {
         pass=$((pass+1))
     else
         echo "FAIL (raw): $input => $actual, expected $expected"
+        fail=$((fail+1))
+    fi
+}
+
+# assert_file — compiles a .c file via aicc's file-input path.
+assert_file() {
+    expected="$1"
+    path="$2"
+
+    "$AICC" "$path" > tmp.s || { echo "FAIL (aicc errored): $path"; fail=$((fail+1)); return; }
+    cc -o tmp tmp.s "$DRIVER" || { echo "FAIL (link errored): $path"; fail=$((fail+1)); return; }
+    ./tmp
+    actual=$?
+
+    if [ "$actual" = "$expected" ]; then
+        echo "OK (file): $path => $actual"
+        pass=$((pass+1))
+    else
+        echo "FAIL (file): $path => $actual, expected $expected"
         fail=$((fail+1))
     fi
 }
@@ -178,6 +197,20 @@ assert 92 'char *s; s="\\\\"; return s[0];'
 assert 38 'return strsum("abc", 3);'
 assert 1 'return streq("hello", "hello", 5);'
 assert 0 'return streq("hello", "world", 5);'
+
+# comments
+assert 5 '// comment
+return 5;'
+assert 7 '/* a block
+comment */ return 7;'
+assert 3 'int x = 1; /* middle */ x = x + 2; return x;'
+assert 8 '// return 99;
+return 8;'
+
+# compile a real .c file
+assert_file 42 test/programs/simple.c
+assert_file 55 test/programs/fib.c
+assert_file 30 test/programs/globals.c
 
 echo
 echo "$pass passed, $fail failed"

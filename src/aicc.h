@@ -41,6 +41,7 @@ void error_tok(Token *tok, char *fmt, ...);
 int equal(Token *tok, char *s);
 Token *skip(Token *tok, char *s);
 Token *tokenize(char *input);
+Token *tokenize_file(char *path);
 
 // ------------------------------------------------------------------ parser
 

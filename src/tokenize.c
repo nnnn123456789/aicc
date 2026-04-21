@@ -1,4 +1,5 @@
 #include "aicc.h"
+#include <errno.h>
 
 static char *current_input;
 
@@ -83,6 +84,25 @@ Token *tokenize(char *p) {
     while (*p) {
         if (isspace((unsigned char)*p)) { p++; continue; }
 
+        // Line comment.
+        if (p[0] == '/' && p[1] == '/') {
+            p += 2;
+            while (*p && *p != '\n') p++;
+            continue;
+        }
+
+        // Block comment.
+        if (p[0] == '/' && p[1] == '*') {
+            char *start = p;
+            p += 2;
+            while (*p) {
+                if (p[0] == '*' && p[1] == '/') { p += 2; break; }
+                p++;
+            }
+            if (!*p) error_at(start, "unterminated block comment");
+            continue;
+        }
+
         if (isdigit((unsigned char)*p)) {
             char *q = p;
             long val = strtol(p, &p, 10);
@@ -152,4 +172,38 @@ Token *tokenize(char *p) {
     cur->next = new_token(TK_EOF, p, p);
     convert_keywords(head.next);
     return head.next;
+}
+
+// Slurp the whole file into a malloc'd NUL-terminated buffer.
+static char *read_file(char *path) {
+    FILE *fp;
+    if (!strcmp(path, "-")) {
+        fp = stdin;
+    } else {
+        fp = fopen(path, "r");
+        if (!fp) error("cannot open %s: %s", path, strerror(errno));
+    }
+
+    size_t cap = 4096, len = 0;
+    char *buf = malloc(cap);
+    for (;;) {
+        if (len + 4096 > cap) { cap *= 2; buf = realloc(buf, cap); }
+        size_t n = fread(buf + len, 1, 4096, fp);
+        if (n == 0) break;
+        len += n;
+    }
+    if (fp != stdin) fclose(fp);
+
+    // Ensure the file ends in a newline followed by NUL so our scanner
+    // never reads past the end of the buffer on unterminated tokens.
+    if (len == 0 || buf[len - 1] != '\n') {
+        if (len + 2 > cap) buf = realloc(buf, len + 2);
+        buf[len++] = '\n';
+    }
+    buf[len] = '\0';
+    return buf;
+}
+
+Token *tokenize_file(char *path) {
+    return tokenize(read_file(path));
 }
