@@ -53,7 +53,8 @@ typedef enum {
     ND_RETURN,
     ND_BLOCK,
     ND_IF,
-    ND_FOR,     // "for" or "while"
+    ND_FOR,       // "for" or "while"
+    ND_FUNCALL,   // function call
     ND_VAR,
     ND_NUM,
 } NodeKind;
@@ -88,12 +89,20 @@ struct Node {
     // ND_BLOCK: body is a linked list (via `next`)
     Node *body;
 
+    // ND_FUNCALL
+    char *funcname;
+    Node *args;
+
     Obj *var;    // ND_VAR
     long val;    // ND_NUM
 };
 
 typedef struct Function Function;
 struct Function {
+    Function *next;
+    char *name;
+    Obj *params;
+
     Node *body;
     Obj *locals;
     int stack_size;
@@ -106,17 +115,26 @@ Function *parse(Token *tok);
 typedef enum {
     TY_INT,
     TY_PTR,
+    TY_FUNC,
 } TypeKind;
 
 struct Type {
     TypeKind kind;
-    Type *base;  // TY_PTR
+    Type *base;        // TY_PTR
+    Token *name;       // declarator's identifier token
+
+    // TY_FUNC
+    Type *return_ty;
+    Type *params;      // linked list threaded on `next`
+    Type *next;
 };
 
 extern Type *ty_int;
 
 int is_integer(Type *ty);
+Type *copy_type(Type *ty);
 Type *pointer_to(Type *base);
+Type *func_type(Type *return_ty);
 void add_type(Node *node);
 
 // ----------------------------------------------------------------- codegen

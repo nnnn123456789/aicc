@@ -1,16 +1,29 @@
 #include "aicc.h"
 
-static Type ty_int_inst = {TY_INT, NULL};
+static Type ty_int_inst = {.kind = TY_INT};
 Type *ty_int = &ty_int_inst;
 
 int is_integer(Type *ty) {
     return ty->kind == TY_INT;
 }
 
+Type *copy_type(Type *ty) {
+    Type *ret = calloc(1, sizeof(Type));
+    *ret = *ty;
+    return ret;
+}
+
 Type *pointer_to(Type *base) {
     Type *ty = calloc(1, sizeof(Type));
     ty->kind = TY_PTR;
     ty->base = base;
+    return ty;
+}
+
+Type *func_type(Type *return_ty) {
+    Type *ty = calloc(1, sizeof(Type));
+    ty->kind = TY_FUNC;
+    ty->return_ty = return_ty;
     return ty;
 }
 
@@ -26,6 +39,7 @@ void add_type(Node *node) {
     add_type(node->inc);
 
     for (Node *n = node->body; n; n = n->next) add_type(n);
+    for (Node *n = node->args; n; n = n->next) add_type(n);
 
     switch (node->kind) {
     case ND_ADD:
@@ -53,6 +67,10 @@ void add_type(Node *node) {
         if (node->lhs->ty->kind != TY_PTR)
             error_tok(node->tok, "invalid pointer dereference");
         node->ty = node->lhs->ty->base;
+        return;
+    case ND_FUNCALL:
+        // We don't track return types yet — assume every call returns int.
+        node->ty = ty_int;
         return;
     default:
         return;

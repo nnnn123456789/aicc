@@ -1,5 +1,10 @@
 #include "aicc.h"
 
+// Integer-argument registers per the AAPCS64 / Darwin arm64 ABI.
+static const char *argreg[] = {"x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7"};
+
+static Function *current_fn;
+
 // Darwin arm64 requires a 16-byte aligned SP on all memory accesses,
 // so each push/pop moves SP by 16 even though we only use 8 bytes.
 static void push(void) {
@@ -24,7 +29,12 @@ static void gen_addr(Node *node) {
     default:
         break;
     }
-    error("not an lvalue");
+    error_tok(node->tok, "not an lvalue");
+}
+
+static int label_count(void) {
+    static int i = 1;
+    return i++;
 }
 
 static void gen_expr(Node *node) {
@@ -54,6 +64,17 @@ static void gen_expr(Node *node) {
         pop("x1");
         printf("    str x0, [x1]\n");
         return;
+    case ND_FUNCALL: {
+        int nargs = 0;
+        for (Node *a = node->args; a; a = a->next) {
+            gen_expr(a);
+            push();
+            nargs++;
+        }
+        for (int i = nargs - 1; i >= 0; i--) pop(argreg[i]);
+        printf("    bl _%s\n", node->funcname);
+        return;
+    }
     default:
         break;
     }
@@ -87,12 +108,7 @@ static void gen_expr(Node *node) {
     default:
         break;
     }
-    error("invalid node kind");
-}
-
-static int label_count(void) {
-    static int i = 1;
-    return i++;
+    error_tok(node->tok, "invalid node kind");
 }
 
 static void gen_stmt(Node *node) {
@@ -102,7 +118,7 @@ static void gen_stmt(Node *node) {
         return;
     case ND_RETURN:
         gen_expr(node->lhs);
-        printf("    b L.return\n");
+        printf("    b L.return.%s\n", current_fn->name);
         return;
     case ND_BLOCK:
         for (Node *n = node->body; n; n = n->next)
@@ -138,24 +154,34 @@ static void gen_stmt(Node *node) {
     default:
         break;
     }
-    error("invalid statement");
+    error_tok(node->tok, "invalid statement");
 }
 
 void codegen(Function *prog) {
     printf(".section __TEXT,__text\n");
-    printf(".globl _main\n");
-    printf(".p2align 2\n");
-    printf("_main:\n");
 
-    printf("    stp x29, x30, [sp, #-16]!\n");
-    printf("    mov x29, sp\n");
-    if (prog->stack_size)
-        printf("    sub sp, sp, #%d\n", prog->stack_size);
+    for (Function *fn = prog; fn; fn = fn->next) {
+        current_fn = fn;
 
-    gen_stmt(prog->body);
+        printf(".globl _%s\n", fn->name);
+        printf(".p2align 2\n");
+        printf("_%s:\n", fn->name);
 
-    printf("L.return:\n");
-    printf("    mov sp, x29\n");
-    printf("    ldp x29, x30, [sp], #16\n");
-    printf("    ret\n");
+        printf("    stp x29, x30, [sp, #-16]!\n");
+        printf("    mov x29, sp\n");
+        if (fn->stack_size)
+            printf("    sub sp, sp, #%d\n", fn->stack_size);
+
+        // Copy passed args (x0..) into the param locals.
+        int i = 0;
+        for (Obj *p = fn->params; p; p = p->next)
+            printf("    str %s, [x29, #-%d]\n", argreg[i++], p->offset);
+
+        gen_stmt(fn->body);
+
+        printf("L.return.%s:\n", fn->name);
+        printf("    mov sp, x29\n");
+        printf("    ldp x29, x30, [sp], #16\n");
+        printf("    ret\n");
+    }
 }

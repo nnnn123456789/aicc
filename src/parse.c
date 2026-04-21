@@ -20,12 +20,16 @@ static Obj *new_lvar(char *name) {
 }
 
 // Grammar:
-//   program         = "{" compound-stmt
+//   program         = function-definition*
+//   function-def    = declspec declarator "{" compound-stmt
 //   compound-stmt   = (declaration | stmt)* "}"
 //   declaration     = declspec (init-declarator ("," init-declarator)*)? ";"
 //   declspec        = "int"
 //   init-declarator = declarator ("=" assign)?
-//   declarator      = "*"* ident
+//   declarator      = "*"* ident type-suffix
+//   type-suffix     = "(" func-params? ")" | epsilon
+//   func-params     = param ("," param)*
+//   param           = declspec declarator
 //   stmt            = "return" expr ";"
 //                   | "if" "(" expr ")" stmt ("else" stmt)?
 //                   | "while" "(" expr ")" stmt
@@ -40,7 +44,8 @@ static Obj *new_lvar(char *name) {
 //   add        = mul ("+" mul | "-" mul)*
 //   mul        = unary ("*" unary | "/" unary)*
 //   unary      = ("+" | "-" | "&" | "*") unary | primary
-//   primary    = num | ident | "(" expr ")"
+//   primary    = num | ident func-args? | "(" expr ")"
+//   func-args  = "(" (assign ("," assign)*)? ")"
 
 static Node *new_node(NodeKind kind, Token *tok) {
     Node *node = calloc(1, sizeof(Node));
@@ -136,7 +141,13 @@ static Node *primary(Token **rest, Token *tok);
 
 static Node *declaration(Token **rest, Token *tok);
 static Type *declspec(Token **rest, Token *tok);
-static Type *declarator(Token **rest, Token *tok, Type *ty, Token **name_out);
+static Type *declarator(Token **rest, Token *tok, Type *ty);
+static Type *type_suffix(Token **rest, Token *tok, Type *ty);
+
+static char *get_ident(Token *tok) {
+    if (tok->kind != TK_IDENT) error_tok(tok, "expected an identifier");
+    return strndup(tok->loc, tok->len);
+}
 
 static Node *stmt(Token **rest, Token *tok) {
     if (equal(tok, "return")) {
@@ -211,15 +222,43 @@ static Type *declspec(Token **rest, Token *tok) {
     return ty_int;
 }
 
-static Type *declarator(Token **rest, Token *tok, Type *ty, Token **name_out) {
+// type-suffix = "(" func-params? ")" | epsilon
+// func-params = param ("," param)*
+// param       = declspec declarator
+static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
+    if (equal(tok, "(")) {
+        tok = tok->next;
+
+        Type head = {0};
+        Type *cur = &head;
+        while (!equal(tok, ")")) {
+            if (cur != &head) tok = skip(tok, ",");
+            Type *basety = declspec(&tok, tok);
+            Type *pty = declarator(&tok, tok, basety);
+            cur = cur->next = copy_type(pty);
+        }
+
+        ty = func_type(ty);
+        ty->params = head.next;
+        *rest = tok->next;
+        return ty;
+    }
+    *rest = tok;
+    return ty;
+}
+
+// declarator = "*"* ident type-suffix
+static Type *declarator(Token **rest, Token *tok, Type *ty) {
     while (equal(tok, "*")) {
         ty = pointer_to(ty);
         tok = tok->next;
     }
     if (tok->kind != TK_IDENT)
         error_tok(tok, "expected a variable name");
-    *name_out = tok;
-    *rest = tok->next;
+
+    Token *name = tok;
+    ty = type_suffix(rest, tok->next, ty);
+    ty->name = name;
     return ty;
 }
 
@@ -233,17 +272,16 @@ static Node *declaration(Token **rest, Token *tok) {
     while (!equal(tok, ";")) {
         if (i++ > 0) tok = skip(tok, ",");
 
-        Token *name;
-        Type *ty = declarator(&tok, tok, basety, &name);
-        Obj *var = new_lvar(strndup(name->loc, name->len));
+        Type *ty = declarator(&tok, tok, basety);
+        Obj *var = new_lvar(get_ident(ty->name));
         var->ty = ty;
 
         if (!equal(tok, "=")) continue;
 
-        Node *lhs = new_var_node(var, name);
+        Node *lhs = new_var_node(var, ty->name);
         Node *rhs = assign(&tok, tok->next);
-        Node *node = new_binary(ND_ASSIGN, lhs, rhs, name);
-        cur = cur->next = new_unary(ND_EXPR_STMT, node, name);
+        Node *node = new_binary(ND_ASSIGN, lhs, rhs, ty->name);
+        cur = cur->next = new_unary(ND_EXPR_STMT, node, ty->name);
     }
 
     Node *node = new_node(ND_BLOCK, tok);
@@ -361,24 +399,50 @@ static Node *unary(Token **rest, Token *tok) {
     return primary(rest, tok);
 }
 
+// funcall = ident "(" (assign ("," assign)*)? ")"
+static Node *funcall(Token **rest, Token *tok) {
+    Token *start = tok;
+    tok = tok->next->next;  // skip ident and '('
+
+    Node head = {0};
+    Node *cur = &head;
+    while (!equal(tok, ")")) {
+        if (cur != &head) tok = skip(tok, ",");
+        cur = cur->next = assign(&tok, tok);
+    }
+
+    *rest = skip(tok, ")");
+
+    Node *node = new_node(ND_FUNCALL, start);
+    node->funcname = strndup(start->loc, start->len);
+    node->args = head.next;
+    return node;
+}
+
 static Node *primary(Token **rest, Token *tok) {
     if (equal(tok, "(")) {
         Node *node = expr(&tok, tok->next);
         *rest = skip(tok, ")");
         return node;
     }
+
     if (tok->kind == TK_IDENT) {
+        if (equal(tok->next, "("))
+            return funcall(rest, tok);
+
         Obj *var = find_var(tok);
         if (!var) error_tok(tok, "undefined variable");
         Token *ident = tok;
         *rest = tok->next;
         return new_var_node(var, ident);
     }
+
     if (tok->kind == TK_NUM) {
         Node *node = new_num(tok->val, tok);
         *rest = tok->next;
         return node;
     }
+
     error_tok(tok, "expected an expression");
     return NULL;
 }
@@ -388,9 +452,6 @@ static int align_to(int n, int align) {
     return (n + align - 1) / align * align;
 }
 
-// Assign a stack offset to each local. The first declared variable gets
-// the slot closest to the frame pointer, but order inside the frame is
-// irrelevant as long as it's consistent with the stack size.
 static void assign_lvar_offsets(Function *prog) {
     int offset = 0;
     for (Obj *v = prog->locals; v; v = v->next) {
@@ -400,12 +461,38 @@ static void assign_lvar_offsets(Function *prog) {
     prog->stack_size = align_to(offset, 16);
 }
 
-Function *parse(Token *tok) {
+// Create one Obj per formal parameter, in declaration order. Recursion
+// first hits the list's tail, so `new_lvar` pushes the last param
+// first; after we unwind, `locals` reads head-first as [p0, p1, ...].
+static void create_param_lvars(Type *params) {
+    if (!params) return;
+    create_param_lvars(params->next);
+    Obj *v = new_lvar(get_ident(params->name));
+    v->ty = params;
+}
+
+static Function *function(Token **rest, Token *tok) {
+    Type *basety = declspec(&tok, tok);
+    Type *ty = declarator(&tok, tok, basety);
+
     locals = NULL;
+    Function *fn = calloc(1, sizeof(Function));
+    fn->name = get_ident(ty->name);
+    create_param_lvars(ty->params);
+    fn->params = locals;
+
     tok = skip(tok, "{");
-    Function *prog = calloc(1, sizeof(Function));
-    prog->body = compound_stmt(&tok, tok);
-    prog->locals = locals;
-    assign_lvar_offsets(prog);
-    return prog;
+    fn->body = compound_stmt(&tok, tok);
+    fn->locals = locals;
+    *rest = tok;
+    assign_lvar_offsets(fn);
+    return fn;
+}
+
+Function *parse(Token *tok) {
+    Function head = {0};
+    Function *cur = &head;
+    while (tok->kind != TK_EOF)
+        cur = cur->next = function(&tok, tok);
+    return head.next;
 }
