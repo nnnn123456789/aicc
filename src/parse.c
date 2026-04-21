@@ -20,9 +20,15 @@ static Obj *new_lvar(char *name) {
 }
 
 // Grammar:
-//   program    = stmt*
-//   stmt       = "return" expr ";" | expr-stmt
-//   expr-stmt  = expr ";"
+//   program       = "{" compound-stmt
+//   compound-stmt = stmt* "}"
+//   stmt          = "return" expr ";"
+//                 | "if" "(" expr ")" stmt ("else" stmt)?
+//                 | "while" "(" expr ")" stmt
+//                 | "for" "(" expr-stmt expr? ";" expr? ")" stmt
+//                 | "{" compound-stmt
+//                 | expr-stmt
+//   expr-stmt     = expr? ";"
 //   expr       = assign
 //   assign     = equality ("=" assign)?
 //   equality   = relational ("==" relational | "!=" relational)*
@@ -63,6 +69,7 @@ static Node *new_var_node(Obj *var) {
     return node;
 }
 
+static Node *compound_stmt(Token **rest, Token *tok);
 static Node *stmt(Token **rest, Token *tok);
 static Node *expr_stmt(Token **rest, Token *tok);
 static Node *expr(Token **rest, Token *tok);
@@ -80,10 +87,69 @@ static Node *stmt(Token **rest, Token *tok) {
         *rest = skip(tok, ";");
         return node;
     }
+
+    if (equal(tok, "if")) {
+        Node *node = new_node(ND_IF);
+        tok = skip(tok->next, "(");
+        node->cond = expr(&tok, tok);
+        tok = skip(tok, ")");
+        node->then = stmt(&tok, tok);
+        if (equal(tok, "else")) node->els = stmt(&tok, tok->next);
+        *rest = tok;
+        return node;
+    }
+
+    if (equal(tok, "while")) {
+        Node *node = new_node(ND_FOR);
+        tok = skip(tok->next, "(");
+        node->cond = expr(&tok, tok);
+        tok = skip(tok, ")");
+        node->then = stmt(rest, tok);
+        return node;
+    }
+
+    if (equal(tok, "for")) {
+        Node *node = new_node(ND_FOR);
+        tok = skip(tok->next, "(");
+
+        node->init = expr_stmt(&tok, tok);
+
+        if (!equal(tok, ";"))
+            node->cond = expr(&tok, tok);
+        tok = skip(tok, ";");
+
+        if (!equal(tok, ")"))
+            node->inc = expr(&tok, tok);
+        tok = skip(tok, ")");
+
+        node->then = stmt(rest, tok);
+        return node;
+    }
+
+    if (equal(tok, "{"))
+        return compound_stmt(rest, tok->next);
+
     return expr_stmt(rest, tok);
 }
 
+static Node *compound_stmt(Token **rest, Token *tok) {
+    Node head = {0};
+    Node *cur = &head;
+    while (!equal(tok, "}"))
+        cur = cur->next = stmt(&tok, tok);
+
+    Node *node = new_node(ND_BLOCK);
+    node->body = head.next;
+    *rest = tok->next;
+    return node;
+}
+
 static Node *expr_stmt(Token **rest, Token *tok) {
+    if (equal(tok, ";")) {
+        Node *node = new_node(ND_BLOCK);
+        *rest = tok->next;
+        return node;
+    }
     Node *node = new_unary(ND_EXPR_STMT, expr(&tok, tok));
     *rest = skip(tok, ";");
     return node;
@@ -219,13 +285,9 @@ static void assign_lvar_offsets(Function *prog) {
 
 Function *parse(Token *tok) {
     locals = NULL;
-    Node head = {0};
-    Node *cur = &head;
-    while (tok->kind != TK_EOF)
-        cur = cur->next = stmt(&tok, tok);
-
+    tok = skip(tok, "{");
     Function *prog = calloc(1, sizeof(Function));
-    prog->body = head.next;
+    prog->body = compound_stmt(&tok, tok);
     prog->locals = locals;
     assign_lvar_offsets(prog);
     return prog;

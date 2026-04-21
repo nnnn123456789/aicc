@@ -13,7 +13,8 @@ assert() {
     expected="$1"
     input="$2"
 
-    "$AICC" "$input" > tmp.s || { echo "FAIL (aicc errored): $input"; fail=$((fail+1)); return; }
+    wrapped="{ $input }"
+    "$AICC" "$wrapped" > tmp.s || { echo "FAIL (aicc errored): $input"; fail=$((fail+1)); return; }
     cc -o tmp tmp.s || { echo "FAIL (link errored): $input"; fail=$((fail+1)); return; }
     ./tmp
     actual=$?
@@ -82,6 +83,31 @@ assert 3 'return 1+2;'
 assert 5 'a=5;return a;'
 assert 1 'return 1; return 2;'
 assert 4 'a=1;a=a+1;return a*2;a=99;'
+
+# blocks
+assert 3 '{ 1; 2; return 3; }'
+assert 5 '{ a=5; return a; }'
+assert 55 '{ i=0; j=0; for(i=1;i<=10;i=i+1) j=j+i; return j; }'
+
+# if / else
+assert 3 'if (1) return 3; return 4;'
+assert 4 'if (0) return 3; return 4;'
+assert 2 'if (1==1) return 2; else return 3;'
+assert 3 'if (1==2) return 2; else return 3;'
+assert 5 'a=0; if (1) a=5; return a;'
+assert 7 'a=7; if (0) a=1; else a=a; return a;'
+
+# while
+assert 10 'i=0; while (i<10) i=i+1; return i;'
+assert 45 'i=0; s=0; while (i<10) { s=s+i; i=i+1; } return s;'
+
+# for
+assert 55 'j=0; for (i=1; i<=10; i=i+1) j=j+i; return j;'
+assert 3 'for (;;) return 3; return 5;'
+
+# nested
+assert 10 'r=0; for (i=0;i<5;i=i+1) for (j=0;j<2;j=j+1) r=r+1; return r;'
+assert 2 'if (1) if (1) return 2; else return 3; return 4;'
 
 echo
 echo "$pass passed, $fail failed"

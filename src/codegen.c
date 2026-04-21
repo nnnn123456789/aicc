@@ -75,6 +75,11 @@ static void gen_expr(Node *node) {
     error("invalid node kind");
 }
 
+static int label_count(void) {
+    static int i = 1;
+    return i++;
+}
+
 static void gen_stmt(Node *node) {
     switch (node->kind) {
     case ND_EXPR_STMT:
@@ -84,6 +89,37 @@ static void gen_stmt(Node *node) {
         gen_expr(node->lhs);
         printf("    b L.return\n");
         return;
+    case ND_BLOCK:
+        for (Node *n = node->body; n; n = n->next)
+            gen_stmt(n);
+        return;
+    case ND_IF: {
+        int c = label_count();
+        gen_expr(node->cond);
+        printf("    cmp x0, #0\n");
+        printf("    b.eq L.else.%d\n", c);
+        gen_stmt(node->then);
+        printf("    b L.end.%d\n", c);
+        printf("L.else.%d:\n", c);
+        if (node->els) gen_stmt(node->els);
+        printf("L.end.%d:\n", c);
+        return;
+    }
+    case ND_FOR: {
+        int c = label_count();
+        if (node->init) gen_stmt(node->init);
+        printf("L.begin.%d:\n", c);
+        if (node->cond) {
+            gen_expr(node->cond);
+            printf("    cmp x0, #0\n");
+            printf("    b.eq L.end.%d\n", c);
+        }
+        gen_stmt(node->then);
+        if (node->inc) gen_expr(node->inc);
+        printf("    b L.begin.%d\n", c);
+        printf("L.end.%d:\n", c);
+        return;
+    }
     default:
         break;
     }
@@ -101,8 +137,7 @@ void codegen(Function *prog) {
     if (prog->stack_size)
         printf("    sub sp, sp, #%d\n", prog->stack_size);
 
-    for (Node *n = prog->body; n; n = n->next)
-        gen_stmt(n);
+    gen_stmt(prog->body);
 
     printf("L.return:\n");
     printf("    mov sp, x29\n");

@@ -49,6 +49,9 @@ typedef enum {
     ND_ASSIGN,
     ND_EXPR_STMT,
     ND_RETURN,
+    ND_BLOCK,
+    ND_IF,
+    ND_FOR,     // "for" or "while"
     ND_VAR,
     ND_NUM,
 } NodeKind;
@@ -63,9 +66,20 @@ struct Obj {
 typedef struct Node Node;
 struct Node {
     NodeKind kind;
-    Node *next;  // next statement in a program
+    Node *next;  // next statement in a program / block
     Node *lhs;
     Node *rhs;
+
+    // ND_IF / ND_FOR
+    Node *cond;
+    Node *then;
+    Node *els;
+    Node *init;
+    Node *inc;
+
+    // ND_BLOCK: body is a linked list (via `next`)
+    Node *body;
+
     Obj *var;    // ND_VAR
     long val;    // ND_NUM
 };
