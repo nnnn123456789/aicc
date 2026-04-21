@@ -213,6 +213,73 @@ assert_file 55 test/programs/fib.c
 assert_file 30 test/programs/globals.c
 assert_file 0 test/programs/hello.c
 
+# simple #define
+assert_raw 7 '
+#define SEVEN 7
+int main() { return SEVEN; }
+'
+
+assert_raw 5 '
+#define A 2
+#define B 3
+int main() { return A + B; }
+'
+
+# #ifdef branches
+assert_raw 1 '
+#define DEBUG
+int main() {
+#ifdef DEBUG
+    return 1;
+#else
+    return 0;
+#endif
+}
+'
+
+assert_raw 0 '
+int main() {
+#ifdef NOT_DEFINED
+    return 1;
+#else
+    return 0;
+#endif
+}
+'
+
+# #ifndef
+assert_raw 42 '
+int main() {
+#ifndef MISSING
+    return 42;
+#else
+    return 0;
+#endif
+}
+'
+
+# #if 0 / #if 1
+assert_raw 10 '
+int main() {
+#if 1
+    return 10;
+#else
+    return 20;
+#endif
+}
+'
+
+# #undef
+assert_raw 3 '
+#define X 5
+#undef X
+#define X 3
+int main() { return X; }
+'
+
+# Macro used with include guards
+assert_file 0 test/programs/hello.c
+
 # char literals
 assert 97 "return 'a';"
 assert 10 "return '\\n';"
