@@ -1,5 +1,34 @@
 #include "aicc.h"
 
+// System-header search paths for `#include <...>`. Kept simple: the
+// aicc repo bundles its own tiny `include/` directory, and we resolve
+// relative to it here. A -I option could extend this list later.
+static const char *sys_include_paths[] = {
+    "include/",
+    "/Users/yuanzm/Desktop/AICC/include/",
+    NULL,
+};
+
+static int file_exists(const char *path) {
+    FILE *fp = fopen(path, "r");
+    if (!fp) return 0;
+    fclose(fp);
+    return 1;
+}
+
+static char *search_sys_header(const char *name) {
+    for (int i = 0; sys_include_paths[i]; i++) {
+        int plen = strlen(sys_include_paths[i]);
+        int nlen = strlen(name);
+        char *buf = calloc(plen + nlen + 1, 1);
+        memcpy(buf, sys_include_paths[i], plen);
+        memcpy(buf + plen, name, nlen);
+        if (file_exists(buf)) return buf;
+        free(buf);
+    }
+    return NULL;
+}
+
 // Minimal C preprocessor. Supports:
 //   #include "file"
 //   #define NAME token-list
@@ -88,24 +117,45 @@ Token *preprocess(Token *tok) {
 
             if (equal(directive, "include")) {
                 Token *arg = directive->next;
-                if (arg->kind != TK_STR)
-                    error_tok(arg, "expected \"filename\" after #include");
+                char *path = NULL;
 
-                char *path = arg->str;
-                if (path[0] != '/' && tok->file) {
-                    char *slash = strrchr(tok->file, '/');
-                    if (slash) {
-                        int dlen = slash - tok->file + 1;
-                        char *buf = calloc(dlen + strlen(path) + 1, 1);
-                        memcpy(buf, tok->file, dlen);
-                        strcat(buf, path);
-                        path = buf;
+                if (arg->kind == TK_STR) {
+                    path = arg->str;
+                    if (path[0] != '/' && tok->file) {
+                        char *slash = strrchr(tok->file, '/');
+                        if (slash) {
+                            int dlen = slash - tok->file + 1;
+                            char *buf = calloc(dlen + strlen(path) + 1, 1);
+                            memcpy(buf, tok->file, dlen);
+                            strcat(buf, path);
+                            path = buf;
+                        }
                     }
+                    tok = arg->next;
+                } else if (equal(arg, "<")) {
+                    // The raw source text between '<' and '>' is the
+                    // filename. All tokens come from the same file, so
+                    // we can rebuild the name from their .loc pointers.
+                    Token *start = arg->next;
+                    Token *end = start;
+                    while (!equal(end, ">")) {
+                        if (end->kind == TK_EOF || end->at_bol)
+                            error_tok(arg, "unterminated #include <...>");
+                        end = end->next;
+                    }
+                    int flen = end->loc - start->loc;
+                    char *fname = calloc(flen + 1, 1);
+                    memcpy(fname, start->loc, flen);
+
+                    path = search_sys_header(fname);
+                    if (!path)
+                        error_tok(arg, "cannot find system header");
+                    tok = end->next;
+                } else {
+                    error_tok(arg, "expected \"filename\" or <filename> after #include");
                 }
 
                 Token *included = preprocess(tokenize_file(path));
-                // skip to end of directive line
-                tok = arg->next;
                 while (tok->kind != TK_EOF && !tok->at_bol) tok = tok->next;
 
                 while (included && included->kind != TK_EOF) {

@@ -279,6 +279,8 @@ int main() { return X; }
 
 # Macro used with include guards
 assert_file 0 test/programs/hello.c
+# <sys.h> include from bundled include/ dir
+assert_file 0 test/programs/hello_sys.c
 
 # const is parsed and ignored
 assert 7 'const int x = 7; return x;'

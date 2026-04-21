@@ -124,6 +124,7 @@ struct Obj {
 
     // global var
     int is_static;        // don't export
+    int is_definition;    // 0 means extern-declaration-only (no storage emit)
     char *init_data;      // raw bytes to place in the object's storage
     Relocation *rels;     // pointer-valued slots at specific offsets
 };

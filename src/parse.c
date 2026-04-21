@@ -110,6 +110,7 @@ static Obj *new_var(char *name, Type *ty) {
     Obj *v = calloc(1, sizeof(Obj));
     v->name = name;
     v->ty = ty;
+    v->is_definition = 1;
     return v;
 }
 
@@ -362,6 +363,7 @@ static Node *primary(Token **rest, Token *tok);
 typedef struct VarAttr {
     int is_typedef;
     int is_static;
+    int is_extern;
 } VarAttr;
 
 static Node *declaration(Token **rest, Token *tok);
@@ -551,13 +553,14 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
     // Consume any leading storage-class specifiers and type qualifiers.
     // `const` is accepted and discarded (no meaningful semantics yet).
     for (;;) {
-        if (equal(tok, "typedef") || equal(tok, "static")) {
+        if (equal(tok, "typedef") || equal(tok, "static") || equal(tok, "extern")) {
             if (!attr)
                 error_tok(tok, "storage class specifier not allowed here");
-            if (equal(tok, "typedef")) attr->is_typedef = 1;
-            else                        attr->is_static = 1;
-            if (attr->is_typedef && attr->is_static)
-                error_tok(tok, "typedef and static may not be used together");
+            if (equal(tok, "typedef"))      attr->is_typedef = 1;
+            else if (equal(tok, "static"))  attr->is_static = 1;
+            else                            attr->is_extern = 1;
+            if (attr->is_typedef && (attr->is_static || attr->is_extern))
+                error_tok(tok, "typedef combined with another storage class");
             tok = tok->next;
             continue;
         }
@@ -1540,8 +1543,10 @@ static Token *global_variable(Token *tok, Type *basety, VarAttr *attr) {
         Type *ty = declarator(&tok, tok, basety);
         Obj *var = new_gvar(get_ident(ty->name), ty);
         var->is_static = attr->is_static;
+        if (attr->is_extern) var->is_definition = 0;
 
         if (!equal(tok, "=")) continue;
+        var->is_definition = 1;
         tok = tok->next;
 
         // Deduce array length if declared as `T x[] = ...`.

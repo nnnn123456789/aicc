@@ -375,6 +375,7 @@ static void emit_data(Obj *prog) {
     int first = 1;
     for (Obj *v = prog; v; v = v->next) {
         if (v->is_function) continue;
+        if (!v->is_definition) continue;   // extern-only, no storage
         if (first) {
             printf(".section __DATA,__data\n");
             first = 0;
