@@ -1,12 +1,14 @@
 #include "aicc.h"
 
-static Type ty_int_inst  = {.kind = TY_INT,  .size = 8, .align = 8};
 static Type ty_char_inst = {.kind = TY_CHAR, .size = 1, .align = 1};
-Type *ty_int  = &ty_int_inst;
+static Type ty_int_inst  = {.kind = TY_INT,  .size = 4, .align = 4};
+static Type ty_long_inst = {.kind = TY_LONG, .size = 8, .align = 8};
 Type *ty_char = &ty_char_inst;
+Type *ty_int  = &ty_int_inst;
+Type *ty_long = &ty_long_inst;
 
 int is_integer(Type *ty) {
-    return ty->kind == TY_INT || ty->kind == TY_CHAR;
+    return ty->kind == TY_INT || ty->kind == TY_CHAR || ty->kind == TY_LONG;
 }
 
 Type *copy_type(Type *ty) {
@@ -64,6 +66,18 @@ void add_type(Node *node) {
     case ND_BITAND:
     case ND_BITOR:
     case ND_BITXOR:
+        // Arithmetic between two integers promotes the result to the
+        // wider operand's type so `int + long` yields long. Non-integer
+        // operands (e.g. ptr + int already scaled) keep the lhs type.
+        if (is_integer(node->lhs->ty) && is_integer(node->rhs->ty)) {
+            if (node->lhs->ty->kind == TY_LONG || node->rhs->ty->kind == TY_LONG)
+                node->ty = ty_long;
+            else
+                node->ty = ty_int;
+        } else {
+            node->ty = node->lhs->ty;
+        }
+        return;
     case ND_SHL:
     case ND_SHR:
     case ND_NEG:

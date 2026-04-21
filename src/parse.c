@@ -413,7 +413,8 @@ static Node *stmt(Token **rest, Token *tok) {
 }
 
 static int is_typename(Token *tok) {
-    if (equal(tok, "int") || equal(tok, "char") || equal(tok, "struct") || equal(tok, "enum"))
+    if (equal(tok, "int") || equal(tok, "char") || equal(tok, "long") ||
+        equal(tok, "struct") || equal(tok, "enum"))
         return 1;
     return find_typedef(tok) != NULL;
 }
@@ -449,6 +450,10 @@ static Type *declspec(Token **rest, Token *tok) {
     if (equal(tok, "char")) {
         *rest = tok->next;
         return ty_char;
+    }
+    if (equal(tok, "long")) {
+        *rest = tok->next;
+        return ty_long;
     }
     if (equal(tok, "struct"))
         return struct_decl(rest, tok->next);

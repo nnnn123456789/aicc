@@ -160,6 +160,7 @@ Obj *parse(Token *tok);
 typedef enum {
     TY_CHAR,
     TY_INT,
+    TY_LONG,
     TY_PTR,
     TY_FUNC,
     TY_ARRAY,
@@ -194,6 +195,7 @@ struct Type {
 
 extern Type *ty_int;
 extern Type *ty_char;
+extern Type *ty_long;
 
 int is_integer(Type *ty);
 Type *copy_type(Type *ty);

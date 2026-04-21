@@ -70,9 +70,9 @@ static int punct_len(const char *p) {
 
 static int is_keyword(Token *tok) {
     static const char *kw[] = {
-        "return", "if", "else", "while", "for", "int", "char", "sizeof",
+        "return", "if", "else", "while", "for", "int", "char", "long", "sizeof",
         "struct", "typedef", "enum",
-        "switch", "case", "default", "break", "continue",
+        "switch", "case", "default", "break", "continue", "goto",
     };
     for (size_t i = 0; i < sizeof(kw) / sizeof(*kw); i++) {
         int len = strlen(kw[i]);

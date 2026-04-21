@@ -137,13 +137,13 @@ assert 42 'int x[2][3]; int *y=x; y[0]=42; return x[0][0];'
 assert 11 'int x[2][3]; x[1][2]=11; return x[1][2];'
 
 # sizeof
-assert 8 'return sizeof(1);'
-assert 8 'int x; return sizeof(x);'
+assert 4 'return sizeof(1);'
+assert 4 'int x; return sizeof(x);'
 assert 8 'int x; int *p=&x; return sizeof(p);'
-assert 24 'int x[3]; return sizeof(x);'
-assert 48 'int x[2][3]; return sizeof(x);'
-assert 24 'int x[2][3]; return sizeof(x[0]);'
-assert 8 'int x[2][3]; return sizeof(x[0][0]);'
+assert 12 'int x[3]; return sizeof(x);'
+assert 24 'int x[2][3]; return sizeof(x);'
+assert 12 'int x[2][3]; return sizeof(x[0]);'
+assert 4 'int x[2][3]; return sizeof(x[0][0]);'
 
 # pointer arithmetic with array
 assert 3 'int x[3]; int *p=x; p[0]=3; return x[0];'
@@ -327,27 +327,27 @@ assert 15 'int xs[5]; int i; for (i=0;i<5;++i) xs[i]=i+1; int s=0; for (i=0;i<5;
 
 # sizeof(type-name)
 assert 1 'return sizeof(char);'
-assert 8 'return sizeof(int);'
+assert 4 'return sizeof(int);'
 assert 8 'return sizeof(int *);'
 assert 8 'return sizeof(char *);'
 assert 8 'return sizeof(char **);'
-assert 24 'return sizeof(int[3]);'
-assert 48 'return sizeof(int[2][3]);'
+assert 12 'return sizeof(int[3]);'
+assert 24 'return sizeof(int[2][3]);'
 assert 1 'return sizeof(char) + 0;'
 
 # struct basics
 assert 1 'struct { int a; int b; } p; p.a=1; p.b=2; return p.a;'
 assert 3 'struct { int a; int b; } p; p.a=1; p.b=2; return p.a + p.b;'
-assert 16 'struct { int a; int b; } p; return sizeof(p);'
+assert 8 'struct { int a; int b; } p; return sizeof(p);'
 assert 3 'struct { char a; int b; } p; p.a=1; p.b=2; return p.a + p.b;'
 
 # alignment inside a struct (char, then int)
-assert 16 'struct { char a; int b; } p; return sizeof(p);'
-assert 24 'struct { char a; int b; char c; } p; return sizeof(p);'
-assert 16 'struct { char a; char b; int c; } p; return sizeof(p);'
+assert 8  'struct { char a; int b; } p; return sizeof(p);'
+assert 12 'struct { char a; int b; char c; } p; return sizeof(p);'
+assert 8  'struct { char a; char b; int c; } p; return sizeof(p);'
 
 # nested / arrays in structs
-assert 32 'struct { int xs[3]; char c; } p; return sizeof(p);'
+assert 16 'struct { int xs[3]; char c; } p; return sizeof(p);'
 assert 2 'struct { int xs[3]; } p; p.xs[0]=1; p.xs[1]=2; return p.xs[1];'
 
 # tagged struct, re-used
@@ -436,6 +436,30 @@ assert 3 'int i=0; loop: i++; if (i<3) goto loop; return i;'
 assert 7 'goto mid; return 1; mid: return 7;'
 assert 15 'int s=0; int i=1; top: s+=i; i++; if (i<=5) goto top; return s;'
 assert 42 'int x=0; goto done; x=99; done: x=42; return x;'
+
+# int is now 4 bytes, long is 8
+assert 4 'return sizeof(int);'
+assert 8 'return sizeof(long);'
+assert 4 'int x; return sizeof(x);'
+assert 8 'long x; return sizeof(x);'
+assert 16 'int a[4]; return sizeof(a);'
+assert 32 'long a[4]; return sizeof(a);'
+assert 8 'int a[2]; long b; return sizeof(a);'
+
+# basic long arithmetic
+assert 7 'long a = 3; long b = 4; return a + b;'
+assert 12 'long x = 1000; long y = x / 1000; return y + 11;'
+assert 5 'int a = 2; long b = 3; return a + b;'
+assert 50 'long a = 25; int b = 2; return a * b;'
+
+# assignment from larger to smaller (truncate)
+assert 42 'long x = 42; int y = x; return y;'
+# and smaller to larger (sign-extend)
+assert 42 'int x = 42; long y = x; return y;'
+
+# struct with mixed sizes — now actually reflects proper packing
+assert 16 'struct { char a; int b; long c; } p; return sizeof(p);'
+assert 12 'struct { int a; int b; char c; } p; return sizeof(p);'
 
 assert_raw 30 '
 struct Cell { int v; struct Cell *next; };
