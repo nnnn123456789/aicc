@@ -1,14 +1,17 @@
 #include "aicc.h"
 
-static Type ty_char_inst = {.kind = TY_CHAR, .size = 1, .align = 1};
-static Type ty_int_inst  = {.kind = TY_INT,  .size = 4, .align = 4};
-static Type ty_long_inst = {.kind = TY_LONG, .size = 8, .align = 8};
-Type *ty_char = &ty_char_inst;
-Type *ty_int  = &ty_int_inst;
-Type *ty_long = &ty_long_inst;
+static Type ty_char_inst  = {.kind = TY_CHAR,  .size = 1, .align = 1};
+static Type ty_short_inst = {.kind = TY_SHORT, .size = 2, .align = 2};
+static Type ty_int_inst   = {.kind = TY_INT,   .size = 4, .align = 4};
+static Type ty_long_inst  = {.kind = TY_LONG,  .size = 8, .align = 8};
+Type *ty_char  = &ty_char_inst;
+Type *ty_short = &ty_short_inst;
+Type *ty_int   = &ty_int_inst;
+Type *ty_long  = &ty_long_inst;
 
 int is_integer(Type *ty) {
-    return ty->kind == TY_INT || ty->kind == TY_CHAR || ty->kind == TY_LONG;
+    TypeKind k = ty->kind;
+    return k == TY_CHAR || k == TY_SHORT || k == TY_INT || k == TY_LONG;
 }
 
 Type *copy_type(Type *ty) {
@@ -70,10 +73,12 @@ void add_type(Node *node) {
         // wider operand's type so `int + long` yields long. Non-integer
         // operands (e.g. ptr + int already scaled) keep the lhs type.
         if (is_integer(node->lhs->ty) && is_integer(node->rhs->ty)) {
-            if (node->lhs->ty->kind == TY_LONG || node->rhs->ty->kind == TY_LONG)
-                node->ty = ty_long;
-            else
-                node->ty = ty_int;
+            // Pick the wider operand's type (char < short < int < long).
+            int rank_l = node->lhs->ty->size;
+            int rank_r = node->rhs->ty->size;
+            int rank = rank_l > rank_r ? rank_l : rank_r;
+            if (rank >= 8) node->ty = ty_long;
+            else           node->ty = ty_int;
         } else {
             node->ty = node->lhs->ty;
         }

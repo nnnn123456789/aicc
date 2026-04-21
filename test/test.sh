@@ -461,6 +461,34 @@ assert 42 'int x = 42; long y = x; return y;'
 assert 16 'struct { char a; int b; long c; } p; return sizeof(p);'
 assert 12 'struct { int a; int b; char c; } p; return sizeof(p);'
 
+# short, combined specifiers
+assert 2 'return sizeof(short);'
+assert 2 'return sizeof(short int);'
+assert 4 'return sizeof(int);'
+assert 2 'return sizeof(int short);'
+assert 8 'return sizeof(long long);'
+assert 8 'return sizeof(long long int);'
+assert 8 'return sizeof(long int);'
+
+# short arithmetic
+assert 7 'short a = 3; short b = 4; return a + b;'
+assert 255 'short a = -1; return a;'
+assert 42 'short x = 42; int y = x; return y;'
+
+# short array packing
+assert 6 'short a[3]; return sizeof(a);'
+assert 2 'short a[3]; a[0]=7; a[1]=8; a[2]=9; return a[1] - a[2] + 3;'
+
+# struct with short
+assert 4 'struct { char a; short b; } p; return sizeof(p);'
+assert 16 'struct { char a; short b; long c; } p; return sizeof(p);'
+
+# short function param
+assert_raw 11 '
+int use(short x) { return x + 1; }
+int main() { return use(10); }
+'
+
 assert_raw 30 '
 struct Cell { int v; struct Cell *next; };
 int sum(struct Cell *c) {

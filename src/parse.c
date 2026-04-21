@@ -413,8 +413,8 @@ static Node *stmt(Token **rest, Token *tok) {
 }
 
 static int is_typename(Token *tok) {
-    if (equal(tok, "int") || equal(tok, "char") || equal(tok, "long") ||
-        equal(tok, "struct") || equal(tok, "enum"))
+    if (equal(tok, "char") || equal(tok, "short") || equal(tok, "int") ||
+        equal(tok, "long") || equal(tok, "struct") || equal(tok, "enum"))
         return 1;
     return find_typedef(tok) != NULL;
 }
@@ -441,26 +441,58 @@ static Node *compound_stmt(Token **rest, Token *tok) {
 static Type *struct_decl(Token **rest, Token *tok);
 static Type *enum_specifier(Token **rest, Token *tok);
 
+// Collect a stream of int/char/short/long keywords (in any order and
+// repetition — "long int", "long long", "int long", etc.) and pick the
+// matching integer type. Non-integer declspecs (struct, enum, typedef
+// name) short-circuit before the loop.
+enum {
+    SPEC_CHAR  = 1 << 0,
+    SPEC_SHORT = 1 << 2,
+    SPEC_INT   = 1 << 4,
+    SPEC_LONG  = 1 << 6,
+};
+
 static Type *declspec(Token **rest, Token *tok) {
     Type *td = find_typedef(tok);
     if (td) {
         *rest = tok->next;
         return td;
     }
-    if (equal(tok, "char")) {
-        *rest = tok->next;
-        return ty_char;
-    }
-    if (equal(tok, "long")) {
-        *rest = tok->next;
-        return ty_long;
-    }
     if (equal(tok, "struct"))
         return struct_decl(rest, tok->next);
     if (equal(tok, "enum"))
         return enum_specifier(rest, tok->next);
-    *rest = skip(tok, "int");
-    return ty_int;
+
+    int counter = 0;
+    while (equal(tok, "char") || equal(tok, "short") ||
+           equal(tok, "int")  || equal(tok, "long")) {
+        if      (equal(tok, "char"))  counter += SPEC_CHAR;
+        else if (equal(tok, "short")) counter += SPEC_SHORT;
+        else if (equal(tok, "int"))   counter += SPEC_INT;
+        else if (equal(tok, "long"))  counter += SPEC_LONG;
+        tok = tok->next;
+    }
+
+    Type *ty;
+    switch (counter) {
+    case SPEC_CHAR:
+        ty = ty_char; break;
+    case SPEC_SHORT:
+    case SPEC_SHORT + SPEC_INT:
+        ty = ty_short; break;
+    case SPEC_INT:
+        ty = ty_int; break;
+    case SPEC_LONG:
+    case SPEC_LONG + SPEC_INT:
+    case SPEC_LONG + SPEC_LONG:
+    case SPEC_LONG + SPEC_LONG + SPEC_INT:
+        ty = ty_long; break;
+    default:
+        error_tok(tok, "invalid type");
+        ty = NULL;
+    }
+    *rest = tok;
+    return ty;
 }
 
 // enum-specifier = ident? "{" (ident ("=" num)? ("," ident ("=" num)?)* ","?)? "}"

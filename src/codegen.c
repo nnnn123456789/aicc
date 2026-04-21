@@ -30,6 +30,7 @@ static void gen_expr(Node *node);
 static void load(Type *ty) {
     if (ty->kind == TY_ARRAY || ty->kind == TY_STRUCT) return;
     if (ty->size == 1)      printf("    ldrsb w0, [x0]\n");
+    else if (ty->size == 2) printf("    ldrsh w0, [x0]\n");
     else if (ty->size == 4) printf("    ldrsw x0, [x0]\n");
     else                    printf("    ldr x0, [x0]\n");
 }
@@ -38,6 +39,7 @@ static void load(Type *ty) {
 static void store(Type *ty) {
     printf("    ldr x1, [sp], #16\n");
     if (ty->size == 1)      printf("    strb w0, [x1]\n");
+    else if (ty->size == 2) printf("    strh w0, [x1]\n");
     else if (ty->size == 4) printf("    str w0, [x1]\n");
     else                    printf("    str x0, [x1]\n");
 }
@@ -361,6 +363,8 @@ static void emit_text(Obj *prog) {
         for (Obj *p = fn->params; p; p = p->next) {
             if (p->ty->size == 1)
                 printf("    strb %s, [x29, #-%d]\n", argreg32[i], p->offset);
+            else if (p->ty->size == 2)
+                printf("    strh %s, [x29, #-%d]\n", argreg32[i], p->offset);
             else if (p->ty->size == 4)
                 printf("    str %s, [x29, #-%d]\n", argreg32[i], p->offset);
             else
