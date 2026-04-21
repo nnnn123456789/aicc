@@ -1,0 +1,7 @@
+aicc
+*.o
+*.s
+tmp
+tmp.*
+a.out
+.DS_Store
