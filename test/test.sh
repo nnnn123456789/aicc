@@ -40,6 +40,11 @@ assert 15 "5*(9-6)"
 assert 4  "(3+5)/2"
 assert 10 "(1+2)*3+1"
 assert 2  "100/10/5"
+assert 10 "-10+20"
+assert 10 "- -10"
+assert 10 "- - +10"
+assert 12 "-3*-4"
+assert 12 "-(3+5)+20"
 
 echo
 echo "$pass passed, $fail failed"
