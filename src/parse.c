@@ -85,8 +85,10 @@ static Obj *new_string_literal(char *s, Type *ty) {
 //   shift      = add ("<<" add | ">>" add)*
 //   add        = mul ("+" mul | "-" mul)*
 //   mul        = unary ("*" unary | "/" unary | "%" unary)*
-//   unary      = ("+" | "-" | "&" | "*") unary | "sizeof" unary | postfix
-//   postfix    = primary ("[" expr "]")*
+//   unary      = ("+" | "-" | "&" | "*" | "!" | "~" | "++" | "--") unary
+//              | "sizeof" unary
+//              | postfix
+//   postfix    = primary ("[" expr "]" | "++" | "--")*
 //   primary    = num | ident func-args? | "(" expr ")"
 //   func-args  = "(" (assign ("," assign)*)? ")"
 
@@ -590,6 +592,14 @@ static Node *unary(Token **rest, Token *tok) {
     if (equal(tok, "*")) return new_unary(ND_DEREF, unary(rest, tok->next), tok);
     if (equal(tok, "!")) return new_unary(ND_NOT, unary(rest, tok->next), tok);
     if (equal(tok, "~")) return new_unary(ND_BITNOT, unary(rest, tok->next), tok);
+    if (equal(tok, "++")) {
+        Token *op = tok;
+        return to_assign(new_add(unary(rest, tok->next), new_num(1, op), op));
+    }
+    if (equal(tok, "--")) {
+        Token *op = tok;
+        return to_assign(new_sub(unary(rest, tok->next), new_num(1, op), op));
+    }
     if (equal(tok, "sizeof")) {
         Node *node = unary(rest, tok->next);
         add_type(node);
@@ -598,15 +608,35 @@ static Node *unary(Token **rest, Token *tok) {
     return postfix(rest, tok);
 }
 
-// postfix = primary ("[" expr "]")*
-// a[i] desugars to *(a+i).
+// postfix = primary ("[" expr "]" | "++" | "--")*
+// a[i] desugars to *(a+i). a++ to (a += 1) + (-1), a-- to (a -= 1) + 1.
 static Node *postfix(Token **rest, Token *tok) {
     Node *node = primary(&tok, tok);
-    while (equal(tok, "[")) {
-        Token *start = tok;
-        Node *idx = expr(&tok, tok->next);
-        tok = skip(tok, "]");
-        node = new_unary(ND_DEREF, new_add(node, idx, start), start);
+    for (;;) {
+        if (equal(tok, "[")) {
+            Token *start = tok;
+            Node *idx = expr(&tok, tok->next);
+            tok = skip(tok, "]");
+            node = new_unary(ND_DEREF, new_add(node, idx, start), start);
+            continue;
+        }
+        if (equal(tok, "++")) {
+            Token *op = tok;
+            node = new_add(
+                to_assign(new_add(node, new_num(1, op), op)),
+                new_num(-1, op), op);
+            tok = tok->next;
+            continue;
+        }
+        if (equal(tok, "--")) {
+            Token *op = tok;
+            node = new_sub(
+                to_assign(new_sub(node, new_num(1, op), op)),
+                new_num(-1, op), op);
+            tok = tok->next;
+            continue;
+        }
+        break;
     }
     *rest = tok;
     return node;

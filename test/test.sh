@@ -304,6 +304,27 @@ assert 42 'int v=7; int *p=&v; *p += 35; return v;'
 # compound assign with array element
 assert 17 'int xs[3]; xs[0]=5; xs[1]=7; xs[0]+=xs[1]; xs[0]+=5; return xs[0];'
 
+# pre-increment / decrement
+assert 4 'int a=3; return ++a;'
+assert 4 'int a=3; ++a; return a;'
+assert 2 'int a=3; return --a;'
+assert 2 'int a=3; --a; return a;'
+
+# post-increment / decrement: returns old value, then changes a.
+assert 3 'int a=3; int b=a++; return b;'
+assert 4 'int a=3; a++; return a;'
+assert 3 'int a=3; int b=a--; return b;'
+assert 2 'int a=3; a--; return a;'
+
+# ++ and -- through pointers (pointer arithmetic scales)
+assert 2 'int xs[3]; xs[0]=1; xs[1]=2; xs[2]=3; int *p=xs; ++p; return *p;'
+assert 3 'int xs[3]; xs[0]=1; xs[1]=2; xs[2]=3; int *p=xs; p++; p++; return *p;'
+assert 1 'int xs[3]; xs[0]=1; xs[1]=2; xs[2]=3; int *p=xs+2; p--; p--; return *p;'
+
+# in a loop
+assert 55 'int s=0; int i; for (i=1; i<=10; i++) s+=i; return s;'
+assert 15 'int xs[5]; int i; for (i=0;i<5;++i) xs[i]=i+1; int s=0; for (i=0;i<5;i++) s+=xs[i]; return s;'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
