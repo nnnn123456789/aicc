@@ -632,10 +632,17 @@ static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
     }
 
     if (equal(tok, "[")) {
-        if (tok->next->kind != TK_NUM)
-            error_tok(tok->next, "expected array size");
-        int sz = tok->next->val;
-        tok = skip(tok->next->next, "]");
+        int sz;
+        if (equal(tok->next, "]")) {
+            // `T x[]` — size deduced from an initializer later.
+            sz = 0;
+            tok = tok->next->next;
+        } else {
+            if (tok->next->kind != TK_NUM)
+                error_tok(tok->next, "expected array size");
+            sz = tok->next->val;
+            tok = skip(tok->next->next, "]");
+        }
         ty = type_suffix(rest, tok, ty);
         return array_of(ty, sz);
     }
@@ -693,6 +700,68 @@ static Node *declaration(Token **rest, Token *tok) {
 
         if (attr.is_typedef) {
             push_typedef(get_ident(ty->name), ty);
+            continue;
+        }
+
+        // `= { ... }` brace-enclosed array initializer.
+        if (equal(tok, "=") && equal(tok->next, "{")) {
+            if (ty->kind != TY_ARRAY)
+                error_tok(tok, "only arrays can use a brace initializer");
+            tok = tok->next->next;  // consume "=" and "{"
+
+            // Collect init expressions.
+            Node *inits[256];
+            int count = 0;
+            if (!equal(tok, "}")) {
+                for (;;) {
+                    if (count >= 256) error_tok(tok, "too many initializers");
+                    inits[count++] = assign(&tok, tok);
+                    if (!equal(tok, ",")) break;
+                    tok = tok->next;
+                }
+            }
+            tok = skip(tok, "}");
+
+            if (ty->array_len == 0) {
+                ty->array_len = count;
+                ty->size = ty->base->size * count;
+            }
+
+            Obj *var = new_lvar(get_ident(ty->name), ty);
+            Token *t = ty->name;
+            for (int k = 0; k < ty->array_len; k++) {
+                Node *elem = new_unary(
+                    ND_DEREF,
+                    new_add(new_var_node(var, t), new_num(k, t), t),
+                    t);
+                Node *rhs = k < count ? inits[k] : new_num(0, t);
+                Node *as = new_binary(ND_ASSIGN, elem, rhs, t);
+                cur = cur->next = new_unary(ND_EXPR_STMT, as, t);
+            }
+            continue;
+        }
+
+        // `= "literal"` on a char array — copy the bytes into the array.
+        if (equal(tok, "=") && tok->next->kind == TK_STR &&
+            ty->kind == TY_ARRAY && ty->base->kind == TY_CHAR) {
+            Token *str = tok->next;
+            int n = str->ty->array_len;
+            if (ty->array_len == 0) {
+                ty->array_len = n;
+                ty->size = n;
+            }
+            Obj *var = new_lvar(get_ident(ty->name), ty);
+            Token *t = ty->name;
+            for (int k = 0; k < ty->array_len; k++) {
+                Node *elem = new_unary(
+                    ND_DEREF,
+                    new_add(new_var_node(var, t), new_num(k, t), t),
+                    t);
+                long c = k < n ? (unsigned char)str->str[k] : 0;
+                Node *as = new_binary(ND_ASSIGN, elem, new_num(c, t), t);
+                cur = cur->next = new_unary(ND_EXPR_STMT, as, t);
+            }
+            tok = str->next;
             continue;
         }
 

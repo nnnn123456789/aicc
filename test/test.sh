@@ -514,6 +514,28 @@ typedef int T;
 T main() { T x = 100; return x; }
 '
 
+# array initializers — explicit size
+assert 6 'int xs[3] = {1, 2, 3}; return xs[0] + xs[1] + xs[2];'
+assert 5 'int xs[3] = {5}; return xs[0];'
+assert 0 'int xs[3] = {5}; return xs[1] + xs[2];'
+assert 3 'int xs[5] = {1, 2, 3}; return xs[2];'
+assert 0 'int xs[5] = {1, 2, 3}; return xs[3] + xs[4];'
+
+# array initializers — inferred size
+assert 3 'int xs[] = {1, 2, 3}; return sizeof(xs) / sizeof(xs[0]);'
+assert 20 'int xs[] = {10, 20, 30}; return xs[1];'
+assert 24 'int xs[] = {1, 2, 3}; return sizeof(xs) * 2;'
+
+# char string init
+assert 104 'char s[] = "hello"; return s[0];'
+assert 111 'char s[] = "hello"; return s[4];'
+assert 6 'char s[] = "hello"; return sizeof(s);'
+assert 10 'char s[10] = "hi"; return sizeof(s);'
+assert 104 'char s[10] = "hi"; return s[0];'
+assert 0 'char s[10] = "hi"; return s[2];'
+
+# nested/arrays-of-arrays not supported by the simple initializer yet.
+
 assert_raw 30 '
 struct Cell { int v; struct Cell *next; };
 int sum(struct Cell *c) {
