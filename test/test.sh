@@ -70,6 +70,12 @@ assert 6 'a=b=3;a+b;'
 assert 14 'a=3;b=5;c=a*b-1;c;'
 assert 0 'a=1;a=0;a;'
 
+# multi-character identifiers
+assert 3 'foo=3;foo;'
+assert 8 'foo=3;bar=5;foo+bar;'
+assert 6 'x_1=2;x_2=3;x_1*x_2;'
+assert 42 'the_answer=42;the_answer;'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

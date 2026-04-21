@@ -10,17 +10,10 @@ static void pop(const char *reg) {
     printf("    ldr %s, [sp], #16\n", reg);
 }
 
-// Each single-letter local lives at [x29, #-(idx*8)], with 'a' at offset
-// 8 through 'z' at offset 208. We pre-reserve all 26 slots (plus padding
-// to keep the stack 16-byte aligned).
-static int var_offset(char name) {
-    return (name - 'a' + 1) * 8;
-}
-
 // Load the address of node's lvalue into x0.
 static void gen_addr(Node *node) {
     if (node->kind == ND_VAR) {
-        printf("    sub x0, x29, #%d\n", var_offset(node->name));
+        printf("    sub x0, x29, #%d\n", node->var->offset);
         return;
     }
     error("not an lvalue");
@@ -90,23 +83,20 @@ static void gen_stmt(Node *node) {
     error("invalid statement");
 }
 
-void codegen(Node *prog) {
+void codegen(Function *prog) {
     printf(".section __TEXT,__text\n");
     printf(".globl _main\n");
     printf(".p2align 2\n");
     printf("_main:\n");
 
-    // Prologue. Reserve 208 bytes for a-z (26 × 8) plus 16 for saved fp/lr.
-    // Total 224 is already 16-byte aligned.
     printf("    stp x29, x30, [sp, #-16]!\n");
     printf("    mov x29, sp\n");
-    printf("    sub sp, sp, #208\n");
+    if (prog->stack_size)
+        printf("    sub sp, sp, #%d\n", prog->stack_size);
 
-    for (Node *n = prog; n; n = n->next)
+    for (Node *n = prog->body; n; n = n->next)
         gen_stmt(n);
 
-    // Epilogue. The last statement's value is left in x0 and becomes
-    // main's return value.
     printf("    mov sp, x29\n");
     printf("    ldp x29, x30, [sp], #16\n");
     printf("    ret\n");

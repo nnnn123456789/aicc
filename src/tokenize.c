@@ -76,9 +76,10 @@ Token *tokenize(char *p) {
             continue;
         }
 
-        if (*p >= 'a' && *p <= 'z') {
-            cur = cur->next = new_token(TK_IDENT, p, p + 1);
-            p++;
+        if (isalpha((unsigned char)*p) || *p == '_') {
+            char *q = p++;
+            while (isalnum((unsigned char)*p) || *p == '_') p++;
+            cur = cur->next = new_token(TK_IDENT, q, p);
             continue;
         }
 

@@ -1,5 +1,24 @@
 #include "aicc.h"
 
+// Locals accumulated while parsing the current function body.
+static Obj *locals;
+
+static Obj *find_var(Token *tok) {
+    for (Obj *v = locals; v; v = v->next)
+        if ((int)strlen(v->name) == tok->len &&
+            !memcmp(v->name, tok->loc, tok->len))
+            return v;
+    return NULL;
+}
+
+static Obj *new_lvar(char *name) {
+    Obj *v = calloc(1, sizeof(Obj));
+    v->name = name;
+    v->next = locals;
+    locals = v;
+    return v;
+}
+
 // Grammar:
 //   program    = stmt*
 //   stmt       = expr-stmt
@@ -38,9 +57,9 @@ static Node *new_num(long val) {
     return node;
 }
 
-static Node *new_var(char name) {
+static Node *new_var_node(Obj *var) {
     Node *node = new_node(ND_VAR);
-    node->name = name;
+    node->var = var;
     return node;
 }
 
@@ -162,9 +181,10 @@ static Node *primary(Token **rest, Token *tok) {
         return node;
     }
     if (tok->kind == TK_IDENT) {
-        Node *node = new_var(tok->loc[0]);
+        Obj *var = find_var(tok);
+        if (!var) var = new_lvar(strndup(tok->loc, tok->len));
         *rest = tok->next;
-        return node;
+        return new_var_node(var);
     }
     if (tok->kind == TK_NUM) {
         Node *node = new_num(tok->val);
@@ -175,10 +195,33 @@ static Node *primary(Token **rest, Token *tok) {
     return NULL;
 }
 
-Node *parse(Token *tok) {
+// Round up n to the next multiple of align.
+static int align_to(int n, int align) {
+    return (n + align - 1) / align * align;
+}
+
+// Assign a stack offset to each local. The first declared variable gets
+// the slot closest to the frame pointer, but order inside the frame is
+// irrelevant as long as it's consistent with the stack size.
+static void assign_lvar_offsets(Function *prog) {
+    int offset = 0;
+    for (Obj *v = prog->locals; v; v = v->next) {
+        offset += 8;
+        v->offset = offset;
+    }
+    prog->stack_size = align_to(offset, 16);
+}
+
+Function *parse(Token *tok) {
+    locals = NULL;
     Node head = {0};
     Node *cur = &head;
     while (tok->kind != TK_EOF)
         cur = cur->next = stmt(&tok, tok);
-    return head.next;
+
+    Function *prog = calloc(1, sizeof(Function));
+    prog->body = head.next;
+    prog->locals = locals;
+    assign_lvar_offsets(prog);
+    return prog;
 }

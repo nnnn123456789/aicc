@@ -51,20 +51,34 @@ typedef enum {
     ND_NUM,
 } NodeKind;
 
+typedef struct Obj Obj;
+struct Obj {
+    Obj *next;
+    char *name;
+    int offset;  // from frame pointer
+};
+
 typedef struct Node Node;
 struct Node {
     NodeKind kind;
     Node *next;  // next statement in a program
     Node *lhs;
     Node *rhs;
-    char name;   // ND_VAR (single-letter identifier)
+    Obj *var;    // ND_VAR
     long val;    // ND_NUM
 };
 
-Node *parse(Token *tok);
+typedef struct Function Function;
+struct Function {
+    Node *body;
+    Obj *locals;
+    int stack_size;
+};
+
+Function *parse(Token *tok);
 
 // ----------------------------------------------------------------- codegen
 
-void codegen(Node *prog);
+void codegen(Function *prog);
 
 #endif
