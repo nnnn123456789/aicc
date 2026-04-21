@@ -71,7 +71,7 @@ static Obj *new_string_literal(char *s, Type *ty) {
 //                   | "{" compound-stmt
 //                   | expr-stmt
 //   expr-stmt       = expr? ";"
-//   expr       = assign
+//   expr       = assign ("," expr)?
 //   assign     = logor ("=" assign)?
 //   logor      = logand ("||" logand)*
 //   logand     = bitor  ("&&" bitor)*
@@ -365,7 +365,13 @@ static Node *expr_stmt(Token **rest, Token *tok) {
 }
 
 static Node *expr(Token **rest, Token *tok) {
-    return assign(rest, tok);
+    Node *node = assign(&tok, tok);
+    if (equal(tok, ",")) {
+        Token *op = tok;
+        return new_binary(ND_COMMA, node, expr(rest, tok->next), op);
+    }
+    *rest = tok;
+    return node;
 }
 
 static Node *assign(Token **rest, Token *tok) {

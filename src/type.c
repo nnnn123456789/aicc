@@ -69,6 +69,9 @@ void add_type(Node *node) {
     case ND_ASSIGN:
         node->ty = node->lhs->ty;
         return;
+    case ND_COMMA:
+        node->ty = node->rhs->ty;
+        return;
     case ND_NOT:
         node->ty = ty_int;
         return;

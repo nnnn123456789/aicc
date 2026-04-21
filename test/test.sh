@@ -275,6 +275,12 @@ assert 7 'return (1<<2) | (1<<1) | 1;'
 assert 5 'return (15 & 7) ^ 2;'
 assert 3 'return 10 % 7;'
 
+# comma operator
+assert 3 'return (1, 2, 3);'
+assert 5 'int a=1; int b=2; return (a=3, b=5, b);'
+assert 7 'int x; x = (1, 2, 3, 7); return x;'
+assert 9 'int a=0; int b=0; a=3, b=6; return a+b;'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

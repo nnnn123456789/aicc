@@ -104,6 +104,10 @@ static void gen_expr(Node *node) {
         gen_expr(node->rhs);
         store(node->ty);
         return;
+    case ND_COMMA:
+        gen_expr(node->lhs);
+        gen_expr(node->rhs);
+        return;
     case ND_LOGAND: {
         int c = label_count();
         gen_expr(node->lhs);
