@@ -325,6 +325,16 @@ assert 1 'int xs[3]; xs[0]=1; xs[1]=2; xs[2]=3; int *p=xs+2; p--; p--; return *p
 assert 55 'int s=0; int i; for (i=1; i<=10; i++) s+=i; return s;'
 assert 15 'int xs[5]; int i; for (i=0;i<5;++i) xs[i]=i+1; int s=0; for (i=0;i<5;i++) s+=xs[i]; return s;'
 
+# sizeof(type-name)
+assert 1 'return sizeof(char);'
+assert 8 'return sizeof(int);'
+assert 8 'return sizeof(int *);'
+assert 8 'return sizeof(char *);'
+assert 8 'return sizeof(char **);'
+assert 24 'return sizeof(int[3]);'
+assert 48 'return sizeof(int[2][3]);'
+assert 1 'return sizeof(char) + 0;'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

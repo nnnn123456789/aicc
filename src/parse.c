@@ -192,7 +192,10 @@ static Node *primary(Token **rest, Token *tok);
 static Node *declaration(Token **rest, Token *tok);
 static Type *declspec(Token **rest, Token *tok);
 static Type *declarator(Token **rest, Token *tok, Type *ty);
+static Type *abstract_declarator(Token **rest, Token *tok, Type *ty);
+static Type *typename(Token **rest, Token *tok);
 static Type *type_suffix(Token **rest, Token *tok, Type *ty);
+static int is_typename(Token *tok);
 
 static char *get_ident(Token *tok) {
     if (tok->kind != TK_IDENT) error_tok(tok, "expected an identifier");
@@ -328,6 +331,21 @@ static Type *declarator(Token **rest, Token *tok, Type *ty) {
     ty = type_suffix(rest, tok->next, ty);
     ty->name = name;
     return ty;
+}
+
+// abstract-declarator = "*"* type-suffix
+static Type *abstract_declarator(Token **rest, Token *tok, Type *ty) {
+    while (equal(tok, "*")) {
+        ty = pointer_to(ty);
+        tok = tok->next;
+    }
+    return type_suffix(rest, tok, ty);
+}
+
+// typename = declspec abstract-declarator
+static Type *typename(Token **rest, Token *tok) {
+    Type *ty = declspec(&tok, tok);
+    return abstract_declarator(rest, tok, ty);
 }
 
 static Node *declaration(Token **rest, Token *tok) {
@@ -599,6 +617,12 @@ static Node *unary(Token **rest, Token *tok) {
     if (equal(tok, "--")) {
         Token *op = tok;
         return to_assign(new_sub(unary(rest, tok->next), new_num(1, op), op));
+    }
+    if (equal(tok, "sizeof") && equal(tok->next, "(") && is_typename(tok->next->next)) {
+        Token *start = tok;
+        Type *ty = typename(&tok, tok->next->next);
+        *rest = skip(tok, ")");
+        return new_num(ty->size, start);
     }
     if (equal(tok, "sizeof")) {
         Node *node = unary(rest, tok->next);
