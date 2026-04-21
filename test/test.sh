@@ -341,6 +341,41 @@ int g = 1 + 2 * 3 + 4 * 5 + 3;
 int main() { return g; }
 '
 
+# global array of integers
+assert_raw 6 '
+int xs[3] = {1, 2, 3};
+int main() { return xs[0] + xs[1] + xs[2]; }
+'
+
+# global char array from string
+assert_raw 104 '
+char s[] = "hello";
+int main() { return s[0]; }
+'
+
+assert_raw 6 '
+char s[] = "hello";
+int main() { return sizeof(s); }
+'
+
+# inferred array length from brace init
+assert_raw 3 '
+int xs[] = {10, 20, 30};
+int main() { return sizeof(xs) / sizeof(xs[0]); }
+'
+
+# global array of char pointers (string table)
+assert_raw 2 '
+char *names[] = {"alice", "bob", "carol"};
+int main() { return names[1][0] - 96; }
+'
+
+# static file-scope initialized
+assert_raw 7 '
+static int priv = 7;
+int main() { return priv; }
+'
+
 # char literals
 assert 97 "return 'a';"
 assert 10 "return '\\n';"

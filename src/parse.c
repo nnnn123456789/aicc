@@ -1444,6 +1444,93 @@ static void write_int(char *buf, long val, int size) {
         buf[i] = (val >> (8 * i)) & 0xff;
 }
 
+// Append a relocation to var->rels, keeping the list sorted by offset.
+static void add_reloc(Obj *var, int offset, char *label, long addend) {
+    Relocation *r = calloc(1, sizeof(Relocation));
+    r->offset = offset;
+    r->label = label;
+    r->addend = addend;
+
+    Relocation **cur = &var->rels;
+    while (*cur && (*cur)->offset < offset) cur = &(*cur)->next;
+    r->next = *cur;
+    *cur = r;
+}
+
+// Fill a region of var's storage starting at `offset` with the value of
+// the initializer at *tok, according to `ty`. Advances *rest.
+static void gvar_init(Token **rest, Token *tok, Obj *var, Type *ty, int offset) {
+    // `char x[N] = "string"` — byte copy (+ NUL up to N).
+    if (ty->kind == TY_ARRAY && ty->base->kind == TY_CHAR &&
+        tok->kind == TK_STR) {
+        Token *str = tok;
+        int n = str->ty->array_len;
+        for (int i = 0; i < ty->array_len && i < n; i++)
+            var->init_data[offset + i] = str->str[i];
+        *rest = str->next;
+        return;
+    }
+
+    // Brace-enclosed array initializer.
+    if (ty->kind == TY_ARRAY) {
+        tok = skip(tok, "{");
+        Type *elem = ty->base;
+        int i = 0;
+        if (!equal(tok, "}")) {
+            for (;;) {
+                if (i >= ty->array_len)
+                    error_tok(tok, "too many array initializers");
+                gvar_init(&tok, tok, var, elem, offset + i * elem->size);
+                i++;
+                if (equal(tok, ",") && equal(tok->next, "}")) tok = tok->next;
+                if (!equal(tok, ",")) break;
+                tok = tok->next;
+            }
+        }
+        *rest = skip(tok, "}");
+        return;
+    }
+
+    // Scalar leaves: integer or pointer.
+    Node *init = assign(rest, tok);
+    if (is_integer(ty)) {
+        long v = eval(init);
+        write_int(var->init_data + offset, v, ty->size);
+        return;
+    }
+    if (ty->kind == TY_PTR) {
+        char *label = NULL;
+        long addend = eval2(init, &label);
+        if (label) {
+            add_reloc(var, offset, label, addend);
+        } else {
+            write_int(var->init_data + offset, addend, ty->size);
+        }
+        return;
+    }
+    error_tok(tok, "unsupported initializer target type");
+}
+
+// Count top-level brace elements so we can deduce array length.
+static int count_brace_elems(Token *tok) {
+    if (!equal(tok, "{")) return 1;
+    tok = tok->next;
+    if (equal(tok, "}")) return 0;
+    int n = 1;
+    int depth = 1;
+    while (depth > 0 && tok->kind != TK_EOF) {
+        if (equal(tok, "{")) depth++;
+        else if (equal(tok, "}")) {
+            depth--;
+            if (depth == 0) break;
+        } else if (depth == 1 && equal(tok, ",") && !equal(tok->next, "}")) {
+            n++;
+        }
+        tok = tok->next;
+    }
+    return n;
+}
+
 static Token *global_variable(Token *tok, Type *basety, VarAttr *attr) {
     int first = 1;
     while (!equal(tok, ";")) {
@@ -1457,31 +1544,20 @@ static Token *global_variable(Token *tok, Type *basety, VarAttr *attr) {
         if (!equal(tok, "=")) continue;
         tok = tok->next;
 
-        // Scalar initializer: int/long/short/char/pointer.
-        if (is_integer(ty)) {
-            long v = eval(assign(&tok, tok));
-            var->init_data = calloc(1, ty->size);
-            write_int(var->init_data, v, ty->size);
-            continue;
-        }
-
-        if (ty->kind == TY_PTR) {
-            char *label = NULL;
-            long addend = eval2(assign(&tok, tok), &label);
-            var->init_data = calloc(1, ty->size);
-            if (label) {
-                Relocation *r = calloc(1, sizeof(Relocation));
-                r->offset = 0;
-                r->label = label;
-                r->addend = addend;
-                var->rels = r;
+        // Deduce array length if declared as `T x[] = ...`.
+        if (ty->kind == TY_ARRAY && ty->array_len == 0) {
+            int n;
+            if (tok->kind == TK_STR && ty->base->kind == TY_CHAR) {
+                n = tok->ty->array_len;
             } else {
-                write_int(var->init_data, addend, ty->size);
+                n = count_brace_elems(tok);
             }
-            continue;
+            ty->array_len = n;
+            ty->size = ty->base->size * n;
         }
 
-        error_tok(tok, "aggregate global initializer not yet supported");
+        var->init_data = calloc(1, ty->size ? ty->size : 1);
+        gvar_init(&tok, tok, var, ty, 0);
     }
     return tok->next;
 }
