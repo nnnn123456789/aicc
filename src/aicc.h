@@ -116,12 +116,17 @@ typedef enum {
     TY_INT,
     TY_PTR,
     TY_FUNC,
+    TY_ARRAY,
 } TypeKind;
 
 struct Type {
     TypeKind kind;
-    Type *base;        // TY_PTR
+    int size;          // sizeof(T)
+    Type *base;        // TY_PTR, TY_ARRAY
     Token *name;       // declarator's identifier token
+
+    // TY_ARRAY
+    int array_len;
 
     // TY_FUNC
     Type *return_ty;
@@ -135,6 +140,7 @@ int is_integer(Type *ty);
 Type *copy_type(Type *ty);
 Type *pointer_to(Type *base);
 Type *func_type(Type *return_ty);
+Type *array_of(Type *base, int len);
 void add_type(Node *node);
 
 // ----------------------------------------------------------------- codegen

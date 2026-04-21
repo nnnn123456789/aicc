@@ -17,6 +17,13 @@ static void pop(const char *reg) {
 
 static void gen_expr(Node *node);
 
+// If x0 holds the address of an int-like value, load it. For arrays
+// we keep the address: the "value" of an array is its address.
+static void load(Type *ty) {
+    if (ty->kind == TY_ARRAY) return;
+    printf("    ldr x0, [x0]\n");
+}
+
 // Load the address of node's lvalue into x0.
 static void gen_addr(Node *node) {
     switch (node->kind) {
@@ -48,14 +55,14 @@ static void gen_expr(Node *node) {
         return;
     case ND_VAR:
         gen_addr(node);
-        printf("    ldr x0, [x0]\n");
+        load(node->ty);
         return;
     case ND_ADDR:
         gen_addr(node->lhs);
         return;
     case ND_DEREF:
         gen_expr(node->lhs);
-        printf("    ldr x0, [x0]\n");
+        load(node->ty);
         return;
     case ND_ASSIGN:
         gen_addr(node->lhs);

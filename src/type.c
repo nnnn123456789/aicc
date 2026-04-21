@@ -1,6 +1,6 @@
 #include "aicc.h"
 
-static Type ty_int_inst = {.kind = TY_INT};
+static Type ty_int_inst = {.kind = TY_INT, .size = 8};
 Type *ty_int = &ty_int_inst;
 
 int is_integer(Type *ty) {
@@ -16,6 +16,7 @@ Type *copy_type(Type *ty) {
 Type *pointer_to(Type *base) {
     Type *ty = calloc(1, sizeof(Type));
     ty->kind = TY_PTR;
+    ty->size = 8;
     ty->base = base;
     return ty;
 }
@@ -24,6 +25,15 @@ Type *func_type(Type *return_ty) {
     Type *ty = calloc(1, sizeof(Type));
     ty->kind = TY_FUNC;
     ty->return_ty = return_ty;
+    return ty;
+}
+
+Type *array_of(Type *base, int len) {
+    Type *ty = calloc(1, sizeof(Type));
+    ty->kind = TY_ARRAY;
+    ty->size = base->size * len;
+    ty->base = base;
+    ty->array_len = len;
     return ty;
 }
 
@@ -61,10 +71,14 @@ void add_type(Node *node) {
         node->ty = node->var->ty;
         return;
     case ND_ADDR:
-        node->ty = pointer_to(node->lhs->ty);
+        // &arr on an array yields pointer-to-element (array decays).
+        if (node->lhs->ty->kind == TY_ARRAY)
+            node->ty = pointer_to(node->lhs->ty->base);
+        else
+            node->ty = pointer_to(node->lhs->ty);
         return;
     case ND_DEREF:
-        if (node->lhs->ty->kind != TY_PTR)
+        if (!node->lhs->ty->base)
             error_tok(node->tok, "invalid pointer dereference");
         node->ty = node->lhs->ty->base;
         return;

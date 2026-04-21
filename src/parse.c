@@ -43,7 +43,8 @@ static Obj *new_lvar(char *name) {
 //   relational = add ("<" add | "<=" add | ">" add | ">=" add)*
 //   add        = mul ("+" mul | "-" mul)*
 //   mul        = unary ("*" unary | "/" unary)*
-//   unary      = ("+" | "-" | "&" | "*") unary | primary
+//   unary      = ("+" | "-" | "&" | "*") unary | "sizeof" unary | postfix
+//   postfix    = primary ("[" expr "]")*
 //   primary    = num | ident func-args? | "(" expr ")"
 //   func-args  = "(" (assign ("," assign)*)? ")"
 
@@ -79,7 +80,7 @@ static Node *new_var_node(Obj *var, Token *tok) {
     return node;
 }
 
-// Integer + integer, pointer + integer (scaled), integer + pointer.
+// Integer + integer, pointer + integer (scaled by element size), integer + pointer.
 static Node *new_add(Node *lhs, Node *rhs, Token *tok) {
     add_type(lhs);
     add_type(rhs);
@@ -90,18 +91,17 @@ static Node *new_add(Node *lhs, Node *rhs, Token *tok) {
     if (lhs->ty->base && rhs->ty->base)
         error_tok(tok, "invalid operands");
 
-    // Canonicalize to ptr + int.
     if (!lhs->ty->base && rhs->ty->base) {
         Node *tmp = lhs;
         lhs = rhs;
         rhs = tmp;
     }
 
-    rhs = new_binary(ND_MUL, rhs, new_num(8, tok), tok);
+    rhs = new_binary(ND_MUL, rhs, new_num(lhs->ty->base->size, tok), tok);
     return new_binary(ND_ADD, lhs, rhs, tok);
 }
 
-// Integer - integer, pointer - integer (scaled), pointer - pointer (byte distance / 8).
+// Integer - integer, pointer - integer (scaled), pointer - pointer (byte distance / elem size).
 static Node *new_sub(Node *lhs, Node *rhs, Token *tok) {
     add_type(lhs);
     add_type(rhs);
@@ -110,7 +110,7 @@ static Node *new_sub(Node *lhs, Node *rhs, Token *tok) {
         return new_binary(ND_SUB, lhs, rhs, tok);
 
     if (lhs->ty->base && is_integer(rhs->ty)) {
-        rhs = new_binary(ND_MUL, rhs, new_num(8, tok), tok);
+        rhs = new_binary(ND_MUL, rhs, new_num(lhs->ty->base->size, tok), tok);
         add_type(rhs);
         Node *node = new_binary(ND_SUB, lhs, rhs, tok);
         node->ty = lhs->ty;
@@ -120,7 +120,7 @@ static Node *new_sub(Node *lhs, Node *rhs, Token *tok) {
     if (lhs->ty->base && rhs->ty->base) {
         Node *node = new_binary(ND_SUB, lhs, rhs, tok);
         node->ty = ty_int;
-        return new_binary(ND_DIV, node, new_num(8, tok), tok);
+        return new_binary(ND_DIV, node, new_num(lhs->ty->base->size, tok), tok);
     }
 
     error_tok(tok, "invalid operands");
@@ -222,7 +222,7 @@ static Type *declspec(Token **rest, Token *tok) {
     return ty_int;
 }
 
-// type-suffix = "(" func-params? ")" | epsilon
+// type-suffix = "(" func-params? ")" | "[" num "]" type-suffix | epsilon
 // func-params = param ("," param)*
 // param       = declspec declarator
 static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
@@ -243,6 +243,16 @@ static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
         *rest = tok->next;
         return ty;
     }
+
+    if (equal(tok, "[")) {
+        if (tok->next->kind != TK_NUM)
+            error_tok(tok->next, "expected array size");
+        int sz = tok->next->val;
+        tok = skip(tok->next->next, "]");
+        ty = type_suffix(rest, tok, ty);
+        return array_of(ty, sz);
+    }
+
     *rest = tok;
     return ty;
 }
@@ -391,12 +401,33 @@ static Node *mul(Token **rest, Token *tok) {
     }
 }
 
+static Node *postfix(Token **rest, Token *tok);
+
 static Node *unary(Token **rest, Token *tok) {
     if (equal(tok, "+")) return unary(rest, tok->next);
     if (equal(tok, "-")) return new_unary(ND_NEG, unary(rest, tok->next), tok);
     if (equal(tok, "&")) return new_unary(ND_ADDR, unary(rest, tok->next), tok);
     if (equal(tok, "*")) return new_unary(ND_DEREF, unary(rest, tok->next), tok);
-    return primary(rest, tok);
+    if (equal(tok, "sizeof")) {
+        Node *node = unary(rest, tok->next);
+        add_type(node);
+        return new_num(node->ty->size, tok);
+    }
+    return postfix(rest, tok);
+}
+
+// postfix = primary ("[" expr "]")*
+// a[i] desugars to *(a+i).
+static Node *postfix(Token **rest, Token *tok) {
+    Node *node = primary(&tok, tok);
+    while (equal(tok, "[")) {
+        Token *start = tok;
+        Node *idx = expr(&tok, tok->next);
+        tok = skip(tok, "]");
+        node = new_unary(ND_DEREF, new_add(node, idx, start), start);
+    }
+    *rest = tok;
+    return node;
 }
 
 // funcall = ident "(" (assign ("," assign)*)? ")"
@@ -455,7 +486,7 @@ static int align_to(int n, int align) {
 static void assign_lvar_offsets(Function *prog) {
     int offset = 0;
     for (Obj *v = prog->locals; v; v = v->next) {
-        offset += 8;
+        offset += v->ty->size;
         v->offset = offset;
     }
     prog->stack_size = align_to(offset, 16);

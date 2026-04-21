@@ -101,6 +101,35 @@ assert_raw 55 'int fib(int n) { if (n<=1) return n; return fib(n-1)+fib(n-2); } 
 assert_raw 32 'int square(int x) { return x*x; } int main() { return square(4)+square(4); }'
 assert_raw 22 'int add3(int a, int b, int c) { return a+b+c; } int main() { return add3(1,add3(2,3,4),add3(5,add3(1,1,1),4)); }'
 
+# arrays
+assert 3 'int x[3]; *x=3; return *x;'
+assert 4 'int x[3]; *x=3; *(x+1)=4; return *(x+1);'
+assert 5 'int x[3]; *x=3; *(x+1)=4; *(x+2)=5; return *(x+2);'
+assert 7 'int x[3]; *x=3; *(x+1)=4; return *x + *(x+1);'
+
+# array subscripts
+assert 3 'int x[3]; x[0]=3; return x[0];'
+assert 9 'int x[3]; x[0]=3; x[1]=4; x[2]=2; return x[0]+x[1]+x[2];'
+assert 5 'int x[3]; x[0]=3; x[1]=4; x[2]=5; return x[2];'
+
+# 2-D arrays
+assert 17 'int x[2][3]; x[0][0]=17; int *y=x; return y[0];'
+assert 42 'int x[2][3]; int *y=x; y[0]=42; return x[0][0];'
+assert 11 'int x[2][3]; x[1][2]=11; return x[1][2];'
+
+# sizeof
+assert 8 'return sizeof(1);'
+assert 8 'int x; return sizeof(x);'
+assert 8 'int x; int *p=&x; return sizeof(p);'
+assert 24 'int x[3]; return sizeof(x);'
+assert 48 'int x[2][3]; return sizeof(x);'
+assert 24 'int x[2][3]; return sizeof(x[0]);'
+assert 8 'int x[2][3]; return sizeof(x[0][0]);'
+
+# pointer arithmetic with array
+assert 3 'int x[3]; int *p=x; p[0]=3; return x[0];'
+assert 5 'int x[3]; x[0]=3; x[1]=4; x[2]=5; int *p=x; return *(p+2);'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
