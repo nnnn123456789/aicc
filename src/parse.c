@@ -220,12 +220,16 @@ static Node *stmt(Token **rest, Token *tok) {
     return expr_stmt(rest, tok);
 }
 
+static int is_typename(Token *tok) {
+    return equal(tok, "int") || equal(tok, "char");
+}
+
 static Node *compound_stmt(Token **rest, Token *tok) {
     Node *block_tok = new_node(ND_BLOCK, tok);
     Node head = {0};
     Node *cur = &head;
     while (!equal(tok, "}")) {
-        if (equal(tok, "int"))
+        if (is_typename(tok))
             cur = cur->next = declaration(&tok, tok);
         else
             cur = cur->next = stmt(&tok, tok);
@@ -238,6 +242,10 @@ static Node *compound_stmt(Token **rest, Token *tok) {
 }
 
 static Type *declspec(Token **rest, Token *tok) {
+    if (equal(tok, "char")) {
+        *rest = tok->next;
+        return ty_char;
+    }
     *rest = skip(tok, "int");
     return ty_int;
 }
@@ -502,10 +510,17 @@ static int align_to(int n, int align) {
     return (n + align - 1) / align * align;
 }
 
+// For scalars we align to their own size; for arrays, to their element's.
+static int ty_align(Type *ty) {
+    while (ty->kind == TY_ARRAY) ty = ty->base;
+    return ty->size;
+}
+
 static void assign_lvar_offsets(Obj *fn) {
     int offset = 0;
     for (Obj *v = fn->locals; v; v = v->next) {
         offset += v->ty->size;
+        offset = align_to(offset, ty_align(v->ty));
         v->offset = offset;
     }
     fn->stack_size = align_to(offset, 16);

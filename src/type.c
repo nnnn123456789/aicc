@@ -1,10 +1,12 @@
 #include "aicc.h"
 
-static Type ty_int_inst = {.kind = TY_INT, .size = 8};
-Type *ty_int = &ty_int_inst;
+static Type ty_int_inst  = {.kind = TY_INT,  .size = 8};
+static Type ty_char_inst = {.kind = TY_CHAR, .size = 1};
+Type *ty_int  = &ty_int_inst;
+Type *ty_char = &ty_char_inst;
 
 int is_integer(Type *ty) {
-    return ty->kind == TY_INT;
+    return ty->kind == TY_INT || ty->kind == TY_CHAR;
 }
 
 Type *copy_type(Type *ty) {

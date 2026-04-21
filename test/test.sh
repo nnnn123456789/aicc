@@ -136,6 +136,28 @@ assert_raw 7 'int g; int bump() { g=g+1; return g; } int main() { g=4; bump(); b
 assert_raw 10 'int xs[3]; int main() { xs[0]=2; xs[1]=3; xs[2]=5; return xs[0]+xs[1]+xs[2]; }'
 assert_raw 42 'int g1; int g2; int main() { g1=40; g2=2; return g1+g2; }'
 
+# char type
+assert 1 'char c; c=1; return c;'
+assert 1 'char c; return sizeof(c);'
+assert 4 'char c[4]; return sizeof(c);'
+assert 65 'char c; c=65; return c;'
+assert 5 'char c; int i; c=10; i=15; return i-c;'
+assert 9 'char a; char b; a=4; b=5; return a+b;'
+assert 3 'char buf[4]; buf[0]=1; buf[1]=2; return buf[0]+buf[1];'
+
+# signed-char semantics (-1 wraps to 255 in exit status)
+assert 255 'char c; c=-1; return c;'
+
+# mixed local layout
+assert 11 'char c; int i; c=3; i=8; return c+i;'
+assert 17 'int i; char c; i=12; c=5; return i+c;'
+
+# char-returning function
+assert_raw 66 'char f(char x) { return x+1; } int main() { return f(65); }'
+
+# global char array
+assert_raw 99 'char g[4]; int main() { g[0]=33; g[1]=66; g[2]=0; return g[0]+g[1]; }'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

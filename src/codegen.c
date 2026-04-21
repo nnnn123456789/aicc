@@ -1,7 +1,8 @@
 #include "aicc.h"
 
 // Integer-argument registers per the AAPCS64 / Darwin arm64 ABI.
-static const char *argreg[] = {"x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7"};
+static const char *argreg[]  = {"x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7"};
+static const char *argreg32[] = {"w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7"};
 
 static Obj *current_fn;
 
@@ -21,7 +22,19 @@ static void gen_expr(Node *node);
 // we keep the address: the "value" of an array is its address.
 static void load(Type *ty) {
     if (ty->kind == TY_ARRAY) return;
-    printf("    ldr x0, [x0]\n");
+    if (ty->size == 1)
+        printf("    ldrsb w0, [x0]\n");
+    else
+        printf("    ldr x0, [x0]\n");
+}
+
+// x0 = value to store, top of stack = destination address.
+static void store(Type *ty) {
+    printf("    ldr x1, [sp], #16\n");
+    if (ty->size == 1)
+        printf("    strb w0, [x1]\n");
+    else
+        printf("    str x0, [x1]\n");
 }
 
 // Load the address of node's lvalue into x0.
@@ -73,8 +86,7 @@ static void gen_expr(Node *node) {
         gen_addr(node->lhs);
         push();
         gen_expr(node->rhs);
-        pop("x1");
-        printf("    str x0, [x1]\n");
+        store(node->ty);
         return;
     case ND_FUNCALL: {
         int nargs = 0;
@@ -169,6 +181,17 @@ static void gen_stmt(Node *node) {
     error_tok(node->tok, "invalid statement");
 }
 
+static int log2_align(int n) {
+    int r = 0;
+    while (n > 1) { n >>= 1; r++; }
+    return r;
+}
+
+static int gty_align(Type *ty) {
+    while (ty->kind == TY_ARRAY) ty = ty->base;
+    return ty->size;
+}
+
 static void emit_data(Obj *prog) {
     int first = 1;
     for (Obj *v = prog; v; v = v->next) {
@@ -178,7 +201,7 @@ static void emit_data(Obj *prog) {
             first = 0;
         }
         printf(".globl _%s\n", v->name);
-        printf(".p2align 3\n");
+        printf(".p2align %d\n", log2_align(gty_align(v->ty)));
         printf("_%s:\n", v->name);
         printf("    .zero %d\n", v->ty->size);
     }
@@ -205,8 +228,13 @@ static void emit_text(Obj *prog) {
             printf("    sub sp, sp, #%d\n", fn->stack_size);
 
         int i = 0;
-        for (Obj *p = fn->params; p; p = p->next)
-            printf("    str %s, [x29, #-%d]\n", argreg[i++], p->offset);
+        for (Obj *p = fn->params; p; p = p->next) {
+            if (p->ty->size == 1)
+                printf("    strb %s, [x29, #-%d]\n", argreg32[i], p->offset);
+            else
+                printf("    str %s, [x29, #-%d]\n", argreg[i], p->offset);
+            i++;
+        }
 
         gen_stmt(fn->body);
 
