@@ -135,6 +135,80 @@ static int align_to(int n, int align) {
     return (n + align - 1) / align * align;
 }
 
+// Compile-time evaluation for global initializers. eval2() returns an
+// integer, and if the expression was of the form `&var (+ const)` or a
+// string literal it also sets *label to the target symbol's name. The
+// returned integer is the addend.
+static long eval2(Node *node, char **label);
+static long eval(Node *node) { return eval2(node, NULL); }
+
+static long eval2(Node *node, char **label) {
+    add_type(node);
+
+    switch (node->kind) {
+    case ND_ADD: {
+        long lhs_addend;
+        char *lhs_label = NULL;
+        lhs_addend = eval2(node->lhs, label ? &lhs_label : NULL);
+        long rhs = eval(node->rhs);
+        if (label) *label = lhs_label;
+        return lhs_addend + rhs;
+    }
+    case ND_SUB: return eval2(node->lhs, label) - eval(node->rhs);
+    case ND_MUL: return eval(node->lhs) * eval(node->rhs);
+    case ND_DIV: return eval(node->lhs) / eval(node->rhs);
+    case ND_MOD: return eval(node->lhs) % eval(node->rhs);
+    case ND_BITAND: return eval(node->lhs) & eval(node->rhs);
+    case ND_BITOR:  return eval(node->lhs) | eval(node->rhs);
+    case ND_BITXOR: return eval(node->lhs) ^ eval(node->rhs);
+    case ND_SHL: return eval(node->lhs) << eval(node->rhs);
+    case ND_SHR: return eval(node->lhs) >> eval(node->rhs);
+    case ND_EQ:  return eval(node->lhs) == eval(node->rhs);
+    case ND_NE:  return eval(node->lhs) != eval(node->rhs);
+    case ND_LT:  return eval(node->lhs) <  eval(node->rhs);
+    case ND_LE:  return eval(node->lhs) <= eval(node->rhs);
+    case ND_LOGAND: return eval(node->lhs) && eval(node->rhs);
+    case ND_LOGOR:  return eval(node->lhs) || eval(node->rhs);
+    case ND_NEG: return -eval(node->lhs);
+    case ND_BITNOT: return ~eval(node->lhs);
+    case ND_NOT: return !eval(node->lhs);
+    case ND_COMMA:
+        eval(node->lhs);
+        return eval2(node->rhs, label);
+    case ND_NUM:
+        return node->val;
+
+    case ND_ADDR:
+        if (!label)
+            error_tok(node->tok, "not a compile-time constant");
+        if (node->lhs->kind == ND_VAR && !node->lhs->var->is_local) {
+            *label = node->lhs->var->name;
+            return 0;
+        }
+        error_tok(node->tok, "address-of only supports static storage here");
+
+    case ND_VAR:
+        if (node->var->ty->kind == TY_ARRAY) {
+            if (!label) error_tok(node->tok, "not a compile-time constant");
+            if (node->var->is_local)
+                error_tok(node->tok, "local array in a static initializer");
+            *label = node->var->name;
+            return 0;
+        }
+        if (node->var->ty->kind == TY_FUNC) {
+            if (!label) error_tok(node->tok, "not a compile-time constant");
+            *label = node->var->name;
+            return 0;
+        }
+        error_tok(node->tok, "not a compile-time constant");
+
+    default:
+        break;
+    }
+    error_tok(node->tok, "not a compile-time constant");
+    return 0;
+}
+
 static char *new_unique_name(void) {
     static int counter;
     char *buf = calloc(1, 20);
@@ -1364,14 +1438,50 @@ static Token *function(Token *tok, Type *basety, VarAttr *attr) {
     return tok;
 }
 
+// Store `val` as `size` little-endian bytes at `buf`.
+static void write_int(char *buf, long val, int size) {
+    for (int i = 0; i < size; i++)
+        buf[i] = (val >> (8 * i)) & 0xff;
+}
+
 static Token *global_variable(Token *tok, Type *basety, VarAttr *attr) {
     int first = 1;
     while (!equal(tok, ";")) {
         if (!first) tok = skip(tok, ",");
         first = 0;
+
         Type *ty = declarator(&tok, tok, basety);
         Obj *var = new_gvar(get_ident(ty->name), ty);
         var->is_static = attr->is_static;
+
+        if (!equal(tok, "=")) continue;
+        tok = tok->next;
+
+        // Scalar initializer: int/long/short/char/pointer.
+        if (is_integer(ty)) {
+            long v = eval(assign(&tok, tok));
+            var->init_data = calloc(1, ty->size);
+            write_int(var->init_data, v, ty->size);
+            continue;
+        }
+
+        if (ty->kind == TY_PTR) {
+            char *label = NULL;
+            long addend = eval2(assign(&tok, tok), &label);
+            var->init_data = calloc(1, ty->size);
+            if (label) {
+                Relocation *r = calloc(1, sizeof(Relocation));
+                r->offset = 0;
+                r->label = label;
+                r->addend = addend;
+                var->rels = r;
+            } else {
+                write_int(var->init_data, addend, ty->size);
+            }
+            continue;
+        }
+
+        error_tok(tok, "aggregate global initializer not yet supported");
     }
     return tok->next;
 }

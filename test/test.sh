@@ -299,6 +299,48 @@ int counter(void) {
 int main() { counter(); counter(); return counter(); }
 '
 
+# scalar global initializers
+assert_raw 42 '
+int g = 42;
+int main() { return g; }
+'
+
+assert_raw 7 '
+int a = 3;
+int b = 4;
+int main() { return a + b; }
+'
+
+assert_raw 100 '
+const int k = 100;
+int main() { return k; }
+'
+
+# long global init
+assert_raw 99 '
+long L = 99;
+int main() { return L; }
+'
+
+# pointer global init — &x
+assert_raw 42 '
+int x = 42;
+int *p = &x;
+int main() { return *p; }
+'
+
+# pointer global init — string literal
+assert_raw 104 '
+char *s = "hello";
+int main() { return s[0]; }
+'
+
+# integer expression in init
+assert_raw 30 '
+int g = 1 + 2 * 3 + 4 * 5 + 3;
+int main() { return g; }
+'
+
 # char literals
 assert 97 "return 'a';"
 assert 10 "return '\\n';"

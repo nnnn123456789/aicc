@@ -93,6 +93,16 @@ typedef enum {
     ND_NUM,
 } NodeKind;
 
+// A relocation entry for an initialized global: at byte `offset` inside
+// the storage, emit the address of `label + addend` instead of raw bytes.
+typedef struct Relocation Relocation;
+struct Relocation {
+    Relocation *next;
+    int offset;
+    char *label;   // without leading underscore
+    long addend;
+};
+
 typedef struct Obj Obj;
 struct Obj {
     Obj *next;
@@ -113,8 +123,9 @@ struct Obj {
     int stack_size;
 
     // global var
-    int is_static;      // don't export
-    char *init_data;    // bytes to place in the object's storage
+    int is_static;        // don't export
+    char *init_data;      // raw bytes to place in the object's storage
+    Relocation *rels;     // pointer-valued slots at specific offsets
 };
 
 struct Node {

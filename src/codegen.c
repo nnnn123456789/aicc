@@ -385,11 +385,37 @@ static void emit_data(Obj *prog) {
         printf(".p2align %d\n", log2_align(v->ty->align));
         printf("%s%s:\n", prefix, v->name);
 
-        if (v->init_data) {
-            for (int i = 0; i < v->ty->size; i++)
-                printf("    .byte %d\n", (unsigned char)v->init_data[i]);
-        } else {
+        if (!v->init_data && !v->rels) {
             printf("    .zero %d\n", v->ty->size);
+            continue;
+        }
+
+        // Walk the storage byte-by-byte, switching to `.quad sym+addend`
+        // when we reach a relocation's offset.
+        Relocation *r = v->rels;
+        int pos = 0;
+        while (pos < v->ty->size) {
+            if (r && r->offset == pos) {
+                // Find the target Obj (if any) so we can emit with the
+                // right underscore convention.
+                Obj *tgt = NULL;
+                for (Obj *o = prog; o; o = o->next)
+                    if (!strcmp(o->name, r->label)) { tgt = o; break; }
+                const char *tprefix = "_";
+                if (tgt) tprefix = sym_prefix(tgt);
+                if (r->addend == 0)
+                    printf("    .quad %s%s\n", tprefix, r->label);
+                else
+                    printf("    .quad %s%s + %ld\n", tprefix, r->label, r->addend);
+                pos += 8;
+                r = r->next;
+                continue;
+            }
+            if (v->init_data)
+                printf("    .byte %d\n", (unsigned char)v->init_data[pos]);
+            else
+                printf("    .byte 0\n");
+            pos++;
         }
     }
 }
