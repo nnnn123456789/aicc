@@ -121,7 +121,10 @@ objektartige Makros; ein leerer Body gilt trotzdem als „definiert"
 (Include-Guards funktionieren also). `#define F(a, b) body` erzeugt
 funktionsartige Makros; die Argumente werden am Aufrufort durch
 Klammerzählung getrennt, positional in den Body eingesetzt, und das
-Ergebnis wird erneut nach verschachtelten Makros durchsucht. `#undef` macht ein Makro wieder
+Ergebnis wird erneut nach verschachtelten Makros durchsucht. Ein
+abschließendes `...` in der Parameterliste macht das Makro variadisch;
+die restlichen Argumente landen in `__VA_ARGS__` und können unverändert
+weitergereicht werden. `#undef` macht ein Makro wieder
 undefiniert. `#ifdef` / `#ifndef` / `#if` (vollständiger konstanter
 Ausdruck: Arithmetik, Vergleiche, `&&`/`||`/`!`, Bitweise, Shifts,
 ternär, `defined(X)` / `defined X`) / `#elif` / `#else` / `#endif` mit
@@ -138,8 +141,7 @@ Eine kleine Sammlung vordefinierter Makros ist immer verfügbar:
 `__arm64__`, `__AICC__`, `__STDC__`, `__STDC_HOSTED__` (jeweils als
 `1` definiert).
 
-**Noch nicht unterstützt:** variadische Makros (`__VA_ARGS__`),
-Token-Kleben `##`, Stringifizieren `#`.
+**Noch nicht unterstützt:** Token-Kleben `##`, Stringifizieren `#`.
 
 ### Mitgelieferte Header
 

@@ -115,7 +115,9 @@ bundled `include/` directory plus an absolute path into this repo).
 count as "defined" (so include guards work). `#define F(a, b) body`
 creates function-like macros; args are parsed at the call site with
 paren-matching depth tracking, substituted positionally into the body,
-and the result is rescanned for nested macro calls. `#undef` shadows a macro
+and the result is rescanned for nested macro calls. A trailing `...`
+in the param list makes the macro variadic — the rest of the arguments
+collect into `__VA_ARGS__` and can be forwarded unchanged. `#undef` shadows a macro
 back to undefined. `#ifdef` / `#ifndef` / `#if` (full C constant-
 expression: arithmetic, comparisons, `&&`/`||`/`!`, bitwise, shifts,
 ternary, and `defined(X)` / `defined X`) / `#elif` / `#else` /
@@ -131,8 +133,7 @@ A small set of predefined macros is always available: `__FILE__`
 current line number), plus `__APPLE__`, `__aarch64__`, `__arm64__`,
 `__AICC__`, `__STDC__`, `__STDC_HOSTED__` (each defined as `1`).
 
-**Not supported yet:** variadic macros (`__VA_ARGS__`), token pasting
-`##`, stringize `#`.
+**Not supported yet:** token pasting `##`, stringize `#`.
 
 ### Bundled headers
 

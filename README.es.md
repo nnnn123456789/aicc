@@ -123,7 +123,9 @@ un cuerpo vacío sigue contando como «definido» (así funcionan los
 include guards). `#define F(a, b) cuerpo` crea macros tipo función;
 los argumentos se delimitan en la llamada contando paréntesis, se
 sustituyen por posición en el cuerpo, y el resultado se reescanea en
-busca de macros anidadas. `#undef` enmascara un macro a no-definido.
+busca de macros anidadas. Un `...` al final de la lista de
+parámetros hace variádica la macro; los argumentos restantes se
+agrupan en `__VA_ARGS__` y pueden reenviarse tal cual. `#undef` enmascara un macro a no-definido.
 `#ifdef` / `#ifndef` / `#if` (expresión constante C completa:
 aritmética, comparaciones, `&&`/`||`/`!`, bit a bit, desplazamientos,
 ternario, `defined(X)` / `defined X`) / `#elif` / `#else` / `#endif`
@@ -141,8 +143,8 @@ Hay un conjunto pequeño de macros predefinidas siempre disponibles:
 `__aarch64__`, `__arm64__`, `__AICC__`, `__STDC__`,
 `__STDC_HOSTED__` (cada una definida a `1`).
 
-**Aún no admitido:** macros variádicas (`__VA_ARGS__`), el pegado de
-tokens `##`, la conversión a cadena `#`.
+**Aún no admitido:** el pegado de tokens `##`, la conversión a cadena
+`#`.
 
 ### Cabeceras incluidas
 

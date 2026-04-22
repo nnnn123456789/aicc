@@ -751,6 +751,26 @@ int F_value = 7;
 int main() { return F_value; }
 '
 
+# variadic function-like macros
+assert_raw 0 '
+#include <stdio.h>
+#define LOG(fmt, ...) printf(fmt, __VA_ARGS__)
+int main() {
+    LOG("x=%d y=%d\n", 10, 20);
+    return 0;
+}
+'
+
+assert_raw 0 '
+#include <stdio.h>
+#define TRACE(...) printf(__VA_ARGS__)
+int main() {
+    TRACE("hello from variadic macro\n");
+    TRACE("a=%d b=%d c=%d\n", 1, 2, 3);
+    return 0;
+}
+'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

@@ -56,10 +56,11 @@ typedef struct Macro Macro;
 struct Macro {
     Macro *next;
     char *name;
-    int is_defined;  // 0 means the name was shadowed by #undef
-    int is_func;     // 1 = function-like, 0 = object-like
+    int is_defined;   // 0 means the name was shadowed by #undef
+    int is_func;      // 1 = function-like, 0 = object-like
+    int is_variadic;  // 1 if the last param is `...`
     MacroParam *params;
-    Token *body;     // replacement tokens, possibly NULL even when defined
+    Token *body;      // replacement tokens, possibly NULL even when defined
 };
 static Macro *macros;
 
@@ -83,11 +84,12 @@ static void add_macro(char *name, int is_defined, Token *body) {
 
 static Token *copy_token(Token *t);
 
-static Macro *add_macro_func(char *name, MacroParam *params, Token *body) {
+static Macro *add_macro_func(char *name, MacroParam *params, int is_variadic, Token *body) {
     Macro *m = calloc(1, sizeof(Macro));
     m->name = name;
     m->is_defined = 1;
     m->is_func = 1;
+    m->is_variadic = is_variadic;
     m->params = params;
     m->body = body;
     m->next = macros;
@@ -96,14 +98,24 @@ static Macro *add_macro_func(char *name, MacroParam *params, Token *body) {
 }
 
 // Read macro parameters after the opening '('. Returns the list;
-// advances *rest past the closing ')'.
-static MacroParam *read_macro_params(Token **rest, Token *tok) {
+// advances *rest past the closing ')'. A trailing `...` becomes an
+// explicit parameter named "__VA_ARGS__", and *is_variadic_out is set.
+static MacroParam *read_macro_params(Token **rest, Token *tok, int *is_variadic_out) {
+    *is_variadic_out = 0;
     MacroParam head = {0};
     MacroParam *cur = &head;
     while (!equal(tok, ")")) {
         if (cur != &head) {
             if (!equal(tok, ",")) error_tok(tok, "expected ',' in macro params");
             tok = tok->next;
+        }
+        if (equal(tok, "...")) {
+            *is_variadic_out = 1;
+            MacroParam *p = calloc(1, sizeof(MacroParam));
+            p->name = "__VA_ARGS__";
+            cur = cur->next = p;
+            tok = tok->next;
+            break;
         }
         if (tok->kind != TK_IDENT && tok->kind != TK_KEYWORD)
             error_tok(tok, "expected macro parameter name");
@@ -134,19 +146,47 @@ static Token *read_macro_arg(Token **rest, Token *tok) {
     return head.next;
 }
 
+// Read tokens for the variadic rest of a macro's arg list: everything
+// up to the matching ')' at paren depth 0, commas included.
+static Token *read_macro_arg_rest(Token **rest, Token *tok) {
+    Token head = {0};
+    Token *cur = &head;
+    int depth = 0;
+    while (tok->kind != TK_EOF) {
+        if (depth == 0 && equal(tok, ")")) break;
+        if (equal(tok, "(")) depth++;
+        else if (equal(tok, ")")) depth--;
+        cur = cur->next = copy_token(tok);
+        tok = tok->next;
+    }
+    cur->next = NULL;
+    *rest = tok;
+    return head.next;
+}
+
 // Read all function-macro arguments starting after '('. Produces one
-// MacroArg per formal param; *rest advances past ')'.
-static MacroArg *read_macro_args(Token **rest, Token *tok, MacroParam *params) {
+// MacroArg per formal param; if the macro is variadic, the last param
+// (__VA_ARGS__) absorbs the rest. *rest advances past ')'.
+static MacroArg *read_macro_args(Token **rest, Token *tok, MacroParam *params, int is_variadic) {
     MacroArg head = {0};
     MacroArg *cur = &head;
-    for (MacroParam *p = params; p; p = p->next) {
+
+    // Count formal params so we can identify the variadic one.
+    int nparams = 0;
+    for (MacroParam *p = params; p; p = p->next) nparams++;
+
+    int i = 0;
+    for (MacroParam *p = params; p; p = p->next, i++) {
         if (cur != &head) {
             if (!equal(tok, ",")) error_tok(tok, "too few macro args");
             tok = tok->next;
         }
         MacroArg *a = calloc(1, sizeof(MacroArg));
         a->name = p->name;
-        a->tok = read_macro_arg(&tok, tok);
+        if (is_variadic && i == nparams - 1)
+            a->tok = read_macro_arg_rest(&tok, tok);
+        else
+            a->tok = read_macro_arg(&tok, tok);
         cur = cur->next = a;
     }
     if (!equal(tok, ")")) error_tok(tok, "expected ')'");
@@ -600,9 +640,10 @@ Token *preprocess(Token *tok) {
                 if (equal(after, "(") &&
                     name_tok->loc + name_tok->len == after->loc) {
                     Token *params_start = after->next;
-                    MacroParam *params = read_macro_params(&after, params_start);
+                    int is_variadic = 0;
+                    MacroParam *params = read_macro_params(&after, params_start, &is_variadic);
                     Token *body = copy_line(&tok, after);
-                    add_macro_func(name, params, body);
+                    add_macro_func(name, params, is_variadic, body);
                     continue;
                 }
 
@@ -744,7 +785,8 @@ Token *preprocess(Token *tok) {
                 // tok is the name; read args between ().
                 Token *args_start = tok->next->next;
                 Token *after_args = args_start;
-                MacroArg *args = read_macro_args(&after_args, args_start, m->params);
+                MacroArg *args = read_macro_args(&after_args, args_start,
+                                                  m->params, m->is_variadic);
 
                 Token *expanded = subst_macro_body(m->body, args);
                 // Splice the expansion back into the input stream so
