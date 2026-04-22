@@ -368,6 +368,9 @@ typedef struct VarAttr {
 } VarAttr;
 
 static Node *declaration(Token **rest, Token *tok);
+static void gvar_init(Token **rest, Token *tok, Obj *var, Type *ty, int offset);
+static int count_brace_elems(Token *tok);
+static Member *find_member_opt(Type *ty, Token *tok);
 static Type *declspec(Token **rest, Token *tok, VarAttr *attr);
 static Type *declarator(Token **rest, Token *tok, Type *ty);
 static Type *abstract_declarator(Token **rest, Token *tok, Type *ty);
@@ -522,8 +525,9 @@ static Node *stmt(Token **rest, Token *tok) {
 static int is_typename(Token *tok) {
     if (equal(tok, "char") || equal(tok, "short") || equal(tok, "int") ||
         equal(tok, "long") || equal(tok, "void") || equal(tok, "const") ||
+        equal(tok, "signed") || equal(tok, "unsigned") ||
         equal(tok, "struct") || equal(tok, "enum") ||
-        equal(tok, "typedef") || equal(tok, "static"))
+        equal(tok, "typedef") || equal(tok, "static") || equal(tok, "extern"))
         return 1;
     return find_typedef(tok) != NULL;
 }
@@ -595,12 +599,12 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
     int counter = 0;
     while (equal(tok, "char") || equal(tok, "short") ||
            equal(tok, "int")  || equal(tok, "long") ||
-           equal(tok, "const")) {
+           equal(tok, "const") || equal(tok, "signed") || equal(tok, "unsigned")) {
         if      (equal(tok, "char"))  counter += SPEC_CHAR;
         else if (equal(tok, "short")) counter += SPEC_SHORT;
         else if (equal(tok, "int"))   counter += SPEC_INT;
         else if (equal(tok, "long"))  counter += SPEC_LONG;
-        // `const` is consumed here but ignored.
+        // const / signed / unsigned are consumed but ignored.
         tok = tok->next;
     }
 
@@ -888,50 +892,131 @@ static Node *declaration(Token **rest, Token *tok) {
             Obj *var = new_gvar(new_unique_name(), ty);
             var->is_static = 1;
             push_var_scope(source_name, var);
-            // Skip any initializer — static locals must be constant-
-            // initialised, which we don't support yet.
+
+            // `= <constant expression>` initialiser, reusing the same
+            // mechanism as top-level globals.
             if (equal(tok, "=")) {
-                error_tok(tok, "static local initializers are not supported");
+                tok = tok->next;
+                if (ty->kind == TY_ARRAY && ty->array_len == 0) {
+                    int n;
+                    if (tok->kind == TK_STR && ty->base->kind == TY_CHAR) {
+                        n = tok->ty->array_len;
+                    } else {
+                        n = count_brace_elems(tok);
+                    }
+                    ty->array_len = n;
+                    ty->size = ty->base->size * n;
+                }
+                var->init_data = calloc(1, ty->size ? ty->size : 1);
+                gvar_init(&tok, tok, var, ty, 0);
             }
             continue;
         }
 
-        // `= { ... }` brace-enclosed array initializer.
+        // `= { ... }` brace-enclosed local initializer for arrays
+        // and structs.
         if (equal(tok, "=") && equal(tok->next, "{")) {
-            if (ty->kind != TY_ARRAY)
-                error_tok(tok, "only arrays can use a brace initializer");
-            tok = tok->next->next;  // consume "=" and "{"
+            if (ty->kind == TY_ARRAY) {
+                tok = tok->next->next;
 
-            // Collect init expressions.
-            Node *inits[256];
-            int count = 0;
-            if (!equal(tok, "}")) {
-                for (;;) {
-                    if (count >= 256) error_tok(tok, "too many initializers");
-                    inits[count++] = assign(&tok, tok);
-                    if (!equal(tok, ",")) break;
-                    tok = tok->next;
+                Node *inits[256];
+                int count = 0;
+                if (!equal(tok, "}")) {
+                    for (;;) {
+                        if (count >= 256) error_tok(tok, "too many initializers");
+                        inits[count++] = assign(&tok, tok);
+                        if (!equal(tok, ",")) break;
+                        tok = tok->next;
+                    }
                 }
-            }
-            tok = skip(tok, "}");
+                tok = skip(tok, "}");
 
-            if (ty->array_len == 0) {
-                ty->array_len = count;
-                ty->size = ty->base->size * count;
+                if (ty->array_len == 0) {
+                    ty->array_len = count;
+                    ty->size = ty->base->size * count;
+                }
+
+                Obj *var = new_lvar(get_ident(ty->name), ty);
+                Token *t = ty->name;
+                for (int k = 0; k < ty->array_len; k++) {
+                    Node *elem = new_unary(
+                        ND_DEREF,
+                        new_add(new_var_node(var, t), new_num(k, t), t),
+                        t);
+                    Node *rhs = k < count ? inits[k] : new_num(0, t);
+                    Node *as = new_binary(ND_ASSIGN, elem, rhs, t);
+                    cur = cur->next = new_unary(ND_EXPR_STMT, as, t);
+                }
+                continue;
             }
 
-            Obj *var = new_lvar(get_ident(ty->name), ty);
-            Token *t = ty->name;
-            for (int k = 0; k < ty->array_len; k++) {
-                Node *elem = new_unary(
-                    ND_DEREF,
-                    new_add(new_var_node(var, t), new_num(k, t), t),
-                    t);
-                Node *rhs = k < count ? inits[k] : new_num(0, t);
-                Node *as = new_binary(ND_ASSIGN, elem, rhs, t);
-                cur = cur->next = new_unary(ND_EXPR_STMT, as, t);
+            if (ty->kind == TY_STRUCT) {
+                tok = tok->next->next;
+
+                // Collect positional initializers. Designated ".field ="
+                // entries are supported too.
+                Node *inits[256];
+                Member *targets[256];  // parallel array: which member each init targets
+                int count = 0;
+
+                Obj *var = new_lvar(get_ident(ty->name), ty);
+                Token *t = ty->name;
+                Member *m = ty->members;
+
+                if (!equal(tok, "}")) {
+                    for (;;) {
+                        if (count >= 256) error_tok(tok, "too many initializers");
+                        Member *target;
+                        if (equal(tok, ".")) {
+                            Token *name = tok->next;
+                            target = find_member_opt(ty, name);
+                            if (!target) error_tok(name, "unknown struct member");
+                            tok = skip(name->next, "=");
+                            m = target->next;
+                        } else {
+                            if (!m) error_tok(tok, "too many struct initializers");
+                            target = m;
+                            m = m->next;
+                        }
+                        inits[count] = assign(&tok, tok);
+                        targets[count] = target;
+                        count++;
+                        if (equal(tok, ",") && equal(tok->next, "}")) tok = tok->next;
+                        if (!equal(tok, ",")) break;
+                        tok = tok->next;
+                    }
+                }
+                tok = skip(tok, "}");
+
+                // Zero-fill the whole struct first (so members without
+                // initializers, including when the init list is `{0}`,
+                // start at 0).
+                for (Member *mm = ty->members; mm; mm = mm->next) {
+                    // Build `var.mm = 0`.
+                    Node *var_node = new_var_node(var, t);
+                    Node *mem = new_unary(ND_MEMBER, var_node, t);
+                    mem->member = mm;
+                    Node *as = new_binary(ND_ASSIGN, mem, new_num(0, t), t);
+                    cur = cur->next = new_unary(ND_EXPR_STMT, as, t);
+                }
+                // Then apply the explicit initializers (may overwrite zero).
+                // If the first (and only) init is just a zero literal and
+                // the list is size 1, the zero-fill above already handles
+                // the idiomatic `(struct T){0}` case; skip the extra
+                // assign to avoid spurious cast-through-zero issues.
+                for (int k = 0; k < count; k++) {
+                    if (count == 1 && inits[k]->kind == ND_NUM && inits[k]->val == 0)
+                        continue;
+                    Node *var_node = new_var_node(var, t);
+                    Node *mem = new_unary(ND_MEMBER, var_node, t);
+                    mem->member = targets[k];
+                    Node *as = new_binary(ND_ASSIGN, mem, inits[k], t);
+                    cur = cur->next = new_unary(ND_EXPR_STMT, as, t);
+                }
+                continue;
             }
-            continue;
+
+            error_tok(tok, "brace initializer on unsupported type");
         }
 
         // `= "literal"` on a char array — copy the bytes into the array.
@@ -1220,6 +1305,20 @@ static Node *postfix(Token **rest, Token *tok);
 static Node *funcall(Node *fn, Token **rest, Token *tok);
 
 static Node *unary(Token **rest, Token *tok) {
+    // C-style cast: `(type-name) unary`. Recognized when `(` is
+    // immediately followed by a type keyword or a typedef name.
+    if (equal(tok, "(") && is_typename(tok->next)) {
+        Type *ty = typename(&tok, tok->next);
+        tok = skip(tok, ")");
+        Node *inner = unary(rest, tok);
+        add_type(inner);
+        // A cast node shares the child's evaluation but adopts the new
+        // target type. Our codegen is width-aware via type->size at
+        // load/store sites, so no explicit conversion code is needed
+        // for pointer / sign-extending int widening here.
+        inner->ty = ty;
+        return inner;
+    }
     if (equal(tok, "+")) return unary(rest, tok->next);
     if (equal(tok, "-")) return new_unary(ND_NEG, unary(rest, tok->next), tok);
     if (equal(tok, "&")) return new_unary(ND_ADDR, unary(rest, tok->next), tok);

@@ -1,6 +1,8 @@
 #ifndef AICC_STRING_H
 #define AICC_STRING_H
 
+#include <stddef.h>
+
 long strlen(char *s);
 int strcmp(char *a, char *b);
 int strncmp(char *a, char *b, long n);

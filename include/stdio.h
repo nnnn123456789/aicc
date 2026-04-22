@@ -1,14 +1,25 @@
 #ifndef AICC_STDIO_H
 #define AICC_STDIO_H
 
+#include <stddef.h>
+
 typedef struct __aicc_file FILE;
 
-extern FILE *stdin;
-extern FILE *stdout;
-extern FILE *stderr;
+// Darwin's real libc symbols. The stderr/stdout/stdin names that user
+// code writes become macros expanding to these.
+extern FILE *__stdinp;
+extern FILE *__stdoutp;
+extern FILE *__stderrp;
+#define stdin  __stdinp
+#define stdout __stdoutp
+#define stderr __stderrp
 
 int printf(char *fmt, ...);
 int fprintf(FILE *fp, char *fmt, ...);
+int sprintf(char *buf, char *fmt, ...);
+int snprintf(char *buf, long size, char *fmt, ...);
+int vprintf(char *fmt, char *ap);
+int vfprintf(FILE *fp, char *fmt, char *ap);
 int putchar(int c);
 int puts(char *s);
 

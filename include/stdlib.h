@@ -1,7 +1,7 @@
 #ifndef AICC_STDLIB_H
 #define AICC_STDLIB_H
 
-#define NULL 0
+#include <stddef.h>
 
 void *malloc(long size);
 void *calloc(long count, long size);

@@ -83,6 +83,7 @@ static int is_keyword(Token *tok) {
     static const char *kw[] = {
         "return", "if", "else", "while", "for",
         "char", "short", "int", "long", "void", "const",
+        "signed", "unsigned",
         "sizeof", "struct", "typedef", "enum", "static", "extern",
         "switch", "case", "default", "break", "continue", "goto",
     };
@@ -132,7 +133,10 @@ Token *tokenize(char *p) {
 
         if (isdigit((unsigned char)*p)) {
             char *q = p;
-            long val = strtol(p, &p, 10);
+            // Accept decimal, 0x<hex>, 0<oct> prefixes. strtol(base=0)
+            // handles all three, then skip an optional L / LL / U suffix.
+            long val = strtol(p, &p, 0);
+            while (*p == 'l' || *p == 'L' || *p == 'u' || *p == 'U') p++;
             cur = cur->next = new_token(TK_NUM, q, p);
             cur->val = val;
             cur->at_bol = at_bol; at_bol = 0;

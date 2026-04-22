@@ -6,12 +6,58 @@ static const char *argreg32[] = {"w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7"}
 
 static Obj *current_fn;
 
-// Labels currently in scope for break/continue. 0 means "no enclosing
-// loop or switch" and using break/continue there will emit a branch to
-// the 0 label which is never defined — a parse-time check would be
-// better, but programs that don't misuse them never hit it.
+// Labels currently in scope for break/continue.
 static int brk_label;
 static int cont_label;
+
+// Emit `mov reg, #imm` with movk continuation for large immediates.
+static void emit_imm(const char *reg, long val) {
+    if (val >= 0 && val < 65536) {
+        printf("    mov %s, #%ld\n", reg, val);
+        return;
+    }
+    printf("    mov %s, #%ld\n", reg, val & 0xffff);
+    long v = (val >> 16) & 0xffff;
+    if (v) printf("    movk %s, #%ld, lsl #16\n", reg, v);
+    v = (val >> 32) & 0xffff;
+    if (v) printf("    movk %s, #%ld, lsl #32\n", reg, v);
+    v = (val >> 48) & 0xffff;
+    if (v) printf("    movk %s, #%ld, lsl #48\n", reg, v);
+}
+
+// sub sp, sp, #n — splitting via a scratch register when n > 4095.
+static void emit_sub_sp(int n) {
+    if (n <= 4095) {
+        printf("    sub sp, sp, #%d\n", n);
+        return;
+    }
+    emit_imm("x9", n);
+    printf("    sub sp, sp, x9\n");
+}
+
+// x0 = x29 - off. Uses a scratch for off > 4095.
+static void emit_local_addr(int off) {
+    if (off <= 4095) {
+        printf("    sub x0, x29, #%d\n", off);
+        return;
+    }
+    emit_imm("x9", off);
+    printf("    sub x0, x29, x9\n");
+}
+
+// Emit a store of `reg` at [x29, #-off]. Uses a scratch for off > 255.
+static void emit_store_local(const char *reg, int off, int is_strb, int is_strh, int is_strw) {
+    if (off <= 255) {
+        const char *op = is_strb ? "strb" : is_strh ? "strh" : "str";
+        (void)is_strw;
+        printf("    %s %s, [x29, #-%d]\n", op, reg, off);
+        return;
+    }
+    emit_imm("x9", off);
+    printf("    sub x9, x29, x9\n");
+    const char *op = is_strb ? "strb" : is_strh ? "strh" : "str";
+    printf("    %s %s, [x9]\n", op, reg);
+}
 
 // Darwin arm64 requires a 16-byte aligned SP on all memory accesses,
 // so each push/pop moves SP by 16 even though we only use 8 bytes.
@@ -60,11 +106,19 @@ static void gen_addr(Node *node) {
     switch (node->kind) {
     case ND_VAR:
         if (node->var->is_local) {
-            printf("    sub x0, x29, #%d\n", node->var->offset);
+            emit_local_addr(node->var->offset);
         } else {
             const char *p = sym_prefix(node->var);
-            printf("    adrp x0, %s%s@PAGE\n", p, node->var->name);
-            printf("    add x0, x0, %s%s@PAGEOFF\n", p, node->var->name);
+            // Extern data symbols may live in a dylib; on Darwin we
+            // reach them through the GOT. Functions use `bl _name`
+            // directly elsewhere, so they don't come through here.
+            if (!node->var->is_definition && !node->var->is_function) {
+                printf("    adrp x0, %s%s@GOTPAGE\n", p, node->var->name);
+                printf("    ldr x0, [x0, %s%s@GOTPAGEOFF]\n", p, node->var->name);
+            } else {
+                printf("    adrp x0, %s%s@PAGE\n", p, node->var->name);
+                printf("    add x0, x0, %s%s@PAGEOFF\n", p, node->var->name);
+            }
         }
         return;
     case ND_DEREF:
@@ -492,19 +546,18 @@ static void emit_text(Obj *prog) {
 
         printf("    stp x29, x30, [sp, #-16]!\n");
         printf("    mov x29, sp\n");
-        if (fn->stack_size)
-            printf("    sub sp, sp, #%d\n", fn->stack_size);
+        if (fn->stack_size) emit_sub_sp(fn->stack_size);
 
         int i = 0;
         for (Obj *p = fn->params; p; p = p->next) {
             if (p->ty->size == 1)
-                printf("    strb %s, [x29, #-%d]\n", argreg32[i], p->offset);
+                emit_store_local(argreg32[i], p->offset, 1, 0, 0);
             else if (p->ty->size == 2)
-                printf("    strh %s, [x29, #-%d]\n", argreg32[i], p->offset);
+                emit_store_local(argreg32[i], p->offset, 0, 1, 0);
             else if (p->ty->size == 4)
-                printf("    str %s, [x29, #-%d]\n", argreg32[i], p->offset);
+                emit_store_local(argreg32[i], p->offset, 0, 0, 1);
             else
-                printf("    str %s, [x29, #-%d]\n", argreg[i], p->offset);
+                emit_store_local(argreg[i],  p->offset, 0, 0, 0);
             i++;
         }
 

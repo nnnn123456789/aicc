@@ -5,3 +5,5 @@ tmp
 tmp.*
 a.out
 .DS_Store
+stage2/
+stage3/
