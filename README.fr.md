@@ -120,7 +120,10 @@ qui inclut. `#include <file>` parcourt une petite liste de chemins
 de recherche (actuellement le dossier `include/` fourni plus un chemin
 absolu vers ce dépôt). `#define NOM body` crée des macros « objet » ;
 un body vide compte tout de même comme « défini » (les gardes
-d'inclusion fonctionnent donc). `#undef` masque une macro en
+d'inclusion fonctionnent donc). `#define F(a, b) body` crée des
+macros fonctionnelles ; les arguments sont délimités au site d'appel
+par comptage des parenthèses, substitués positionnellement dans le
+body, et le résultat est rescanné pour expansion des macros imbriquées. `#undef` masque une macro en
 non-défini. `#ifdef` / `#ifndef` / `#if` (expression constante C
 complète : arithmétique, comparaisons, `&&`/`||`/`!`, bit à bit,
 décalages, ternaire, et `defined(X)` / `defined X`) / `#elif` /
@@ -137,8 +140,8 @@ chaîne), `__LINE__` (le numéro de ligne courant), plus `__APPLE__`,
 `__aarch64__`, `__arm64__`, `__AICC__`, `__STDC__`, `__STDC_HOSTED__`
 (chacun défini à `1`).
 
-**Pas encore pris en charge :** macros de type fonction, le collage
-de jetons `##`, la stringification `#`.
+**Pas encore pris en charge :** macros variadiques (`__VA_ARGS__`),
+le collage de jetons `##`, la stringification `#`.
 
 ### En-têtes fournis
 

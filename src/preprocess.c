@@ -39,11 +39,26 @@ static char *search_sys_header(const char *name) {
 // Not supported: function-like macros, `defined` operator, #elif,
 // token pasting, stringizing, system-path #include <...>.
 
+typedef struct MacroParam MacroParam;
+struct MacroParam {
+    MacroParam *next;
+    char *name;
+};
+
+typedef struct MacroArg MacroArg;
+struct MacroArg {
+    MacroArg *next;
+    char *name;
+    Token *tok;      // the argument's token list, NULL-terminated
+};
+
 typedef struct Macro Macro;
 struct Macro {
     Macro *next;
     char *name;
     int is_defined;  // 0 means the name was shadowed by #undef
+    int is_func;     // 1 = function-like, 0 = object-like
+    MacroParam *params;
     Token *body;     // replacement tokens, possibly NULL even when defined
 };
 static Macro *macros;
@@ -64,6 +79,105 @@ static void add_macro(char *name, int is_defined, Token *body) {
     m->body = body;
     m->next = macros;
     macros = m;
+}
+
+static Token *copy_token(Token *t);
+
+static Macro *add_macro_func(char *name, MacroParam *params, Token *body) {
+    Macro *m = calloc(1, sizeof(Macro));
+    m->name = name;
+    m->is_defined = 1;
+    m->is_func = 1;
+    m->params = params;
+    m->body = body;
+    m->next = macros;
+    macros = m;
+    return m;
+}
+
+// Read macro parameters after the opening '('. Returns the list;
+// advances *rest past the closing ')'.
+static MacroParam *read_macro_params(Token **rest, Token *tok) {
+    MacroParam head = {0};
+    MacroParam *cur = &head;
+    while (!equal(tok, ")")) {
+        if (cur != &head) {
+            if (!equal(tok, ",")) error_tok(tok, "expected ',' in macro params");
+            tok = tok->next;
+        }
+        if (tok->kind != TK_IDENT && tok->kind != TK_KEYWORD)
+            error_tok(tok, "expected macro parameter name");
+        MacroParam *p = calloc(1, sizeof(MacroParam));
+        p->name = strndup(tok->loc, tok->len);
+        cur = cur->next = p;
+        tok = tok->next;
+    }
+    *rest = tok->next;
+    return head.next;
+}
+
+// Read one macro argument: tokens up to a comma-or-right-paren at
+// nesting depth 0. Returns a NUL-terminated copy of those tokens.
+static Token *read_macro_arg(Token **rest, Token *tok) {
+    Token head = {0};
+    Token *cur = &head;
+    int depth = 0;
+    while (tok->kind != TK_EOF) {
+        if (depth == 0 && (equal(tok, ",") || equal(tok, ")"))) break;
+        if (equal(tok, "(")) depth++;
+        else if (equal(tok, ")")) depth--;
+        cur = cur->next = copy_token(tok);
+        tok = tok->next;
+    }
+    cur->next = NULL;
+    *rest = tok;
+    return head.next;
+}
+
+// Read all function-macro arguments starting after '('. Produces one
+// MacroArg per formal param; *rest advances past ')'.
+static MacroArg *read_macro_args(Token **rest, Token *tok, MacroParam *params) {
+    MacroArg head = {0};
+    MacroArg *cur = &head;
+    for (MacroParam *p = params; p; p = p->next) {
+        if (cur != &head) {
+            if (!equal(tok, ",")) error_tok(tok, "too few macro args");
+            tok = tok->next;
+        }
+        MacroArg *a = calloc(1, sizeof(MacroArg));
+        a->name = p->name;
+        a->tok = read_macro_arg(&tok, tok);
+        cur = cur->next = a;
+    }
+    if (!equal(tok, ")")) error_tok(tok, "expected ')'");
+    *rest = tok->next;
+    return head.next;
+}
+
+static MacroArg *find_arg(MacroArg *args, Token *tok) {
+    if (tok->kind != TK_IDENT && tok->kind != TK_KEYWORD) return NULL;
+    for (MacroArg *a = args; a; a = a->next)
+        if ((int)strlen(a->name) == tok->len &&
+            !memcmp(a->name, tok->loc, tok->len))
+            return a;
+    return NULL;
+}
+
+// Substitute macro arg tokens into `body`, returning a fresh list.
+static Token *subst_macro_body(Token *body, MacroArg *args) {
+    Token head = {0};
+    Token *cur = &head;
+    for (Token *t = body; t; t = t->next) {
+        MacroArg *a = find_arg(args, t);
+        if (a) {
+            for (Token *u = a->tok; u; u = u->next)
+                cur = cur->next = copy_token(u);
+            continue;
+        }
+        cur = cur->next = copy_token(t);
+    }
+    cur->next = NULL;
+    return head.next;
 }
 
 static Token *copy_token(Token *t) {
@@ -372,7 +486,10 @@ static Token *expand_line_macros(Token *tok) {
             continue;
         }
         Macro *m = find_macro(tok);
-        if (m && m->is_defined) {
+        if (m && m->is_defined && !m->is_func) {
+            // Object-like macro: splice body. Function-like macros in
+            // a #if context without an argument list evaluate to 0
+            // (same as any other unknown identifier).
             for (Token *b = m->body; b; b = b->next) {
                 cur = cur->next = copy_token(b);
             }
@@ -476,7 +593,20 @@ Token *preprocess(Token *tok) {
                 if (name_tok->kind != TK_IDENT && name_tok->kind != TK_KEYWORD)
                     error_tok(name_tok, "macro name must be an identifier");
                 char *name = strndup(name_tok->loc, name_tok->len);
-                Token *body = copy_line(&tok, name_tok->next);
+                Token *after = name_tok->next;
+
+                // Function-like macro if '(' appears *immediately* after
+                // the name, with no intervening whitespace.
+                if (equal(after, "(") &&
+                    name_tok->loc + name_tok->len == after->loc) {
+                    Token *params_start = after->next;
+                    MacroParam *params = read_macro_params(&after, params_start);
+                    Token *body = copy_line(&tok, after);
+                    add_macro_func(name, params, body);
+                    continue;
+                }
+
+                Token *body = copy_line(&tok, after);
                 add_macro(name, 1, body);
                 continue;
             }
@@ -604,11 +734,43 @@ Token *preprocess(Token *tok) {
         }
         Macro *m = find_macro(tok);
         if (m && m->is_defined) {
-            for (Token *b = m->body; b; b = b->next) {
-                Token *c = copy_token(b);
-                cur = cur->next = c;
+            // Function-like macros only expand when followed by '('.
+            if (m->is_func) {
+                if (!equal(tok->next, "(")) {
+                    cur = cur->next = tok;
+                    tok = tok->next;
+                    continue;
+                }
+                // tok is the name; read args between ().
+                Token *args_start = tok->next->next;
+                Token *after_args = args_start;
+                MacroArg *args = read_macro_args(&after_args, args_start, m->params);
+
+                Token *expanded = subst_macro_body(m->body, args);
+                // Splice the expansion back into the input stream so
+                // any further macro references inside it get rescanned.
+                if (expanded) {
+                    Token *end = expanded;
+                    while (end->next) end = end->next;
+                    end->next = after_args;
+                    tok = expanded;
+                } else {
+                    tok = after_args;
+                }
+                continue;
             }
-            tok = tok->next;
+
+            // Object-like macro: same splice-and-rescan trick so nested
+            // object macros expand too.
+            if (!m->body) {
+                tok = tok->next;
+                continue;
+            }
+            Token *expanded = subst_macro_body(m->body, NULL);
+            Token *end = expanded;
+            while (end->next) end = end->next;
+            end->next = tok->next;
+            tok = expanded;
             continue;
         }
 

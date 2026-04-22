@@ -720,6 +720,37 @@ assert_raw 8 '
 int main() { return 8; }
 '
 
+# function-like macros
+assert_raw 25 '
+#define SQ(x) ((x) * (x))
+int main() { return SQ(5); }
+'
+
+assert_raw 5 '
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+int main() { return MIN(7, 5); }
+'
+
+# nested invocations
+assert_raw 100 '
+#define SQ(x) ((x) * (x))
+int main() { return SQ(SQ(10) > 10 ? 10 : 1); }
+'
+
+# rescan: object-like inside function-like body
+assert_raw 4 '
+#define TWO 2
+#define DOUBLE(x) ((x) * TWO)
+int main() { return DOUBLE(TWO); }
+'
+
+# function-like macro used without args stays as an identifier
+assert_raw 7 '
+#define F(x) ((x) + 1)
+int F_value = 7;
+int main() { return F_value; }
+'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

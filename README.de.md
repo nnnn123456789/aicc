@@ -118,7 +118,10 @@ Datei aufgelöst. `#include <file>` durchsucht eine kleine Liste von
 Pfaden (derzeit das mitgelieferte `include/`-Verzeichnis plus einen
 absoluten Pfad in dieses Repo). `#define NAME body` erzeugt
 objektartige Makros; ein leerer Body gilt trotzdem als „definiert"
-(Include-Guards funktionieren also). `#undef` macht ein Makro wieder
+(Include-Guards funktionieren also). `#define F(a, b) body` erzeugt
+funktionsartige Makros; die Argumente werden am Aufrufort durch
+Klammerzählung getrennt, positional in den Body eingesetzt, und das
+Ergebnis wird erneut nach verschachtelten Makros durchsucht. `#undef` macht ein Makro wieder
 undefiniert. `#ifdef` / `#ifndef` / `#if` (vollständiger konstanter
 Ausdruck: Arithmetik, Vergleiche, `&&`/`||`/`!`, Bitweise, Shifts,
 ternär, `defined(X)` / `defined X`) / `#elif` / `#else` / `#endif` mit
@@ -135,8 +138,8 @@ Eine kleine Sammlung vordefinierter Makros ist immer verfügbar:
 `__arm64__`, `__AICC__`, `__STDC__`, `__STDC_HOSTED__` (jeweils als
 `1` definiert).
 
-**Noch nicht unterstützt:** funktionsartige Makros, Token-Kleben
-`##`, Stringifizieren `#`.
+**Noch nicht unterstützt:** variadische Makros (`__VA_ARGS__`),
+Token-Kleben `##`, Stringifizieren `#`.
 
 ### Mitgelieferte Header
 
