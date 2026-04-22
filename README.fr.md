@@ -143,8 +143,9 @@ chaîne), `__LINE__` (le numéro de ligne courant), plus `__APPLE__`,
 `__aarch64__`, `__arm64__`, `__AICC__`, `__STDC__`, `__STDC_HOSTED__`
 (chacun défini à `1`).
 
-**Pas encore pris en charge :** le collage de jetons `##`, la
-stringification `#`.
+Dans le body d'un macro, `#param` (stringification du texte source de
+l'argument en littéral C) et `a ## b` (concaténation textuelle de
+deux jetons puis retokenisation) sont tous deux pris en charge.
 
 ### En-têtes fournis
 

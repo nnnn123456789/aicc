@@ -69,7 +69,7 @@ static int punct_len(const char *p) {
     static const char *two[]   = {
         "==", "!=", "<=", ">=", "&&", "||", "<<", ">>",
         "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=",
-        "++", "--", "->",
+        "++", "--", "->", "##",
     };
     for (size_t i = 0; i < sizeof(three) / sizeof(*three); i++)
         if (startswith(p, three[i])) return 3;

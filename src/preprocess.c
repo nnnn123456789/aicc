@@ -203,19 +203,138 @@ static MacroArg *find_arg(MacroArg *args, Token *tok) {
     return NULL;
 }
 
+// Turn a token list into a single string-literal token whose contents
+// are the source text of those tokens separated by a single space.
+static Token *stringize_tokens(Token *tokens, Token *like) {
+    int cap = 64, len = 0;
+    char *buf = calloc(cap, 1);
+    for (Token *t = tokens; t; t = t->next) {
+        int need = t->len + 2;
+        while (len + need >= cap) { cap *= 2; buf = realloc(buf, cap); }
+        if (len) buf[len++] = ' ';
+        memcpy(buf + len, t->loc, t->len);
+        len += t->len;
+    }
+    buf[len] = '\0';
+
+    Token *s = calloc(1, sizeof(Token));
+    s->kind = TK_STR;
+    s->str = buf;
+    s->ty = array_of(ty_char, len + 1);
+    s->loc = like->loc;
+    s->len = like->len;
+    s->file = like->file;
+    s->line_no = like->line_no;
+    return s;
+}
+
+// Paste the text of `a` and `b` into one blob, tokenize the result,
+// and return whatever the scanner found (should normally be a single
+// token, but we don't insist).
+static Token *paste_tokens(Token *a, Token *b) {
+    int alen = a ? a->len : 0;
+    int blen = b ? b->len : 0;
+    char *buf = calloc(alen + blen + 2, 1);
+    if (a) memcpy(buf, a->loc, alen);
+    if (b) memcpy(buf + alen, b->loc, blen);
+    buf[alen + blen] = '\n';   // tokenizer expects a terminating newline
+    buf[alen + blen + 1] = '\0';
+
+    Token *tok = tokenize(buf);
+    Token *head = tok;
+    if (!head || head->kind == TK_EOF) return NULL;
+    Token *t = head;
+    while (t->next && t->next->kind != TK_EOF) t = t->next;
+    t->next = NULL;
+    return head;
+}
+
+// Append a fresh copy of `src` to the output. Returns the new tail.
+static Token *append_copy(Token *cur, Token *src) {
+    for (Token *t = src; t; t = t->next)
+        cur = cur->next = copy_token(t);
+    return cur;
+}
+
 // Substitute macro arg tokens into `body`, returning a fresh list.
+// Handles `#PARAM` (stringize) and `A ## B` (token paste).
 static Token *subst_macro_body(Token *body, MacroArg *args) {
     Token head = {0};
     Token *cur = &head;
-    for (Token *t = body; t; t = t->next) {
+
+    Token *t = body;
+    while (t) {
+        // `#PARAM` → string literal of PARAM's tokens.
+        if (equal(t, "#") && t->next) {
+            MacroArg *a = find_arg(args, t->next);
+            if (a) {
+                cur = cur->next = stringize_tokens(a->tok, t);
+                t = t->next->next;
+                continue;
+            }
+        }
+
+        // Emit the current token (param-substituted if applicable) as
+        // a sub-list so we can still grab its tail for `##`.
+        Token sub_head = {0};
+        Token *sub = &sub_head;
         MacroArg *a = find_arg(args, t);
         if (a) {
-            for (Token *u = a->tok; u; u = u->next)
-                cur = cur->next = copy_token(u);
-            continue;
+            sub = append_copy(sub, a->tok);
+        } else {
+            sub = sub->next = copy_token(t);
         }
-        cur = cur->next = copy_token(t);
+
+        // Handle a chain of `##` on the right.
+        while (t->next && equal(t->next, "##") && t->next->next) {
+            Token *rhs_tok = t->next->next;
+            // RHS may be a parameter: substitute first.
+            Token rhs_head = {0};
+            Token *rhs = &rhs_head;
+            MacroArg *ra = find_arg(args, rhs_tok);
+            if (ra) rhs = append_copy(rhs, ra->tok);
+            else    rhs = rhs->next = copy_token(rhs_tok);
+
+            if (rhs_head.next) {
+                // Last emitted token on the LHS fuses with the first
+                // token of the RHS.
+                Token *lhs_last = &sub_head;
+                while (lhs_last->next) lhs_last = lhs_last->next;
+
+                if (lhs_last != &sub_head) {
+                    Token *pasted = paste_tokens(lhs_last, rhs_head.next);
+                    // Remove lhs_last, replace with pasted + rest of RHS.
+                    // Find the element pointing to lhs_last.
+                    Token *prev = &sub_head;
+                    while (prev->next != lhs_last) prev = prev->next;
+                    prev->next = pasted;
+                    if (pasted) {
+                        Token *ptail = pasted;
+                        while (ptail->next) ptail = ptail->next;
+                        ptail->next = rhs_head.next->next;
+                    } else {
+                        prev->next = rhs_head.next->next;
+                    }
+                } else {
+                    // Nothing to paste onto; just take RHS.
+                    sub_head.next = rhs_head.next;
+                }
+                // Advance sub to the tail.
+                sub = &sub_head;
+                while (sub->next) sub = sub->next;
+            }
+
+            t = t->next->next;   // past the '##' and the RHS body token
+        }
+
+        // Splice the sub-list onto the main output.
+        if (sub_head.next) {
+            cur->next = sub_head.next;
+            cur = sub;
+        }
+        t = t->next;
     }
+
     cur->next = NULL;
     return head.next;
 }

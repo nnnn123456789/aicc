@@ -133,7 +133,9 @@ A small set of predefined macros is always available: `__FILE__`
 current line number), plus `__APPLE__`, `__aarch64__`, `__arm64__`,
 `__AICC__`, `__STDC__`, `__STDC_HOSTED__` (each defined as `1`).
 
-**Not supported yet:** token pasting `##`, stringize `#`.
+Both `#param` (stringize an argument's source text into a C string
+literal) and `a ## b` (concatenate two tokens textually, then retokenise)
+are supported in macro bodies.
 
 ### Bundled headers
 

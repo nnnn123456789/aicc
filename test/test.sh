@@ -771,6 +771,37 @@ int main() {
 }
 '
 
+# # stringize
+assert_raw 104 '
+#define STR(x) #x
+int main() { char *s = STR(hello); return s[0]; }
+'
+
+assert_raw 6 '
+#define STR(x) #x
+int main() { return sizeof(STR(hello)); }
+'
+
+# ## token paste
+assert_raw 42 '
+#define CONCAT(a, b) a ## b
+int main() { int foobar = 42; return CONCAT(foo, bar); }
+'
+
+assert_raw 7 '
+#define NAME(x) my_ ## x
+int main() { int my_count = 7; return NAME(count); }
+'
+
+# combine: both # and ##
+assert_raw 98 '
+#define MAKE(x) my_ ## x
+int main() {
+    int my_value = 98;
+    return MAKE(value);
+}
+'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

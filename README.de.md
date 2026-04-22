@@ -141,7 +141,10 @@ Eine kleine Sammlung vordefinierter Makros ist immer verfügbar:
 `__arm64__`, `__AICC__`, `__STDC__`, `__STDC_HOSTED__` (jeweils als
 `1` definiert).
 
-**Noch nicht unterstützt:** Token-Kleben `##`, Stringifizieren `#`.
+Im Makrokörper sind sowohl `#param` (Stringifizierung des
+Argumenttextes zu einem C-Stringliteral) als auch `a ## b`
+(textuelles Zusammenkleben zweier Tokens mit anschließender
+erneuter Tokenisierung) unterstützt.
 
 ### Mitgelieferte Header
 

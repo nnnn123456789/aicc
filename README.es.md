@@ -143,8 +143,9 @@ Hay un conjunto pequeño de macros predefinidas siempre disponibles:
 `__aarch64__`, `__arm64__`, `__AICC__`, `__STDC__`,
 `__STDC_HOSTED__` (cada una definida a `1`).
 
-**Aún no admitido:** el pegado de tokens `##`, la conversión a cadena
-`#`.
+Tanto `#parámetro` (convierte el texto fuente del argumento en un
+literal de cadena C) como `a ## b` (pega el texto de dos tokens y
+lo vuelve a tokenizar) se admiten en el cuerpo del macro.
 
 ### Cabeceras incluidas
 
