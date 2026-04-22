@@ -121,7 +121,9 @@ objektartige Makros; ein leerer Body gilt trotzdem als „definiert"
 (Include-Guards funktionieren also). `#undef` macht ein Makro wieder
 undefiniert. `#ifdef` / `#ifndef` / `#if` (einzelnes Ganzzahlliteral
 oder Makroname) / `#else` / `#endif` mit korrekter Verschachtelung.
-Makroersetzung findet auf Identifier-Ebene statt.
+Makroersetzung findet auf Identifier-Ebene statt. Backslash-Newline-
+Zeilenfortsetzungen werden vor dem Tokenisieren entfernt, sodass
+mehrzeilige `#define`-Direktiven und lange Quellzeilen funktionieren.
 
 **Noch nicht unterstützt:** funktionsartige Makros, `#elif`,
 `#pragma`, der `defined`-Operator, Token-Kleben `##`, Stringifizieren

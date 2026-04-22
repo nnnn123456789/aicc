@@ -123,7 +123,10 @@ un cuerpo vacío sigue contando como «definido» (así funcionan los
 include guards). `#undef` enmascara un macro a no-definido.
 `#ifdef` / `#ifndef` / `#if` (literal entero o nombre de macro) /
 `#else` / `#endif` con anidamiento correcto. La sustitución de macros
-ocurre a nivel de identificador.
+ocurre a nivel de identificador. Las continuaciones de línea con
+barra invertida + nueva línea se fusionan antes del análisis léxico,
+así que funcionan tanto las `#define` en varias líneas como las
+líneas fuente largas.
 
 **Aún no admitido:** macros tipo función, `#elif`, `#pragma`, el
 operador `defined`, el pegado de tokens `##`, la conversión a cadena

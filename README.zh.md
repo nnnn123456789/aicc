@@ -108,7 +108,8 @@ Darwin arm64 ABI 通过 `x0`–`x7` 传递。变参调用(例如 `printf`)
 路径入口)。`#define NAME body` 创建对象宏;空 body 也算作"已定
 义"(所以头文件的 include guard 能工作)。`#undef` 把宏重新遮蔽
 为未定义。`#ifdef` / `#ifndef` / `#if`(单个整数字面量或宏名)/
-`#else` / `#endif`,嵌套正确处理。宏替换在标识符级别完成。
+`#else` / `#endif`,嵌套正确处理。宏替换在标识符级别完成。反斜杠换行(`\` + 换行)会在词法分析前被拼接
+掉,所以跨多行的 `#define` 以及长源码行都能正常工作。
 
 **尚不支持:** 函数式宏、`#elif`、`#pragma`、`defined` 运算符、
 token 拼接 `##`、字符串化 `#`。

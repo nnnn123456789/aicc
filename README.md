@@ -115,7 +115,9 @@ bundled `include/` directory plus an absolute path into this repo).
 count as "defined" (so include guards work). `#undef` shadows a macro
 back to undefined. `#ifdef` / `#ifndef` / `#if` (single integer
 literal or macro name) / `#else` / `#endif` with proper nesting.
-Macro replacement is identifier-level.
+Macro replacement is identifier-level. Backslash-newline line
+continuations are spliced out before tokenisation, so multi-line
+`#define` directives and long source lines both work.
 
 **Not supported yet:** function-like macros, `#elif`, `#pragma`, the
 `defined` operator, token pasting `##`, stringize `#`.

@@ -136,7 +136,23 @@ static void convert_keywords(Token *tok) {
             tok->kind = TK_KEYWORD;
 }
 
+// Splice "backslash-newline" pairs out of the source in place. This is
+// cheap: we never insert bytes, only shift later ones left. Runs before
+// tokenisation so the scanner never sees line-continuation markers.
+static void splice_line_continuations(char *p) {
+    char *dst = p;
+    while (*p) {
+        if (p[0] == '\\' && p[1] == '\n') {
+            p += 2;
+            continue;
+        }
+        *dst++ = *p++;
+    }
+    *dst = '\0';
+}
+
 Token *tokenize(char *p) {
+    splice_line_continuations(p);
     current_input = p;
     Token head = {0};
     Token *cur = &head;

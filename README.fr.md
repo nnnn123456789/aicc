@@ -123,7 +123,9 @@ un body vide compte tout de même comme « défini » (les gardes
 d'inclusion fonctionnent donc). `#undef` masque une macro en
 non-défini. `#ifdef` / `#ifndef` / `#if` (littéral entier ou nom de
 macro) / `#else` / `#endif` avec imbrication correcte. Le remplacement
-de macro est au niveau identifiant.
+de macro est au niveau identifiant. Les continuations de ligne
+antislash-retour sont fusionnées avant l'analyse lexicale, donc les
+`#define` sur plusieurs lignes et les longues lignes sources marchent.
 
 **Pas encore pris en charge :** macros de type fonction, `#elif`,
 `#pragma`, l'opérateur `defined`, le collage de jetons `##`, la

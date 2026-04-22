@@ -630,6 +630,24 @@ assert 98 'char *s = "ab" "cd"; return s[1];'
 assert 6 'char s[] = "abc" "de"; return sizeof(s);'
 assert 100 'return "ab" "c" "d"[3];'
 
+# backslash-newline line continuation
+assert_raw 5 '
+#define FIVE \
+    5
+int main() { return FIVE; }
+'
+
+assert_raw 15 '
+int main() {
+    int a = 1 + \
+            2 + \
+            3 + \
+            4 + \
+            5;
+    return a;
+}
+'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'
