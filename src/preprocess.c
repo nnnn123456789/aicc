@@ -106,7 +106,79 @@ static Token *skip_cond(Token *tok) {
     return tok;
 }
 
+// Lazily register the predefined object-like macros. Called on the
+// first preprocess() invocation per process.
+static int predefined_ready;
+
+static void define_predefined_num(char *name, char *num_str) {
+    Token *body = tokenize(strdup(num_str));
+    // trim the trailing TK_EOF so it doesn't leak into expansions
+    if (body->kind == TK_EOF) {
+        body = NULL;
+    } else {
+        Token *t = body;
+        while (t->next && t->next->kind != TK_EOF) t = t->next;
+        t->next = NULL;
+    }
+    add_macro(strdup(name), 1, body);
+}
+
+static void define_predefined(void) {
+    if (predefined_ready) return;
+    predefined_ready = 1;
+
+    define_predefined_num("__APPLE__",       "1");
+    define_predefined_num("__aarch64__",     "1");
+    define_predefined_num("__arm64__",       "1");
+    define_predefined_num("__AICC__",        "1");
+    define_predefined_num("__STDC__",        "1");
+    define_predefined_num("__STDC_HOSTED__", "1");
+}
+
+// Build a fresh TK_NUM token for use as a macro replacement.
+static Token *new_num_token(long val, Token *like) {
+    Token *t = calloc(1, sizeof(Token));
+    t->kind = TK_NUM;
+    t->val = val;
+    // Use the callsite's own source location so that error reporting
+    // still points at something meaningful.
+    t->loc = like->loc;
+    t->len = like->len;
+    t->file = like->file;
+    t->line_no = like->line_no;
+    return t;
+}
+
+// Build a fresh TK_STR token holding `s` (not including the trailing NUL
+// in the source text representation; the buffer we hand to `.str` does).
+static Token *new_str_token(char *s, Token *like) {
+    Token *t = calloc(1, sizeof(Token));
+    t->kind = TK_STR;
+    int len = strlen(s);
+    char *buf = calloc(len + 1, 1);
+    memcpy(buf, s, len);
+    t->str = buf;
+    t->ty = array_of(ty_char, len + 1);
+    t->loc = like->loc;
+    t->len = like->len;
+    t->file = like->file;
+    t->line_no = like->line_no;
+    return t;
+}
+
+// Handle __FILE__ / __LINE__ expansion directly from the token's own
+// source location. Returns NULL if the identifier isn't one of these.
+static Token *expand_builtin(Token *tok) {
+    if (tok->kind != TK_IDENT) return NULL;
+    if (tok->len == 8 && !memcmp(tok->loc, "__FILE__", 8))
+        return new_str_token(tok->file ? tok->file : "<unknown>", tok);
+    if (tok->len == 8 && !memcmp(tok->loc, "__LINE__", 8))
+        return new_num_token(tok->line_no, tok);
+    return NULL;
+}
+
 Token *preprocess(Token *tok) {
+    define_predefined();
     Token head = {0};
     Token *cur = &head;
 
@@ -248,6 +320,12 @@ Token *preprocess(Token *tok) {
         }
 
         // Regular token. Check for macro expansion.
+        Token *builtin = expand_builtin(tok);
+        if (builtin) {
+            cur = cur->next = builtin;
+            tok = tok->next;
+            continue;
+        }
         Macro *m = find_macro(tok);
         if (m && m->is_defined) {
             for (Token *b = m->body; b; b = b->next) {

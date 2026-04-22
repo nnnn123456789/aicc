@@ -157,9 +157,10 @@ Token *tokenize(char *p) {
     Token head = {0};
     Token *cur = &head;
     int at_bol = 1;  // start-of-file counts as BOL
+    int line_no = 1;
 
     while (*p) {
-        if (*p == '\n') { at_bol = 1; p++; continue; }
+        if (*p == '\n') { at_bol = 1; line_no++; p++; continue; }
         if (isspace((unsigned char)*p)) { p++; continue; }
 
         // Line comment.
@@ -175,7 +176,7 @@ Token *tokenize(char *p) {
             p += 2;
             while (*p) {
                 if (p[0] == '*' && p[1] == '/') { p += 2; break; }
-                if (*p == '\n') at_bol = 1;
+                if (*p == '\n') { at_bol = 1; line_no++; }
                 p++;
             }
             if (!*p && !(p[-2] == '*' && p[-1] == '/'))
@@ -191,7 +192,7 @@ Token *tokenize(char *p) {
             while (*p == 'l' || *p == 'L' || *p == 'u' || *p == 'U') p++;
             cur = cur->next = new_token(TK_NUM, q, p);
             cur->val = val;
-            cur->at_bol = at_bol; at_bol = 0;
+            cur->at_bol = at_bol; at_bol = 0; cur->line_no = line_no;
             continue;
         }
 
@@ -222,7 +223,7 @@ Token *tokenize(char *p) {
             p++;
             cur = cur->next = new_token(TK_NUM, start, p);
             cur->val = c;
-            cur->at_bol = at_bol; at_bol = 0;
+            cur->at_bol = at_bol; at_bol = 0; cur->line_no = line_no;
             continue;
         }
 
@@ -263,7 +264,7 @@ Token *tokenize(char *p) {
             cur = cur->next = new_token(TK_STR, p, q + 1);
             cur->ty  = array_of(ty_char, len + 1);
             cur->str = buf;
-            cur->at_bol = at_bol; at_bol = 0;
+            cur->at_bol = at_bol; at_bol = 0; cur->line_no = line_no;
             p = q + 1;
             continue;
         }
@@ -272,14 +273,14 @@ Token *tokenize(char *p) {
             char *q = p++;
             while (isalnum((unsigned char)*p) || *p == '_') p++;
             cur = cur->next = new_token(TK_IDENT, q, p);
-            cur->at_bol = at_bol; at_bol = 0;
+            cur->at_bol = at_bol; at_bol = 0; cur->line_no = line_no;
             continue;
         }
 
         int len = punct_len(p);
         if (len) {
             cur = cur->next = new_token(TK_PUNCT, p, p + len);
-            cur->at_bol = at_bol; at_bol = 0;
+            cur->at_bol = at_bol; at_bol = 0; cur->line_no = line_no;
             p += len;
             continue;
         }

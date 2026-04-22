@@ -648,6 +648,22 @@ int main() {
 }
 '
 
+# predefined macros
+assert_raw 1 'int main() { return __APPLE__; }'
+assert_raw 1 'int main() { return __aarch64__; }'
+assert_raw 1 'int main() { return __AICC__; }'
+assert_raw 2 'int main() {
+    int line = __LINE__;
+    return line;
+}
+'
+assert_raw 4 '
+int main() {
+    char *f = __FILE__;
+    return f[0] ? 4 : 0;
+}
+'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

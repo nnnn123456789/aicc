@@ -128,6 +128,12 @@ barra invertida + nueva línea se fusionan antes del análisis léxico,
 así que funcionan tanto las `#define` en varias líneas como las
 líneas fuente largas.
 
+Hay un conjunto pequeño de macros predefinidas siempre disponibles:
+`__FILE__` (el fichero fuente actual, como literal de cadena),
+`__LINE__` (el número de línea actual), más `__APPLE__`,
+`__aarch64__`, `__arm64__`, `__AICC__`, `__STDC__`,
+`__STDC_HOSTED__` (cada una definida a `1`).
+
 **Aún no admitido:** macros tipo función, `#elif`, `#pragma`, el
 operador `defined`, el pegado de tokens `##`, la conversión a cadena
 `#`.

@@ -30,6 +30,7 @@ struct Token {
     char *loc;
     int len;
     char at_bol;   // 1 if this token is the first on its line
+    int line_no;   // 1-based line number in `file`
     char *file;    // source file path for error/include resolution
 
     // TK_STR

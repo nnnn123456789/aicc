@@ -125,6 +125,12 @@ Makroersetzung findet auf Identifier-Ebene statt. Backslash-Newline-
 Zeilenfortsetzungen werden vor dem Tokenisieren entfernt, sodass
 mehrzeilige `#define`-Direktiven und lange Quellzeilen funktionieren.
 
+Eine kleine Sammlung vordefinierter Makros ist immer verfügbar:
+`__FILE__` (die enthaltende Quelldatei als Stringliteral), `__LINE__`
+(die aktuelle Zeilennummer), dazu `__APPLE__`, `__aarch64__`,
+`__arm64__`, `__AICC__`, `__STDC__`, `__STDC_HOSTED__` (jeweils als
+`1` definiert).
+
 **Noch nicht unterstützt:** funktionsartige Makros, `#elif`,
 `#pragma`, der `defined`-Operator, Token-Kleben `##`, Stringifizieren
 `#`.

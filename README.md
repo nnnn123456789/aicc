@@ -119,6 +119,11 @@ Macro replacement is identifier-level. Backslash-newline line
 continuations are spliced out before tokenisation, so multi-line
 `#define` directives and long source lines both work.
 
+A small set of predefined macros is always available: `__FILE__`
+(the containing source file, as a string literal), `__LINE__` (the
+current line number), plus `__APPLE__`, `__aarch64__`, `__arm64__`,
+`__AICC__`, `__STDC__`, `__STDC_HOSTED__` (each defined as `1`).
+
 **Not supported yet:** function-like macros, `#elif`, `#pragma`, the
 `defined` operator, token pasting `##`, stringize `#`.
 

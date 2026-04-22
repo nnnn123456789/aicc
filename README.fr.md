@@ -127,6 +127,12 @@ de macro est au niveau identifiant. Les continuations de ligne
 antislash-retour sont fusionnées avant l'analyse lexicale, donc les
 `#define` sur plusieurs lignes et les longues lignes sources marchent.
 
+Un petit ensemble de macros prédéfinies est toujours disponible :
+`__FILE__` (le fichier source courant, sous forme de littéral
+chaîne), `__LINE__` (le numéro de ligne courant), plus `__APPLE__`,
+`__aarch64__`, `__arm64__`, `__AICC__`, `__STDC__`, `__STDC_HOSTED__`
+(chacun défini à `1`).
+
 **Pas encore pris en charge :** macros de type fonction, `#elif`,
 `#pragma`, l'opérateur `defined`, le collage de jetons `##`, la
 stringification `#`.
