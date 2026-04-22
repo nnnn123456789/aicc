@@ -46,7 +46,7 @@ Un «`-`» en lugar de `<file>` lee desde la entrada estándar.
 
 | Categoría | Detalles |
 |---|---|
-| Escalares | `void`, `char` (1 byte), `short` (2), `int` (4), `long` (8) |
+| Escalares | `void`, `char` (1 byte), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` provee `bool`/`true`/`false`. |
 | Derivados | punteros, arreglos (multidimensionales), punteros a función |
 | Agregados | `struct` (con etiquetas, declaraciones adelantadas, recursión tipo `struct Cell { struct Cell *next; }`) |
 | Con nombre | `typedef`, `enum` |
@@ -153,7 +153,7 @@ lo vuelve a tokenizar) se admiten en el cuerpo del macro.
 libc:
 
 ```
-ctype.h   errno.h   stdarg.h   stddef.h   stdio.h   stdlib.h   string.h
+ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
 ```
 
 No son cabeceras C99 completas: solo declaran el puñado de funciones

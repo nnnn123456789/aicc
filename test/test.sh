@@ -802,6 +802,28 @@ int main() {
 }
 '
 
+# _Bool / bool / <stdbool.h>
+assert_raw 1 '
+int main() { _Bool b = 5; return b ? 1 : 0; }
+'
+assert 1 'return sizeof(_Bool);'
+assert_raw 7 '
+#include <stdbool.h>
+int main() {
+    bool ok = true;
+    if (ok) return 7;
+    return 0;
+}
+'
+assert_raw 4 '
+#include <stdbool.h>
+int main() {
+    bool a = true;
+    bool b = false;
+    return sizeof(a) + sizeof(b) + (a ? 2 : 0);
+}
+'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

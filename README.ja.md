@@ -44,7 +44,7 @@ cc -o hello hello.s
 
 | 分類 | 詳細 |
 |---|---|
-| スカラー | `void`、`char`(1 バイト)、`short`(2)、`int`(4)、`long`(8) |
+| スカラー | `void`、`char`(1 バイト)、`_Bool`(1)、`short`(2)、`int`(4)、`long`(8)。`<stdbool.h>` が `bool`/`true`/`false` を提供する。 |
 | 派生型 | ポインタ、配列(多次元)、関数ポインタ |
 | 集合型 | `struct`(タグ付き、前方宣言、`struct Cell { struct Cell *next; }` のような再帰定義も可) |
 | 名前付き | `typedef`、`enum` |
@@ -140,7 +140,7 @@ static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
 ある:
 
 ```
-ctype.h   errno.h   stdarg.h   stddef.h   stdio.h   stdlib.h   string.h
+ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
 ```
 
 完全な C99 ヘッダではなく、aicc 自身のソースとテストヘルパーが実

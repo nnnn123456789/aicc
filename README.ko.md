@@ -44,7 +44,7 @@ cc -o hello hello.s
 
 | 분류 | 상세 |
 |---|---|
-| 스칼라 | `void`, `char`(1 바이트), `short`(2), `int`(4), `long`(8) |
+| 스칼라 | `void`, `char`(1 바이트), `_Bool`(1), `short`(2), `int`(4), `long`(8). `<stdbool.h>` 가 `bool`/`true`/`false` 를 제공한다. |
 | 파생형 | 포인터, 배열(다차원), 함수 포인터 |
 | 집합형 | `struct` (태그, 전방 선언, `struct Cell { struct Cell *next; }` 같은 재귀 가능) |
 | 이름형 | `typedef`, `enum` |
@@ -140,7 +140,7 @@ newline) 연결은 토큰화 전에 먼저 제거되므로 여러 줄에 걸친 
 있다:
 
 ```
-ctype.h   errno.h   stdarg.h   stddef.h   stdio.h   stdlib.h   string.h
+ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
 ```
 
 완전한 C99 헤더가 아니라, aicc 자신의 소스와 테스트 헬퍼가 실제

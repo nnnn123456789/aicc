@@ -46,7 +46,7 @@ cc -o hello hello.s
 
 | Категория | Подробности |
 |---|---|
-| Скалярные | `void`, `char` (1 байт), `short` (2), `int` (4), `long` (8) |
+| Скалярные | `void`, `char` (1 байт), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` даёт `bool`/`true`/`false`. |
 | Производные | указатели, массивы (многомерные), указатели на функции |
 | Агрегаты | `struct` (с тегами, предварительными объявлениями, рекурсией вроде `struct Cell { struct Cell *next; }`) |
 | Именованные | `typedef`, `enum` |
@@ -150,7 +150,7 @@ ABI. Variadic-вызовы (например, `printf`) кладут variadic-а
 В `include/` лежат урезанные прототипы для кода, вызывающего libc:
 
 ```
-ctype.h   errno.h   stdarg.h   stddef.h   stdio.h   stdlib.h   string.h
+ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
 ```
 
 Это не полные C99-заголовки — объявлено только то, что реально

@@ -45,7 +45,7 @@ A trailing "`-`" for `<file>` reads from stdin.
 
 | Category | Specifics |
 |---|---|
-| Scalars | `void`, `char` (1 byte), `short` (2), `int` (4), `long` (8) |
+| Scalars | `void`, `char` (1 byte), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` provides `bool`/`true`/`false`. |
 | Derived | pointers, arrays (multi-dimensional), function pointers |
 | Aggregates | `struct` (with tags, forward declarations, recursive like `struct Cell { struct Cell *next; }`) |
 | Named | `typedef`, `enum` |
@@ -142,7 +142,7 @@ are supported in macro bodies.
 `include/` contains trimmed-down prototypes for code that calls libc:
 
 ```
-ctype.h   errno.h   stdarg.h   stddef.h   stdio.h   stdlib.h   string.h
+ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
 ```
 
 These are not full C99 headers — they declare only the handful of

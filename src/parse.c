@@ -543,6 +543,7 @@ static Node *stmt(Token **rest, Token *tok) {
 static int is_typename(Token *tok) {
     if (equal(tok, "char") || equal(tok, "short") || equal(tok, "int") ||
         equal(tok, "long") || equal(tok, "void") || equal(tok, "const") ||
+        equal(tok, "_Bool") ||
         equal(tok, "signed") || equal(tok, "unsigned") ||
         equal(tok, "struct") || equal(tok, "enum") ||
         equal(tok, "typedef") || equal(tok, "static") || equal(tok, "extern"))
@@ -617,11 +618,13 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
     int counter = 0;
     while (equal(tok, "char") || equal(tok, "short") ||
            equal(tok, "int")  || equal(tok, "long") ||
+           equal(tok, "_Bool") ||
            equal(tok, "const") || equal(tok, "signed") || equal(tok, "unsigned")) {
         if      (equal(tok, "char"))  counter += SPEC_CHAR;
         else if (equal(tok, "short")) counter += SPEC_SHORT;
         else if (equal(tok, "int"))   counter += SPEC_INT;
         else if (equal(tok, "long"))  counter += SPEC_LONG;
+        else if (equal(tok, "_Bool")) counter += SPEC_CHAR;  // treat as 1-byte int
         // const / signed / unsigned are consumed but ignored.
         tok = tok->next;
     }

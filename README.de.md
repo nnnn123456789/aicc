@@ -46,7 +46,7 @@ Ein „`-`" anstelle von `<file>` liest von stdin.
 
 | Kategorie | Einzelheiten |
 |---|---|
-| Skalare | `void`, `char` (1 Byte), `short` (2), `int` (4), `long` (8) |
+| Skalare | `void`, `char` (1 Byte), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` liefert `bool`/`true`/`false`. |
 | Abgeleitet | Zeiger, Arrays (mehrdimensional), Funktionszeiger |
 | Aggregate | `struct` (mit Tags, Vorwärtsdeklarationen, Rekursion wie `struct Cell { struct Cell *next; }`) |
 | Benannt | `typedef`, `enum` |
@@ -151,7 +151,7 @@ erneuter Tokenisierung) unterstützt.
 `include/` enthält verschlankte Prototypen für Code, der libc aufruft:
 
 ```
-ctype.h   errno.h   stdarg.h   stddef.h   stdio.h   stdlib.h   string.h
+ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
 ```
 
 Das sind keine vollständigen C99-Header — sie deklarieren nur die

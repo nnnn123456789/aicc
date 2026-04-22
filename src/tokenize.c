@@ -118,7 +118,7 @@ static void join_adjacent_strings(Token *tok) {
 static int is_keyword(Token *tok) {
     static const char *kw[] = {
         "return", "if", "else", "while", "do", "for",
-        "char", "short", "int", "long", "void", "const",
+        "char", "short", "int", "long", "void", "const", "_Bool",
         "signed", "unsigned",
         "sizeof", "struct", "typedef", "enum", "static", "extern",
         "switch", "case", "default", "break", "continue", "goto",

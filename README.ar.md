@@ -58,7 +58,7 @@ cc -o hello hello.s
 
 | الفئة | التفاصيل |
 |---|---|
-| القياسية | `void`، `char` (1 بايت)، `short` (2)، `int` (4)، `long` (8) |
+| القياسية | `void`، `char` (1 بايت)، `_Bool` (1)، `short` (2)، `int` (4)، `long` (8). يوفّر `<stdbool.h>` الأسماء `bool`/`true`/`false`. |
 | المشتقة | مؤشرات، مصفوفات (متعددة الأبعاد)، مؤشرات دوال |
 | التجميعية | `struct` (مع وسوم، وتصريحات أمامية، ورُجوعية من نوع `struct Cell { struct Cell *next; }`) |
 | المسماة | `typedef`، `enum` |
@@ -161,7 +161,7 @@ C: حسابيّات، مقارنات، `&&`/`||`/`!`، عمليات بتّية،
 </div>
 
 ```
-ctype.h   errno.h   stdarg.h   stddef.h   stdio.h   stdlib.h   string.h
+ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
 ```
 
 <div dir="rtl">

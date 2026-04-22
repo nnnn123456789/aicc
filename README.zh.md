@@ -43,7 +43,7 @@ cc -o hello hello.s
 
 | 类别 | 具体 |
 |---|---|
-| 标量 | `void`、`char`(1 字节)、`short`(2)、`int`(4)、`long`(8) |
+| 标量 | `void`、`char`(1 字节)、`_Bool`(1)、`short`(2)、`int`(4)、`long`(8)。`<stdbool.h>` 提供 `bool`/`true`/`false`。 |
 | 派生类型 | 指针、数组(多维)、函数指针 |
 | 聚合类型 | `struct`(带 tag、前向声明,支持 `struct Cell { struct Cell *next; }` 这类递归定义) |
 | 具名类型 | `typedef`、`enum` |
@@ -129,7 +129,7 @@ Darwin arm64 ABI 通过 `x0`–`x7` 传递。变参调用(例如 `printf`)
 数调用 libc:
 
 ```
-ctype.h   errno.h   stdarg.h   stddef.h   stdio.h   stdlib.h   string.h
+ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
 ```
 
 这些都不是完整的 C99 头,只声明了 aicc 自己实际会用到的那部分函

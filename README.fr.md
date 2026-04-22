@@ -46,7 +46,7 @@ Un « `-` » en position de `<file>` lit depuis l'entrée standard.
 
 | Catégorie | Détails |
 |---|---|
-| Scalaires | `void`, `char` (1 octet), `short` (2), `int` (4), `long` (8) |
+| Scalaires | `void`, `char` (1 octet), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` fournit `bool`/`true`/`false`. |
 | Dérivés | pointeurs, tableaux (multi-dimensionnels), pointeurs de fonction |
 | Agrégats | `struct` (avec étiquettes, déclarations avant, récursion du type `struct Cell { struct Cell *next; }`) |
 | Nommés | `typedef`, `enum` |
@@ -153,7 +153,7 @@ deux jetons puis retokenisation) sont tous deux pris en charge.
 la libc :
 
 ```
-ctype.h   errno.h   stdarg.h   stddef.h   stdio.h   stdlib.h   string.h
+ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
 ```
 
 Ce ne sont pas des en-têtes C99 complets — ils déclarent uniquement
