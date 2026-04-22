@@ -113,8 +113,12 @@ fp(1, 2);`. Arrays of function pointers are fine too.
 bundled `include/` directory plus an absolute path into this repo).
 `#define NAME body` creates object-like macros; empty bodies still
 count as "defined" (so include guards work). `#undef` shadows a macro
-back to undefined. `#ifdef` / `#ifndef` / `#if` (single integer
-literal or macro name) / `#else` / `#endif` with proper nesting.
+back to undefined. `#ifdef` / `#ifndef` / `#if` (full C constant-
+expression: arithmetic, comparisons, `&&`/`||`/`!`, bitwise, shifts,
+ternary, and `defined(X)` / `defined X`) / `#elif` / `#else` /
+`#endif` with proper nesting. `#error` aborts compilation with the
+message; `#warning` prints to stderr and continues; `#pragma` is
+accepted but ignored.
 Macro replacement is identifier-level. Backslash-newline line
 continuations are spliced out before tokenisation, so multi-line
 `#define` directives and long source lines both work.
@@ -124,8 +128,8 @@ A small set of predefined macros is always available: `__FILE__`
 current line number), plus `__APPLE__`, `__aarch64__`, `__arm64__`,
 `__AICC__`, `__STDC__`, `__STDC_HOSTED__` (each defined as `1`).
 
-**Not supported yet:** function-like macros, `#elif`, `#pragma`, the
-`defined` operator, token pasting `##`, stringize `#`.
+**Not supported yet:** function-like macros, token pasting `##`,
+stringize `#`.
 
 ### Bundled headers
 

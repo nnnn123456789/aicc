@@ -664,6 +664,62 @@ int main() {
 }
 '
 
+# #if with full expressions and defined()
+assert_raw 5 '
+#define LEVEL 5
+int main() {
+#if LEVEL >= 3 && LEVEL < 10
+    return LEVEL;
+#else
+    return 99;
+#endif
+}
+'
+
+assert_raw 7 '
+#define A 2
+#define B 3
+int main() {
+#if A + B == 5
+    return A + B + 2;
+#else
+    return 0;
+#endif
+}
+'
+
+assert_raw 42 '
+int main() {
+#if defined(__APPLE__) && defined(__aarch64__)
+    return 42;
+#else
+    return 0;
+#endif
+}
+'
+
+# #elif chain
+assert_raw 20 '
+#define V 2
+int main() {
+#if V == 1
+    return 10;
+#elif V == 2
+    return 20;
+#elif V == 3
+    return 30;
+#else
+    return 99;
+#endif
+}
+'
+
+# #pragma is ignored
+assert_raw 8 '
+#pragma once
+int main() { return 8; }
+'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

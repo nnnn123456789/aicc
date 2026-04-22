@@ -119,8 +119,12 @@ Pfaden (derzeit das mitgelieferte `include/`-Verzeichnis plus einen
 absoluten Pfad in dieses Repo). `#define NAME body` erzeugt
 objektartige Makros; ein leerer Body gilt trotzdem als „definiert"
 (Include-Guards funktionieren also). `#undef` macht ein Makro wieder
-undefiniert. `#ifdef` / `#ifndef` / `#if` (einzelnes Ganzzahlliteral
-oder Makroname) / `#else` / `#endif` mit korrekter Verschachtelung.
+undefiniert. `#ifdef` / `#ifndef` / `#if` (vollständiger konstanter
+Ausdruck: Arithmetik, Vergleiche, `&&`/`||`/`!`, Bitweise, Shifts,
+ternär, `defined(X)` / `defined X`) / `#elif` / `#else` / `#endif` mit
+korrekter Verschachtelung. `#error` bricht die Übersetzung mit der
+Meldung ab; `#warning` schreibt auf stderr und fährt fort; `#pragma`
+wird akzeptiert und ignoriert.
 Makroersetzung findet auf Identifier-Ebene statt. Backslash-Newline-
 Zeilenfortsetzungen werden vor dem Tokenisieren entfernt, sodass
 mehrzeilige `#define`-Direktiven und lange Quellzeilen funktionieren.
@@ -131,9 +135,8 @@ Eine kleine Sammlung vordefinierter Makros ist immer verfügbar:
 `__arm64__`, `__AICC__`, `__STDC__`, `__STDC_HOSTED__` (jeweils als
 `1` definiert).
 
-**Noch nicht unterstützt:** funktionsartige Makros, `#elif`,
-`#pragma`, der `defined`-Operator, Token-Kleben `##`, Stringifizieren
-`#`.
+**Noch nicht unterstützt:** funktionsartige Makros, Token-Kleben
+`##`, Stringifizieren `#`.
 
 ### Mitgelieferte Header
 

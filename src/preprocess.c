@@ -87,8 +87,9 @@ static Token *copy_line(Token **rest, Token *tok) {
     return head.next;
 }
 
-// Advance through a skipped #if/#ifdef branch. Stops at the matching
-// #else, #endif, or EOF, with nesting handled.
+// Advance through a skipped branch until we hit an alternative at the
+// same #if-nesting level: #elif, #else, or #endif. Nested #if's are
+// consumed entirely.
 static Token *skip_cond(Token *tok) {
     while (tok->kind != TK_EOF) {
         if (tok->at_bol && equal(tok, "#") && tok->next) {
@@ -98,11 +99,17 @@ static Token *skip_cond(Token *tok) {
                 if (tok->kind != TK_EOF) tok = tok->next;  // past #endif
                 continue;
             }
-            if (equal(d, "else") || equal(d, "endif"))
+            if (equal(d, "elif") || equal(d, "else") || equal(d, "endif"))
                 return tok;
         }
         tok = tok->next;
     }
+    return tok;
+}
+
+// Skip tokens to the end of the current source line.
+static Token *skip_to_next_line(Token *tok) {
+    while (tok->kind != TK_EOF && !tok->at_bol) tok = tok->next;
     return tok;
 }
 
@@ -175,6 +182,233 @@ static Token *expand_builtin(Token *tok) {
     if (tok->len == 8 && !memcmp(tok->loc, "__LINE__", 8))
         return new_num_token(tok->line_no, tok);
     return NULL;
+}
+
+// -------------- #if expression evaluator ---------------------------------
+//
+// Parse and evaluate a C constant integer expression from a token list
+// that has been stripped of the leading `#if`/`#elif` keyword. The list
+// is terminated by a sentinel TK_EOF we inject. Macro expansion + the
+// defined() operator are applied before recursive-descent parsing.
+
+static long pp_expr(Token **tok);
+static long pp_cond(Token **tok);
+static long pp_logor(Token **tok);
+static long pp_logand(Token **tok);
+static long pp_bitor(Token **tok);
+static long pp_bitxor(Token **tok);
+static long pp_bitand(Token **tok);
+static long pp_eq(Token **tok);
+static long pp_rel(Token **tok);
+static long pp_shift(Token **tok);
+static long pp_add(Token **tok);
+static long pp_mul(Token **tok);
+static long pp_unary(Token **tok);
+static long pp_primary(Token **tok);
+
+static long pp_expr(Token **tok)   { return pp_cond(tok); }
+static long pp_cond(Token **tok) {
+    long c = pp_logor(tok);
+    if (equal(*tok, "?")) {
+        *tok = (*tok)->next;
+        long t = pp_expr(tok);
+        if (!equal(*tok, ":")) error_tok(*tok, "expected ':' in #if expression");
+        *tok = (*tok)->next;
+        long e = pp_cond(tok);
+        return c ? t : e;
+    }
+    return c;
+}
+static long pp_logor(Token **tok) {
+    long v = pp_logand(tok);
+    while (equal(*tok, "||")) { *tok = (*tok)->next; long r = pp_logand(tok); v = v || r; }
+    return v;
+}
+static long pp_logand(Token **tok) {
+    long v = pp_bitor(tok);
+    while (equal(*tok, "&&")) { *tok = (*tok)->next; long r = pp_bitor(tok); v = v && r; }
+    return v;
+}
+static long pp_bitor(Token **tok) {
+    long v = pp_bitxor(tok);
+    while (equal(*tok, "|"))  { *tok = (*tok)->next; v |= pp_bitxor(tok); }
+    return v;
+}
+static long pp_bitxor(Token **tok) {
+    long v = pp_bitand(tok);
+    while (equal(*tok, "^"))  { *tok = (*tok)->next; v ^= pp_bitand(tok); }
+    return v;
+}
+static long pp_bitand(Token **tok) {
+    long v = pp_eq(tok);
+    while (equal(*tok, "&"))  { *tok = (*tok)->next; v &= pp_eq(tok); }
+    return v;
+}
+static long pp_eq(Token **tok) {
+    long v = pp_rel(tok);
+    for (;;) {
+        if (equal(*tok, "==")) { *tok = (*tok)->next; v = v == pp_rel(tok); continue; }
+        if (equal(*tok, "!=")) { *tok = (*tok)->next; v = v != pp_rel(tok); continue; }
+        return v;
+    }
+}
+static long pp_rel(Token **tok) {
+    long v = pp_shift(tok);
+    for (;;) {
+        if (equal(*tok, "<"))  { *tok = (*tok)->next; v = v <  pp_shift(tok); continue; }
+        if (equal(*tok, "<=")) { *tok = (*tok)->next; v = v <= pp_shift(tok); continue; }
+        if (equal(*tok, ">"))  { *tok = (*tok)->next; v = v >  pp_shift(tok); continue; }
+        if (equal(*tok, ">=")) { *tok = (*tok)->next; v = v >= pp_shift(tok); continue; }
+        return v;
+    }
+}
+static long pp_shift(Token **tok) {
+    long v = pp_add(tok);
+    for (;;) {
+        if (equal(*tok, "<<")) { *tok = (*tok)->next; v <<= pp_add(tok); continue; }
+        if (equal(*tok, ">>")) { *tok = (*tok)->next; v >>= pp_add(tok); continue; }
+        return v;
+    }
+}
+static long pp_add(Token **tok) {
+    long v = pp_mul(tok);
+    for (;;) {
+        if (equal(*tok, "+")) { *tok = (*tok)->next; v += pp_mul(tok); continue; }
+        if (equal(*tok, "-")) { *tok = (*tok)->next; v -= pp_mul(tok); continue; }
+        return v;
+    }
+}
+static long pp_mul(Token **tok) {
+    long v = pp_unary(tok);
+    for (;;) {
+        if (equal(*tok, "*")) { *tok = (*tok)->next; v *= pp_unary(tok); continue; }
+        if (equal(*tok, "/")) { *tok = (*tok)->next; long r = pp_unary(tok); v = r ? v/r : 0; continue; }
+        if (equal(*tok, "%")) { *tok = (*tok)->next; long r = pp_unary(tok); v = r ? v%r : 0; continue; }
+        return v;
+    }
+}
+static long pp_unary(Token **tok) {
+    if (equal(*tok, "+")) { *tok = (*tok)->next; return  pp_unary(tok); }
+    if (equal(*tok, "-")) { *tok = (*tok)->next; return -pp_unary(tok); }
+    if (equal(*tok, "!")) { *tok = (*tok)->next; return !pp_unary(tok); }
+    if (equal(*tok, "~")) { *tok = (*tok)->next; return ~pp_unary(tok); }
+    return pp_primary(tok);
+}
+static long pp_primary(Token **tok) {
+    Token *t = *tok;
+    if (equal(t, "(")) {
+        *tok = t->next;
+        long v = pp_expr(tok);
+        if (!equal(*tok, ")")) error_tok(*tok, "expected ')' in #if expression");
+        *tok = (*tok)->next;
+        return v;
+    }
+    if (t->kind == TK_NUM) {
+        *tok = t->next;
+        return t->val;
+    }
+    // Any identifier here is undefined (already macro-expanded and
+    // `defined X` already folded). C says they evaluate to 0.
+    if (t->kind == TK_IDENT || t->kind == TK_KEYWORD) {
+        *tok = t->next;
+        return 0;
+    }
+    error_tok(t, "unexpected token in #if expression");
+    return 0;
+}
+
+// Replace `defined X` and `defined(X)` in the line's tokens with a
+// single TK_NUM 0/1 token. Return the rewritten head.
+static Token *fold_defined(Token *tok) {
+    Token head = {0};
+    Token *cur = &head;
+    while (tok && tok->kind != TK_EOF) {
+        if (tok->kind == TK_IDENT && tok->len == 7 &&
+            !memcmp(tok->loc, "defined", 7)) {
+            Token *name;
+            int paren = 0;
+            tok = tok->next;
+            if (equal(tok, "(")) { paren = 1; tok = tok->next; }
+            name = tok;
+            if (name->kind != TK_IDENT && name->kind != TK_KEYWORD)
+                error_tok(name, "expected identifier after 'defined'");
+            tok = tok->next;
+            if (paren) {
+                if (!equal(tok, ")"))
+                    error_tok(tok, "expected ')'");
+                tok = tok->next;
+            }
+            Macro *m = find_macro(name);
+            int defined = m && m->is_defined;
+            Token *n = calloc(1, sizeof(Token));
+            n->kind = TK_NUM;
+            n->val = defined ? 1 : 0;
+            n->loc = name->loc;
+            n->len = name->len;
+            n->file = name->file;
+            n->line_no = name->line_no;
+            cur = cur->next = n;
+            continue;
+        }
+        cur = cur->next = tok;
+        tok = tok->next;
+    }
+    // Terminate with a fresh EOF.
+    Token *eof = calloc(1, sizeof(Token));
+    eof->kind = TK_EOF;
+    cur->next = eof;
+    return head.next;
+}
+
+// Expand macros inside a #if line's token list.
+static Token *expand_line_macros(Token *tok) {
+    Token head = {0};
+    Token *cur = &head;
+    while (tok && tok->kind != TK_EOF) {
+        Token *bi = expand_builtin(tok);
+        if (bi) {
+            cur = cur->next = bi;
+            tok = tok->next;
+            continue;
+        }
+        Macro *m = find_macro(tok);
+        if (m && m->is_defined) {
+            for (Token *b = m->body; b; b = b->next) {
+                cur = cur->next = copy_token(b);
+            }
+            tok = tok->next;
+            continue;
+        }
+        cur = cur->next = tok;
+        tok = tok->next;
+    }
+    Token *eof = calloc(1, sizeof(Token));
+    eof->kind = TK_EOF;
+    cur->next = eof;
+    return head.next;
+}
+
+// Evaluate a #if / #elif expression. `tok` points at the first token
+// after the directive name; sets *rest to the first token of the next
+// line. `defined` is resolved before macro expansion (per C rules).
+static long eval_if_line(Token **rest, Token *tok) {
+    // Collect the line (up to next at_bol or EOF) into a detached list.
+    Token head = {0};
+    Token *cur = &head;
+    while (tok->kind != TK_EOF && !tok->at_bol) {
+        Token *c = copy_token(tok);
+        cur = cur->next = c;
+        tok = tok->next;
+    }
+    *rest = tok;
+    Token *eof = calloc(1, sizeof(Token));
+    eof->kind = TK_EOF;
+    cur->next = eof;
+
+    // defined() first, then macro expansion, then parse.
+    Token *line = fold_defined(head.next);
+    line = expand_line_macros(line);
+    return pp_expr(&line);
 }
 
 Token *preprocess(Token *tok) {
@@ -259,60 +493,102 @@ Token *preprocess(Token *tok) {
                 continue;
             }
 
-            if (equal(directive, "ifdef") || equal(directive, "ifndef")) {
-                int want = equal(directive, "ifdef") ? 1 : 0;
-                Token *name_tok = directive->next;
-                Macro *m = find_macro(name_tok);
-                int defined = m && m->is_defined;
-                tok = name_tok->next;
-                while (tok->kind != TK_EOF && !tok->at_bol) tok = tok->next;
+            // #if / #ifdef / #ifndef start a chain. Evaluate the first
+            // branch; if false, walk through #elif / #else / #endif.
+            if (equal(directive, "if")   ||
+                equal(directive, "ifdef") ||
+                equal(directive, "ifndef")) {
 
-                if (defined == want) {
-                    // keep this branch; skip the else (if any) until #endif
-                    // (handled naturally when we reach #else/#endif below)
+                long cond;
+                if (equal(directive, "if")) {
+                    Token *next = directive->next;
+                    cond = eval_if_line(&tok, next);
                 } else {
-                    tok = skip_cond(tok);
-                    if (equal(tok->next, "else")) {
-                        tok = tok->next->next;
-                        while (tok->kind != TK_EOF && !tok->at_bol) tok = tok->next;
-                    }
+                    int want = equal(directive, "ifdef") ? 1 : 0;
+                    Token *name = directive->next;
+                    Macro *m = find_macro(name);
+                    cond = ((m && m->is_defined) == want) ? 1 : 0;
+                    tok = skip_to_next_line(name->next);
                 }
+
+                // Alt-branch scan state.
+                int any_taken = 0;
+                if (cond) {
+                    any_taken = 1;
+                    // Fall through — normal preprocessing continues on
+                    // the tokens of this branch until we hit #elif /
+                    // #else / #endif at the same nesting level, at
+                    // which point we re-enter this loop with tok at
+                    // '#'.
+                } else {
+                    // Skip the taken-false branch; land on the next
+                    // alternative marker.
+                    tok = skip_cond(tok);
+                    while (tok->kind != TK_EOF && tok->at_bol && equal(tok, "#")) {
+                        Token *d = tok->next;
+                        if (equal(d, "elif")) {
+                            Token *next = d->next;
+                            long c = eval_if_line(&tok, next);
+                            if (c) { any_taken = 1; break; }
+                            tok = skip_cond(tok);
+                            continue;
+                        }
+                        if (equal(d, "else")) {
+                            any_taken = 1;
+                            tok = skip_to_next_line(d->next);
+                            break;
+                        }
+                        if (equal(d, "endif")) {
+                            tok = skip_to_next_line(d->next);
+                            break;
+                        }
+                        break;
+                    }
+                    // Mark state flows naturally from here; continue.
+                }
+                (void)any_taken;
                 continue;
             }
 
-            if (equal(directive, "if")) {
-                // Evaluate a very limited expression: single integer or
-                // single macro name (defined = non-zero).
-                Token *arg = directive->next;
-                long val = 0;
-                if (arg->kind == TK_NUM) val = arg->val;
-                else {
-                    Macro *m = find_macro(arg);
-                    val = (m && m->is_defined) ? 1 : 0;
-                }
-                tok = arg->next;
-                while (tok->kind != TK_EOF && !tok->at_bol) tok = tok->next;
-
-                if (val == 0) {
-                    tok = skip_cond(tok);
-                    if (equal(tok->next, "else")) {
-                        tok = tok->next->next;
-                        while (tok->kind != TK_EOF && !tok->at_bol) tok = tok->next;
-                    }
-                }
-                continue;
-            }
-
-            if (equal(directive, "else")) {
-                // Reaching #else at top-level means we're ending the
-                // "kept" branch; skip to matching #endif.
+            // Closing or alternative markers reached at the top level
+            // means the taken branch just ended; skip the remaining
+            // alternatives to #endif.
+            if (equal(directive, "elif") || equal(directive, "else")) {
                 tok = skip_cond(directive->next);
+                while (tok->kind != TK_EOF && tok->at_bol && equal(tok, "#") &&
+                       (equal(tok->next, "elif") || equal(tok->next, "else"))) {
+                    tok = skip_cond(tok->next);
+                }
+                if (equal(tok, "#") && equal(tok->next, "endif"))
+                    tok = skip_to_next_line(tok->next->next);
                 continue;
             }
 
             if (equal(directive, "endif")) {
-                tok = directive->next;
-                while (tok->kind != TK_EOF && !tok->at_bol) tok = tok->next;
+                tok = skip_to_next_line(directive->next);
+                continue;
+            }
+
+            if (equal(directive, "error")) {
+                fprintf(stderr, "%s: #error", tok->file ? tok->file : "<unknown>");
+                for (Token *t = directive->next; t->kind != TK_EOF && !t->at_bol; t = t->next)
+                    fprintf(stderr, " %.*s", t->len, t->loc);
+                fprintf(stderr, "\n");
+                exit(1);
+            }
+
+            if (equal(directive, "warning")) {
+                fprintf(stderr, "%s: #warning", tok->file ? tok->file : "<unknown>");
+                for (Token *t = directive->next; t->kind != TK_EOF && !t->at_bol; t = t->next)
+                    fprintf(stderr, " %.*s", t->len, t->loc);
+                fprintf(stderr, "\n");
+                tok = skip_to_next_line(directive->next);
+                continue;
+            }
+
+            if (equal(directive, "pragma")) {
+                // Ignored; just skip the directive line.
+                tok = skip_to_next_line(directive->next);
                 continue;
             }
 

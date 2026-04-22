@@ -121,8 +121,12 @@ búsqueda (actualmente el directorio `include/` incluido más una ruta
 absoluta a este repo). `#define NOMBRE cuerpo` crea macros de objeto;
 un cuerpo vacío sigue contando como «definido» (así funcionan los
 include guards). `#undef` enmascara un macro a no-definido.
-`#ifdef` / `#ifndef` / `#if` (literal entero o nombre de macro) /
-`#else` / `#endif` con anidamiento correcto. La sustitución de macros
+`#ifdef` / `#ifndef` / `#if` (expresión constante C completa:
+aritmética, comparaciones, `&&`/`||`/`!`, bit a bit, desplazamientos,
+ternario, `defined(X)` / `defined X`) / `#elif` / `#else` / `#endif`
+con anidamiento correcto. `#error` aborta la compilación con el
+mensaje; `#warning` escribe en stderr y continúa; `#pragma` se acepta
+pero se ignora. La sustitución de macros
 ocurre a nivel de identificador. Las continuaciones de línea con
 barra invertida + nueva línea se fusionan antes del análisis léxico,
 así que funcionan tanto las `#define` en varias líneas como las
@@ -134,9 +138,8 @@ Hay un conjunto pequeño de macros predefinidas siempre disponibles:
 `__aarch64__`, `__arm64__`, `__AICC__`, `__STDC__`,
 `__STDC_HOSTED__` (cada una definida a `1`).
 
-**Aún no admitido:** macros tipo función, `#elif`, `#pragma`, el
-operador `defined`, el pegado de tokens `##`, la conversión a cadena
-`#`.
+**Aún no admitido:** macros tipo función, el pegado de tokens `##`,
+la conversión a cadena `#`.
 
 ### Cabeceras incluidas
 
