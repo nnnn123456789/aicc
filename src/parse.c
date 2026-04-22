@@ -347,6 +347,7 @@ static Node *stmt(Token **rest, Token *tok);
 static Node *expr_stmt(Token **rest, Token *tok);
 static Node *expr(Token **rest, Token *tok);
 static Node *assign(Token **rest, Token *tok);
+static Node *conditional(Token **rest, Token *tok);
 static Node *logor(Token **rest, Token *tok);
 static Node *logand(Token **rest, Token *tok);
 static Node *bitor_(Token **rest, Token *tok);
@@ -390,7 +391,11 @@ static Node *gotos;
 
 static Node *stmt(Token **rest, Token *tok) {
     if (equal(tok, "return")) {
-        Node *node = new_unary(ND_RETURN, expr(&tok, tok->next), tok);
+        Token *ret_tok = tok;
+        tok = tok->next;
+        Node *val = NULL;
+        if (!equal(tok, ";")) val = expr(&tok, tok);
+        Node *node = new_unary(ND_RETURN, val, ret_tok);
         *rest = skip(tok, ";");
         return node;
     }
@@ -419,7 +424,12 @@ static Node *stmt(Token **rest, Token *tok) {
         Node *node = new_node(ND_FOR, tok);
         tok = skip(tok->next, "(");
 
-        node->init = expr_stmt(&tok, tok);
+        // C99 for-init can be either an expression-statement or a decl.
+        VarScope *saved_scope = var_scope;
+        if (is_typename(tok))
+            node->init = declaration(&tok, tok);
+        else
+            node->init = expr_stmt(&tok, tok);
 
         if (!equal(tok, ";"))
             node->cond = expr(&tok, tok);
@@ -430,6 +440,7 @@ static Node *stmt(Token **rest, Token *tok) {
         tok = skip(tok, ")");
 
         node->then = stmt(rest, tok);
+        var_scope = saved_scope;
         return node;
     }
 
@@ -452,9 +463,8 @@ static Node *stmt(Token **rest, Token *tok) {
         if (!current_switch) error_tok(tok, "stray 'case'");
         Node *node = new_node(ND_CASE, tok);
         tok = tok->next;
-        if (tok->kind != TK_NUM) error_tok(tok, "expected an integer constant");
-        node->val = tok->val;
-        tok = skip(tok->next, ":");
+        node->val = eval(conditional(&tok, tok));
+        tok = skip(tok, ":");
         node->lhs = stmt(rest, tok);
         node->case_next = current_switch->case_next;
         current_switch->case_next = node;
@@ -638,10 +648,7 @@ static Type *enum_specifier(Token **rest, Token *tok) {
         char *name = get_ident(tok);
         tok = tok->next;
         if (equal(tok, "=")) {
-            if (tok->next->kind != TK_NUM)
-                error_tok(tok->next, "expected constant integer");
-            val = tok->next->val;
-            tok = tok->next->next;
+            val = eval(conditional(&tok, tok->next));
         }
         push_enum_const(name, val++);
     }
@@ -757,14 +764,11 @@ static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
     if (equal(tok, "[")) {
         int sz;
         if (equal(tok->next, "]")) {
-            // `T x[]` — size deduced from an initializer later.
             sz = 0;
             tok = tok->next->next;
         } else {
-            if (tok->next->kind != TK_NUM)
-                error_tok(tok->next, "expected array size");
-            sz = tok->next->val;
-            tok = skip(tok->next->next, "]");
+            sz = eval(conditional(&tok, tok->next));
+            tok = skip(tok, "]");
         }
         ty = type_suffix(rest, tok, ty);
         return array_of(ty, sz);
@@ -1018,7 +1022,7 @@ static Node *to_assign(Node *binary) {
 }
 
 static Node *assign(Token **rest, Token *tok) {
-    Node *node = logor(&tok, tok);
+    Node *node = conditional(&tok, tok);
     Token *op = tok;
 
     if (equal(tok, "="))
@@ -1046,6 +1050,22 @@ static Node *assign(Token **rest, Token *tok) {
         return to_assign(new_binary(ND_SHR, node, assign(rest, tok->next), op));
 
     *rest = tok;
+    return node;
+}
+
+// conditional = logor ("?" expr ":" conditional)?
+static Node *conditional(Token **rest, Token *tok) {
+    Node *cond = logor(&tok, tok);
+    if (!equal(tok, "?")) {
+        *rest = tok;
+        return cond;
+    }
+    Token *qmark = tok;
+    Node *node = new_node(ND_COND, qmark);
+    node->cond = cond;
+    node->then = expr(&tok, tok->next);
+    tok = skip(tok, ":");
+    node->els = conditional(rest, tok);
     return node;
 }
 
@@ -1370,7 +1390,7 @@ static Node *primary(Token **rest, Token *tok) {
                 var = new_gvar(get_ident(tok), fty);
                 var->is_function = 1;
             } else {
-                error_tok(tok, "undefined variable");
+                error_tok(tok, "undefined variable '%.*s'", tok->len, tok->loc);
             }
         }
         Token *ident = tok;

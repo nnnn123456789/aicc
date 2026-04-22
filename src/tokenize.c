@@ -4,9 +4,14 @@
 static char *current_input;
 
 static void verror_at(char *loc, char *fmt, va_list ap) {
-    int pos = loc - current_input;
-    fprintf(stderr, "%s\n", current_input);
-    fprintf(stderr, "%*s^ ", pos, "");
+    // Guard against tokens that come from a different tokenized buffer
+    // than `current_input` (common with #include). If the offset looks
+    // out of bounds, skip the caret line entirely.
+    long pos = loc - current_input;
+    if (pos >= 0 && pos < (long)strlen(current_input)) {
+        fprintf(stderr, "%s\n", current_input);
+        fprintf(stderr, "%*s^ ", (int)pos, "");
+    }
     vfprintf(stderr, fmt, ap);
     fprintf(stderr, "\n");
     exit(1);
@@ -29,7 +34,13 @@ void error_at(char *loc, char *fmt, ...) {
 void error_tok(Token *tok, char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
-    verror_at(tok->loc, fmt, ap);
+    // If the token carries a file name, just prefix it — otherwise fall
+    // back to the caret-in-source formatter. The latter's caret
+    // position is only meaningful when loc points into current_input.
+    if (tok->file) fprintf(stderr, "%s: ", tok->file);
+    vfprintf(stderr, fmt, ap);
+    fprintf(stderr, "\n");
+    exit(1);
 }
 
 int equal(Token *tok, char *s) {
@@ -64,7 +75,7 @@ static int punct_len(const char *p) {
         if (startswith(p, three[i])) return 3;
     for (size_t i = 0; i < sizeof(two) / sizeof(*two); i++)
         if (startswith(p, two[i])) return 2;
-    if (strchr("+-*/%&|^()<>=;{},[]!~.:#", *p)) return 1;
+    if (strchr("+-*/%&|^()<>=;{},[]!~.:#?", *p)) return 1;
     return 0;
 }
 

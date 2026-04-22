@@ -143,16 +143,49 @@ static void gen_expr(Node *node) {
         load(node->ty);                 // load value of the right width
         return;
     }
-    case ND_ASSIGN:
+    case ND_ASSIGN: {
+        if (node->ty->kind == TY_STRUCT) {
+            // Struct-to-struct assignment: copy ty->size bytes from the
+            // rhs's address to the lhs's address.
+            gen_addr(node->lhs);
+            push();
+            gen_expr(node->rhs);         // x0 = rhs address (struct decays to address via load's skip)
+            pop("x1");                    // x1 = lhs address
+            int size = node->ty->size;
+            int c = label_count();
+            printf("    mov x2, #0\n");
+            printf("L.cpy.%d:\n", c);
+            printf("    cmp x2, #%d\n", size);
+            printf("    b.ge L.cpyend.%d\n", c);
+            printf("    ldrb w3, [x0, x2]\n");
+            printf("    strb w3, [x1, x2]\n");
+            printf("    add x2, x2, #1\n");
+            printf("    b L.cpy.%d\n", c);
+            printf("L.cpyend.%d:\n", c);
+            return;
+        }
         gen_addr(node->lhs);
         push();
         gen_expr(node->rhs);
         store(node->ty);
         return;
+    }
     case ND_COMMA:
         gen_expr(node->lhs);
         gen_expr(node->rhs);
         return;
+    case ND_COND: {
+        int c = label_count();
+        gen_expr(node->cond);
+        printf("    cmp x0, #0\n");
+        printf("    b.eq L.else.%d\n", c);
+        gen_expr(node->then);
+        printf("    b L.end.%d\n", c);
+        printf("L.else.%d:\n", c);
+        gen_expr(node->els);
+        printf("L.end.%d:\n", c);
+        return;
+    }
     case ND_LOGAND: {
         int c = label_count();
         gen_expr(node->lhs);
@@ -295,7 +328,7 @@ static void gen_stmt(Node *node) {
         gen_expr(node->lhs);
         return;
     case ND_RETURN:
-        gen_expr(node->lhs);
+        if (node->lhs) gen_expr(node->lhs);
         printf("    b L.return.%s\n", current_fn->name);
         return;
     case ND_BLOCK:

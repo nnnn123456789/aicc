@@ -81,6 +81,7 @@ typedef enum {
     ND_BLOCK,
     ND_IF,
     ND_FOR,        // "for" or "while"
+    ND_COND,       // cond ? then : els
     ND_SWITCH,
     ND_CASE,
     ND_BREAK,

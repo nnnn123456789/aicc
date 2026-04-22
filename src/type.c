@@ -140,6 +140,10 @@ void add_type(Node *node) {
     case ND_VA_ARG:
         // ty is set during parse; nothing to do.
         return;
+    case ND_COND:
+        // Use the "then" branch's type (usually both branches match).
+        node->ty = node->then->ty;
+        return;
     default:
         return;
     }
