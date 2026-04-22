@@ -1,9 +1,13 @@
-# aicc
+# AICC — Artificial Intelligence C Compiler
 
 A small C compiler targeting `arm64-apple-darwin` (Apple Silicon macOS),
 written from scratch and built up over 45 incremental stages. aicc
 compiles a useful subset of C — large enough that it compiles **itself**
 byte-for-byte.
+
+The compiler was conceived and implemented collaboratively between a
+human driver and an AI assistant, one small stage per git commit, which
+is where the "AI" in the name comes from.
 
 ---
 
