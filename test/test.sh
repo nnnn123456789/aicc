@@ -624,6 +624,12 @@ assert 1 'int i=0; do { i=i+1; } while (0); return i;'
 assert 55 'int s=0; int i=1; do { s+=i; i++; } while (i<=10); return s;'
 assert 3 'int i=0; int c=0; do { c++; if (c>=3) break; } while (i<100); return c;'
 
+# string literal concatenation
+assert 10 'return sizeof("hello" " " "bye");'
+assert 98 'char *s = "ab" "cd"; return s[1];'
+assert 6 'char s[] = "abc" "de"; return sizeof(s);'
+assert 100 'return "ab" "c" "d"[3];'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

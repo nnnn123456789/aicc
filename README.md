@@ -66,7 +66,8 @@ operator, ternary `?:`, `sizeof(expr)` and `sizeof(type)`, C-style casts
 Integer literals in decimal, `0x…` hex, and `0…` octal, with optional
 `L`/`U` suffixes (suffix accepted but not differentiated). Character
 literals `'a'` including the common escapes (`\a \b \t \n \v \f \r \0 \\ \' \"`).
-String literals `"hello\n"` become anonymous globals.
+String literals `"hello\n"` become anonymous globals. Adjacent string
+literals are concatenated at tokenisation time (`"ab" "cd"` → `"abcd"`).
 
 ### Statements
 

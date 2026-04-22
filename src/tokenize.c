@@ -79,6 +79,42 @@ static int punct_len(const char *p) {
     return 0;
 }
 
+// Merge adjacent string-literal tokens (C89 string concatenation).
+// "abc" "def" -> a single TK_STR with bytes "abcdef\0".
+static void join_adjacent_strings(Token *tok) {
+    while (tok->kind != TK_EOF) {
+        if (tok->kind != TK_STR || tok->next->kind != TK_STR) {
+            tok = tok->next;
+            continue;
+        }
+
+        // Gather the whole run starting at `tok`.
+        Token *end = tok;
+        int total = 0;
+        while (end->kind == TK_STR) {
+            // end->ty->array_len includes the NUL; each piece contributes
+            // (len - 1) chars, and the final NUL comes once.
+            total += end->ty->array_len - 1;
+            end = end->next;
+        }
+        total += 1; // trailing NUL
+
+        char *buf = calloc(1, total);
+        int pos = 0;
+        for (Token *t = tok; t != end; t = t->next) {
+            int n = t->ty->array_len - 1;
+            memcpy(buf + pos, t->str, n);
+            pos += n;
+        }
+        buf[pos] = '\0';
+
+        tok->str = buf;
+        tok->ty = array_of(ty_char, total);
+        tok->next = end;
+        tok = end;
+    }
+}
+
 static int is_keyword(Token *tok) {
     static const char *kw[] = {
         "return", "if", "else", "while", "do", "for",
@@ -236,6 +272,7 @@ Token *tokenize(char *p) {
     }
 
     cur->next = new_token(TK_EOF, p, p);
+    join_adjacent_strings(head.next);
     convert_keywords(head.next);
     return head.next;
 }

@@ -69,7 +69,9 @@ Entiers en décimal, `0x…` hexadécimal, `0…` octal, avec suffixes `L`
 et `U` optionnels (acceptés mais non différenciés). Littéraux de
 caractère `'a'` y compris les échappements courants
 (`\a \b \t \n \v \f \r \0 \\ \' \"`). Les littéraux chaîne
-`"hello\n"` deviennent des globales anonymes.
+`"hello\n"` deviennent des globales anonymes. Les littéraux chaîne
+adjacents sont concaténés au moment de l'analyse lexicale
+(`"ab" "cd"` → `"abcd"`).
 
 ### Instructions
 

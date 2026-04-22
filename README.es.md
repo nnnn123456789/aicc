@@ -69,6 +69,8 @@ Literales enteros en decimal, `0x…` hex y `0…` octal, con sufijos
 `L`/`U` opcionales (aceptados pero sin diferenciación). Literales de
 carácter `'a'` con los escapes comunes (`\a \b \t \n \v \f \r \0 \\ \' \"`).
 Los literales de cadena `"hello\n"` pasan a ser globales anónimos.
+Los literales de cadena adyacentes se concatenan en el análisis léxico
+(`"ab" "cd"` → `"abcd"`).
 
 ### Sentencias
 

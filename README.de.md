@@ -69,7 +69,8 @@ Ganzzahlliterale in Dezimal, `0x…` Hex und `0…` Oktal, mit
 optionalem `L`/`U`-Suffix (Suffix erkannt, aber nicht differenziert).
 Zeichenliterale `'a'` inklusive der gebräuchlichen Escapes
 (`\a \b \t \n \v \f \r \0 \\ \' \"`). Stringliterale `"hello\n"`
-werden zu anonymen Globals.
+werden zu anonymen Globals. Benachbarte Stringliterale werden bereits
+beim Tokenisieren zusammengefügt (`"ab" "cd"` → `"abcd"`).
 
 ### Anweisungen
 
