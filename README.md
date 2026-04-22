@@ -1,0 +1,204 @@
+# aicc
+
+A small C compiler targeting `arm64-apple-darwin` (Apple Silicon macOS),
+written from scratch and built up over 45 incremental stages. aicc
+compiles a useful subset of C — large enough that it compiles **itself**
+byte-for-byte.
+
+---
+
+## Quick start
+
+```sh
+make                  # build ./aicc using the system cc
+make test             # run the integration test suite (305 cases)
+make selfhost         # rebuild aicc with aicc twice, diff the two stages
+```
+
+Compile and run a program:
+
+```sh
+./aicc hello.c > hello.s
+cc -o hello hello.s
+./hello
+```
+
+Inline mode for quick experiments:
+
+```sh
+./aicc -e 'int main() { return 42; }' > tmp.s && cc -o t tmp.s && ./t; echo $?
+```
+
+A trailing "`-`" for `<file>` reads from stdin.
+
+---
+
+## What aicc supports
+
+### Types
+
+| Category | Specifics |
+|---|---|
+| Scalars | `void`, `char` (1 byte), `short` (2), `int` (4), `long` (8) |
+| Derived | pointers, arrays (multi-dimensional), function pointers |
+| Aggregates | `struct` (with tags, forward declarations, recursive like `struct Cell { struct Cell *next; }`) |
+| Named | `typedef`, `enum` |
+| Qualifiers | `const`, `signed`, `unsigned` (parsed, ignored — arithmetic is always signed) |
+| Storage classes | `static` (file- and function-scope), `extern` |
+| Type specifier combinations | `long long`, `short int`, `int const`, etc. (order-insensitive) |
+
+### Operators
+
+All of `+ - * / %`, `== != < <= > >=`, `& | ^ << >>`, `&& ||` (short-circuit),
+`! ~`, unary `+ -`, `&` / `*` for address/dereference, pre/post `++` and `--`,
+every compound assignment (`+= -= *= /= %= &= |= ^= <<= >>=`), the comma
+operator, ternary `?:`, `sizeof(expr)` and `sizeof(type)`, C-style casts
+`(type)expr`, `a.b`, `a->b`, `a[i]`.
+
+### Literals
+
+Integer literals in decimal, `0x…` hex, and `0…` octal, with optional
+`L`/`U` suffixes (suffix accepted but not differentiated). Character
+literals `'a'` including the common escapes (`\a \b \t \n \v \f \r \0 \\ \' \"`).
+String literals `"hello\n"` become anonymous globals.
+
+### Statements
+
+`if`/`else`, `while`, `for` (including C99 `for (int i = 0; ...; )`),
+`do` — *not supported yet*, `switch`/`case`/`default` (case labels
+accept any constant expression, including enum names), `break`,
+`continue`, `goto` with labels (forward references resolved), `return`
+(with or without a value), blocks `{ ... }`, expression statements,
+empty statements.
+
+### Declarations and initializers
+
+```c
+int g = 42;                     // scalar global, evaluated at compile time
+int arr[] = {1, 2, 3};          // array, size deduced
+char msg[] = "hello";           // char array from string literal
+char *tbl[] = {"a", "b", "c"};  // array of string-literal pointers
+struct Point p = {.y = 7, .x = 5};  // designated initializer
+static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
+```
+
+Local declarations support the same brace forms (for arrays and
+structs); struct brace init zero-fills first, then applies given
+members. Pointer and array globals can initialise from `&var` or from
+string literals, producing proper relocations.
+
+### Functions
+
+Definitions, prototypes (`int f(int, int);`), and recursive calls.
+Parameters up to 8 are passed in `x0`–`x7` per the Darwin arm64 ABI.
+Variadic calls (e.g. `printf`) pass variadic args on the stack per
+Apple's ABI, so `printf("%d\n", 42)` really calls libc `printf`.
+Variadic receivers work through a built-in `va_list`/`va_start`/
+`va_arg`/`va_end` (from `<stdarg.h>`).
+
+Function pointers work end-to-end: `int (*fp)(int, int) = add;
+fp(1, 2);`. Arrays of function pointers are fine too.
+
+### Preprocessor
+
+`#include "file"` resolves relative to the including file's directory.
+`#include <file>` walks a small list of search paths (currently the
+bundled `include/` directory plus an absolute path into this repo).
+`#define NAME body` creates object-like macros; empty bodies still
+count as "defined" (so include guards work). `#undef` shadows a macro
+back to undefined. `#ifdef` / `#ifndef` / `#if` (single integer
+literal or macro name) / `#else` / `#endif` with proper nesting.
+Macro replacement is identifier-level.
+
+**Not supported yet:** function-like macros, `#elif`, `#pragma`, the
+`defined` operator, token pasting `##`, stringize `#`.
+
+### Bundled headers
+
+`include/` contains trimmed-down prototypes for code that calls libc:
+
+```
+ctype.h   errno.h   stdarg.h   stddef.h   stdio.h   stdlib.h   string.h
+```
+
+These are not full C99 headers — they declare only the handful of
+functions/types aicc's own source (and the test helpers) reach for.
+`stdin`/`stdout`/`stderr` macro-expand to Darwin's real
+`__stdinp`/`__stdoutp`/`__stderrp` so the dynamic linker resolves them.
+
+---
+
+## Self-hosting
+
+`make selfhost` reproduces the 3-stage bootstrap:
+
+```
+stage-1 aicc ← cc     (system compiler bootstraps aicc)
+stage2/aicc  ← aicc   (aicc compiles its own source)
+stage3/aicc  ← stage2/aicc
+```
+
+and diffs the assembly from stage 2 against stage 3. They are
+byte-for-byte identical — the classic compiler-correctness
+fixed-point. Both self-hosted binaries also pass the full 305-case
+test suite when plugged into `AICC=./stage2/aicc ./test/test.sh`.
+
+---
+
+## What aicc does **not** do
+
+- **Preprocessor**: no function-like macros, no `defined`, no `#elif`,
+  no `##`/`#`.
+- **Types**: no `float`/`double`, no bit-fields, no `_Bool`, no union.
+  `unsigned`/`signed` are accepted but treated identically to signed.
+- **Storage / linkage**: no `extern` with initialiser, no `static`
+  local arrays with designated initialisers (positional works).
+- **Operators**: no compound literals `(T){…}`, no labelled-address
+  `&&label`.
+- **Functions**: no passing/returning structs by value, no `inline`,
+  no nested functions.
+- **Optimisation**: none. Every expression goes through the
+  push/pop stack; every value is sign-extended to 64 bits at load
+  and truncated at store. Code is large but correct.
+- **Debug info**: no DWARF emission; `lldb` won't see line numbers.
+- **Error recovery**: the first error is fatal.
+- **Diagnostics**: no column numbers, no `-Werror`, no warnings.
+
+---
+
+## Project layout
+
+```
+src/           aicc source (about 2970 LOC across 6 .c files + aicc.h)
+  aicc.h         shared declarations: Token, Type, Node, Obj, Relocation
+  tokenize.c     byte-level lexer, escape handling, BOL tracking
+  preprocess.c   #include / #define / conditionals, macro expansion
+  parse.c        recursive-descent parser, type checker, const-expr evaluator
+  type.c         Type factories, add_type walker
+  codegen.c      arm64 emitter (direct assembly, no IR)
+  main.c         driver: parses args, pipes tokenize→preprocess→parse→codegen
+
+include/       bundled minimal system headers (ctype.h, stdio.h, ...)
+test/          integration tests
+  test.sh        runs 305 cases via assert / assert_raw / assert_file
+  driver.c       helper functions aicc-compiled tests can call
+  programs/      whole .c programs compiled end-to-end (hello.c, fib.c, ...)
+Makefile       `make`, `make test`, `make selfhost`, `make clean`
+```
+
+---
+
+## Development history
+
+aicc was built up in ≈ 45 incremental git commits, each adding one
+testable feature (a "stage"). The stages — visible in `git log` — roughly
+go: integer `return` → arithmetic → recursive descent parser →
+control flow → variables → pointers → arrays → functions → types →
+preprocessor → self-hosting. Each stage's commit message describes
+what it adds and, where relevant, the ABI/assembly tricks it relies on.
+
+To see the list:
+
+```sh
+git log --oneline --reverse | head -60
+```
