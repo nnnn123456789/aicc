@@ -423,6 +423,24 @@ static Node *stmt(Token **rest, Token *tok) {
         return node;
     }
 
+    if (equal(tok, "do")) {
+        Node *node = new_node(ND_FOR, tok);
+        // Reuse ND_FOR. The shape we want is:
+        //   <body>; if (cond) goto top;
+        // Realise this with an outer loop whose cond is always true and
+        // a trailing break when the real condition fails. Simpler: lower
+        // to `for(;;)` with the body + conditional break — but we want
+        // the body to run first. A direct codegen is simpler; set a flag.
+        node->is_do_while = 1;
+        node->then = stmt(&tok, tok->next);
+        tok = skip(tok, "while");
+        tok = skip(tok, "(");
+        node->cond = expr(&tok, tok);
+        tok = skip(tok, ")");
+        *rest = skip(tok, ";");
+        return node;
+    }
+
     if (equal(tok, "for")) {
         Node *node = new_node(ND_FOR, tok);
         tok = skip(tok->next, "(");

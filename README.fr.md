@@ -73,8 +73,8 @@ caractère `'a'` y compris les échappements courants
 
 ### Instructions
 
-`if`/`else`, `while`, `for` (incluant la forme C99 `for (int i = 0; …; )`),
-`do` — *pas encore pris en charge*, `switch`/`case`/`default` (les
+`if`/`else`, `while`, `do { ... } while (cond);`, `for` (incluant la
+forme C99 `for (int i = 0; …; )`), `switch`/`case`/`default` (les
 étiquettes `case` acceptent toute expression constante, y compris les
 noms d'énumérateurs), `break`, `continue`, `goto` avec étiquettes
 (références avant résolues), `return` (avec ou sans valeur), blocs

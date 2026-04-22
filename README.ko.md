@@ -69,8 +69,8 @@ cc -o hello hello.s
 
 ### 문장
 
-`if`/`else`, `while`, `for`(C99 형식 `for (int i = 0; …; )` 포함),
-`do` — *아직 미지원*, `switch`/`case`/`default`(`case` 라벨은 임의의
+`if`/`else`, `while`, `do { ... } while (cond);`, `for`(C99 형식
+`for (int i = 0; …; )` 포함), `switch`/`case`/`default`(`case` 라벨은 임의의
 상수식 — 열거형 이름 포함 — 을 받음), `break`, `continue`, 라벨
 있는 `goto`(전방 참조 해결됨), `return`(값 유무 자유), 블록
 `{ … }`, 식문, 빈 문장.

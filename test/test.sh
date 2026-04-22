@@ -618,6 +618,12 @@ Pair make(int x, int y) { Pair p; p.a=x; p.b=y; return p; }
 int main() { Pair p; p.a=5; p.b=7; return p.a+p.b; }
 '
 
+# do-while
+assert 5 'int i=0; do { i=i+1; } while (i<5); return i;'
+assert 1 'int i=0; do { i=i+1; } while (0); return i;'
+assert 55 'int s=0; int i=1; do { s+=i; i++; } while (i<=10); return s;'
+assert 3 'int i=0; int c=0; do { c++; if (c>=3) break; } while (i<100); return c;'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

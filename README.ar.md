@@ -84,8 +84,8 @@ cc -o hello hello.s
 
 ### الجمل
 
-`if`/`else`، `while`، `for` (بما فيها صيغة C99 الشكل
-`for (int i = 0; …; )`)، `do` — *غير مدعومة بعد*،
+`if`/`else`، `while`، `do { ... } while (cond);`، `for` (بما فيها
+صيغة C99 الشكل `for (int i = 0; …; )`)،
 `switch`/`case`/`default` (وسوم `case` تقبل أي تعبير ثابت، بما في
 ذلك أسماء الثوابت المعددة)، `break`، `continue`، `goto` مع وسوم
 (الإشارات الأمامية تُحلّ)، `return` (بقيمة أو دونها)، الكتل

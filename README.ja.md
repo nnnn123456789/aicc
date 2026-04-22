@@ -69,8 +69,8 @@ cc -o hello hello.s
 
 ### 文
 
-`if`/`else`、`while`、`for`(C99 の `for (int i = 0; …; )` 含む)、
-`do` — *まだ未対応*、`switch`/`case`/`default`(`case` ラベルは任意
+`if`/`else`、`while`、`do { ... } while (cond);`、`for`(C99 の
+`for (int i = 0; …; )` 含む)、`switch`/`case`/`default`(`case` ラベルは任意
 の定数式を受け付け、列挙子名も使える)、`break`、`continue`、ラベル
 付き `goto`(前方参照は解決される)、`return`(値ありなし両方)、
 ブロック `{ … }`、式文、空文。

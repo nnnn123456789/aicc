@@ -70,8 +70,8 @@ String literals `"hello\n"` become anonymous globals.
 
 ### Statements
 
-`if`/`else`, `while`, `for` (including C99 `for (int i = 0; ...; )`),
-`do` — *not supported yet*, `switch`/`case`/`default` (case labels
+`if`/`else`, `while`, `do { ... } while (cond);`, `for` (including
+C99 `for (int i = 0; ...; )`), `switch`/`case`/`default` (case labels
 accept any constant expression, including enum names), `break`,
 `continue`, `goto` with labels (forward references resolved), `return`
 (with or without a value), blocks `{ ... }`, expression statements,

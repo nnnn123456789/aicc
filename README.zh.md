@@ -68,8 +68,8 @@ cc -o hello hello.s
 
 ### 语句
 
-`if`/`else`、`while`、`for`(含 C99 的 `for (int i = 0; ...; )`)、
-`do` —— *尚不支持*、`switch`/`case`/`default`(`case` 标签接受任意
+`if`/`else`、`while`、`do { ... } while (cond);`、`for`(含 C99 的
+`for (int i = 0; ...; )`)、`switch`/`case`/`default`(`case` 标签接受任意
 常量表达式,包括枚举名)、`break`、`continue`、`goto` 及标签(向前
 引用已正确处理)、`return`(可带值可不带)、块 `{ ... }`、表达式语
 句、空语句。

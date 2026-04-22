@@ -72,8 +72,8 @@ Los literales de cadena `"hello\n"` pasan a ser globales anónimos.
 
 ### Sentencias
 
-`if`/`else`, `while`, `for` (incluida la forma C99 `for (int i = 0; …; )`),
-`do` — *aún no admitido*, `switch`/`case`/`default` (las etiquetas
+`if`/`else`, `while`, `do { ... } while (cond);`, `for` (incluida la
+forma C99 `for (int i = 0; …; )`), `switch`/`case`/`default` (las etiquetas
 `case` aceptan cualquier expresión constante, incluyendo nombres de
 enumeradores), `break`, `continue`, `goto` con etiquetas (las
 referencias hacia adelante se resuelven), `return` (con o sin valor),

@@ -73,8 +73,8 @@ werden zu anonymen Globals.
 
 ### Anweisungen
 
-`if`/`else`, `while`, `for` (inklusive C99-Form `for (int i = 0; …; )`),
-`do` — *noch nicht unterstützt*, `switch`/`case`/`default`
+`if`/`else`, `while`, `do { ... } while (cond);`, `for` (inklusive
+C99-Form `for (int i = 0; …; )`), `switch`/`case`/`default`
 (`case`-Labels akzeptieren jeden konstanten Ausdruck, auch
 Enumeratoren-Namen), `break`, `continue`, `goto` mit Labels
 (Vorwärtsreferenzen aufgelöst), `return` (mit oder ohne Wert), Blöcke

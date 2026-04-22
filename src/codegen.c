@@ -407,18 +407,29 @@ static void gen_stmt(Node *node) {
         brk_label = c;
         cont_label = c;
 
-        if (node->init) gen_stmt(node->init);
-        printf("L.begin.%d:\n", c);
-        if (node->cond) {
+        if (node->is_do_while) {
+            // do { body } while (cond);
+            printf("L.begin.%d:\n", c);
+            gen_stmt(node->then);
+            printf("L.cont.%d:\n", c);
             gen_expr(node->cond);
             printf("    cmp x0, #0\n");
-            printf("    b.eq L.end.%d\n", c);
+            printf("    b.ne L.begin.%d\n", c);
+            printf("L.end.%d:\n", c);
+        } else {
+            if (node->init) gen_stmt(node->init);
+            printf("L.begin.%d:\n", c);
+            if (node->cond) {
+                gen_expr(node->cond);
+                printf("    cmp x0, #0\n");
+                printf("    b.eq L.end.%d\n", c);
+            }
+            gen_stmt(node->then);
+            printf("L.cont.%d:\n", c);
+            if (node->inc) gen_expr(node->inc);
+            printf("    b L.begin.%d\n", c);
+            printf("L.end.%d:\n", c);
         }
-        gen_stmt(node->then);
-        printf("L.cont.%d:\n", c);
-        if (node->inc) gen_expr(node->inc);
-        printf("    b L.begin.%d\n", c);
-        printf("L.end.%d:\n", c);
 
         brk_label = saved_brk;
         cont_label = saved_cont;

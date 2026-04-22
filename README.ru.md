@@ -74,8 +74,8 @@ cc -o hello hello.s
 
 ### Инструкции
 
-`if`/`else`, `while`, `for` (включая C99-форму `for (int i = 0; …; )`),
-`do` — *пока не поддерживается*, `switch`/`case`/`default` (метки
+`if`/`else`, `while`, `do { ... } while (cond);`, `for` (включая
+C99-форму `for (int i = 0; …; )`), `switch`/`case`/`default` (метки
 `case` принимают любое константное выражение, включая имена
 перечислителей), `break`, `continue`, `goto` с метками (forward-
 ссылки разрешаются), `return` (со значением или без), блоки

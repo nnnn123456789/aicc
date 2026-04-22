@@ -158,6 +158,9 @@ struct Node {
     int cont_label;
     int case_label;
 
+    // ND_FOR: 1 iff parsed from `do { ... } while (cond);`
+    int is_do_while;
+
     // ND_GOTO / ND_LABEL
     char *label;
     char *unique_label;
