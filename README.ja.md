@@ -1,0 +1,210 @@
+# AICC — Artificial Intelligence C Compiler
+
+**他の言語で読む:** [English](README.md) · [中文](README.zh.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md) · 日本語 · [한국어](README.ko.md) · [العربية](README.ar.md)
+
+`arm64-apple-darwin`(Apple Silicon の macOS)をターゲットとする小さな
+C コンパイラで、ゼロから 45 段階にわたって少しずつ積み上げて書かれ
+ている。対応している C のサブセットは、aicc が**自分自身**をコンパ
+イルできる程度に広く、しかも 2 世代の出力が 1 バイトまで一致する。
+
+この処理系は人間の操縦者と AI アシスタントが共同で設計・実装した。
+git コミット 1 つが 1 ステージ。名前の「AI」の由来はそこにある。
+
+---
+
+## クイックスタート
+
+```sh
+make                  # システムの cc で ./aicc をビルド
+make test             # 統合テスト(305 ケース)を実行
+make selfhost         # aicc で aicc を 2 回ビルドし直して比較
+```
+
+プログラムをコンパイルして実行する:
+
+```sh
+./aicc hello.c > hello.s
+cc -o hello hello.s
+./hello
+```
+
+インラインモードでちょっと試す:
+
+```sh
+./aicc -e 'int main() { return 42; }' > tmp.s && cc -o t tmp.s && ./t; echo $?
+```
+
+`<file>` の位置で「`-`」を渡すと標準入力から読む。
+
+---
+
+## aicc がサポートするもの
+
+### 型
+
+| 分類 | 詳細 |
+|---|---|
+| スカラー | `void`、`char`(1 バイト)、`short`(2)、`int`(4)、`long`(8) |
+| 派生型 | ポインタ、配列(多次元)、関数ポインタ |
+| 集合型 | `struct`(タグ付き、前方宣言、`struct Cell { struct Cell *next; }` のような再帰定義も可) |
+| 名前付き | `typedef`、`enum` |
+| 修飾子 | `const`、`signed`、`unsigned`(構文としては認識するが無視する。算術は常に符号付き) |
+| 記憶クラス | `static`(ファイルスコープと関数スコープ)、`extern` |
+| 型指定子の組み合わせ | `long long`、`short int`、`int const` など(順序不問) |
+
+### 演算子
+
+`+ - * / %`、`== != < <= > >=`、`& | ^ << >>`、`&& ||`(短絡評価)、
+`! ~`、単項 `+ -`、アドレス `&` と間接参照 `*`、前置/後置 `++`/`--`、
+すべての複合代入(`+= -= *= /= %= &= |= ^= <<= >>=`)、コンマ演算
+子、三項 `?:`、`sizeof(式)` と `sizeof(型)`、C スタイルキャスト
+`(型)式`、`a.b`、`a->b`、`a[i]`。
+
+### リテラル
+
+整数リテラルは 10 進・`0x…` 16 進・`0…` 8 進、`L`/`U` サフィックス
+付き(認識はするが種類は区別しない)。文字リテラル `'a'` は
+`\a \b \t \n \v \f \r \0 \\ \' \"` といった定番のエスケープに対応。
+文字列リテラル `"hello\n"` は匿名グローバルになる。
+
+### 文
+
+`if`/`else`、`while`、`for`(C99 の `for (int i = 0; …; )` 含む)、
+`do` — *まだ未対応*、`switch`/`case`/`default`(`case` ラベルは任意
+の定数式を受け付け、列挙子名も使える)、`break`、`continue`、ラベル
+付き `goto`(前方参照は解決される)、`return`(値ありなし両方)、
+ブロック `{ … }`、式文、空文。
+
+### 宣言と初期化子
+
+```c
+int g = 42;                     // スカラー大域、コンパイル時評価
+int arr[] = {1, 2, 3};          // サイズを推論する配列
+char msg[] = "hello";           // 文字列リテラルから char 配列
+char *tbl[] = {"a", "b", "c"};  // 文字列へのポインタ配列
+struct Point p = {.y = 7, .x = 5};  // 指定初期化子
+static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
+```
+
+ローカル宣言でも同じブレース形式(配列・構造体)が使える。構造体の
+ブレース初期化はまず全メンバをゼロで埋めてから、指定された初期化を
+当てる。ポインタ型・配列型の大域変数は `&var` や文字列リテラルで初
+期化でき、適切なリロケーションが生成される。
+
+### 関数
+
+定義、プロトタイプ宣言(`int f(int, int);`)、再帰呼び出しに対応。
+最初の 8 引数は Darwin arm64 ABI どおり `x0`–`x7` に乗る。可変長引
+数の呼び出し(たとえば `printf`)は Apple の規約で可変引数をスタッ
+クに置く。だから `printf("%d\n", 42)` は本物の libc `printf` に到
+達する。可変引数の受け側は組み込みの `va_list`/`va_start`/`va_arg`/
+`va_end`(`<stdarg.h>` 経由)で扱える。
+
+関数ポインタも端から端まで使える:
+`int (*fp)(int, int) = add; fp(1, 2);`。関数ポインタの配列もできる。
+
+### プリプロセッサ
+
+`#include "file"` は取り込み元ファイルのディレクトリを基準に解決す
+る。`#include <file>` はいくつかの検索パスを順に当たる(現在は同梱
+の `include/` と、このリポジトリへの絶対パス 1 つ)。
+`#define NAME 本体` でオブジェクト形式マクロを定義する。本体が空で
+も「定義済み」と見なされる(だから include ガードが動く)。`#undef`
+はマクロを「未定義」に覆す。`#ifdef` / `#ifndef` / `#if`(整数リ
+テラル 1 つ、またはマクロ名)/ `#else` / `#endif` はネストも正しく
+扱う。マクロ置換は識別子単位。
+
+**まだ未対応:** 関数マクロ、`#elif`、`#pragma`、`defined` 演算子、
+トークン連結 `##`、文字列化 `#`。
+
+### 同梱ヘッダ
+
+`include/` には libc を呼ぶコード向けの最低限のプロトタイプだけが
+ある:
+
+```
+ctype.h   errno.h   stdarg.h   stddef.h   stdio.h   stdlib.h   string.h
+```
+
+完全な C99 ヘッダではなく、aicc 自身のソースとテストヘルパーが実
+際に使う関数/型だけを宣言してある。`stdin`/`stdout`/`stderr` は
+Darwin の実体 `__stdinp`/`__stdoutp`/`__stderrp` へマクロ展開され、
+動的リンカがそちらを解決する。
+
+---
+
+## セルフホスティング
+
+`make selfhost` で定番の 3 段階ブートストラップを再現できる:
+
+```
+stage-1 aicc ← cc     (システムコンパイラで aicc を起こす)
+stage2/aicc  ← aicc   (aicc が自分のソースをコンパイル)
+stage3/aicc  ← stage2/aicc
+```
+
+そして stage 2 と stage 3 のアセンブリを diff する。**1 バイトま
+で一致する** — コンパイラ正当性の古典的な不動点条件だ。セルフホス
+トで得た両バイナリも `AICC=./stage2/aicc ./test/test.sh` で 305 件
+全テストを通す。
+
+---
+
+## aicc が**やらない**こと
+
+- **プリプロセッサ**: 関数マクロなし、`defined` なし、`#elif`
+  なし、`##` / `#` なし。
+- **型**: `float` / `double` なし、ビットフィールドなし、`_Bool`
+  なし、`union` なし。`unsigned`/`signed` は受理されるが符号付き
+  として扱う。
+- **記憶 / リンケージ**: 初期化子付き `extern` は不可。関数スコー
+  プ static 配列の指定初期化子は不可(位置指定なら可)。
+- **演算子**: 複合リテラル `(T){…}` なし、ラベルアドレス `&&label`
+  なし。
+- **関数**: 構造体の値渡し/値返しなし、`inline` なし、入れ子関数
+  なし。
+- **最適化**: なし。式はすべて push/pop スタック経由。ロード時に
+  64 ビットまで符号拡張、ストア時に切り詰める。コード量は多いが
+  正しい。
+- **デバッグ情報**: DWARF 非出力。`lldb` では行番号が見えない。
+- **エラーリカバリ**: 最初のエラーで即終了。
+- **診断**: カラム番号なし、`-Werror` なし、警告なし。
+
+---
+
+## プロジェクト構成
+
+```
+src/           aicc のソース(約 2970 行、.c 6 つ + aicc.h)
+  aicc.h         共有宣言:Token / Type / Node / Obj / Relocation
+  tokenize.c     字句解析、エスケープ、行頭(BOL)追跡
+  preprocess.c   #include / #define / 条件付き、マクロ展開
+  parse.c        再帰下降パーサ、型チェック、定数式評価
+  type.c         Type ファクトリと add_type ウォーカ
+  codegen.c      arm64 アセンブリ直接出力(中間表現なし)
+  main.c         ドライバ:引数 → tokenize → preprocess → parse → codegen
+
+include/       最小システムヘッダ(ctype.h、stdio.h ほか)
+test/          統合テスト
+  test.sh        assert / assert_raw / assert_file で 305 ケース
+  driver.c       aicc でコンパイルしたテストが呼べるヘルパー群
+  programs/      end-to-end でコンパイルする完全な .c(hello.c、fib.c ほか)
+Makefile       `make`、`make test`、`make selfhost`、`make clean`
+```
+
+---
+
+## 開発履歴
+
+aicc は約 45 個のインクリメンタルな git コミットで作られている。各
+コミットは 1 つのテスト可能な機能(「ステージ」)を追加する。順序
+はおおよそ:整数の `return` → 算術式 → 再帰下降パーサ → 制御フロー
+→ 変数 → ポインタ → 配列 → 関数 → 型 → プリプロセッサ → セルフホ
+スト。コミットメッセージにはそのステージで追加した内容が書かれ、
+必要なら ABI / アセンブリ上のテクニックにも触れている。
+
+一覧を見るには:
+
+```sh
+git log --oneline --reverse | head -60
+```

@@ -1,0 +1,210 @@
+# AICC — Artificial Intelligence C Compiler
+
+**다른 언어로 보기:** [English](README.md) · [中文](README.zh.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · 한국어 · [العربية](README.ar.md)
+
+`arm64-apple-darwin`(Apple Silicon macOS)를 대상으로 하는 작은 C
+컴파일러. 밑바닥부터 45개의 점진적 단계로 쌓아 올렸다. 지원하는 C
+서브셋이 충분히 커서 aicc는 **자기 자신을 컴파일**하며, 두 세대의
+산출물이 바이트 단위로 완전히 일치한다.
+
+이 컴파일러는 사람 운전자와 AI 도우미가 함께 설계하고 구현했고, 각
+단계마다 git 커밋 하나를 남겼다. 이름 속 "AI"의 유래다.
+
+---
+
+## 빠른 시작
+
+```sh
+make                  # 시스템 cc 로 ./aicc 빌드
+make test             # 통합 테스트 수트(305 케이스) 실행
+make selfhost         # aicc 로 aicc 를 두 번 빌드하고 서로 비교
+```
+
+프로그램 컴파일하고 실행하기:
+
+```sh
+./aicc hello.c > hello.s
+cc -o hello hello.s
+./hello
+```
+
+짧게 실험하는 인라인 모드:
+
+```sh
+./aicc -e 'int main() { return 42; }' > tmp.s && cc -o t tmp.s && ./t; echo $?
+```
+
+`<file>` 자리에 "`-`" 를 주면 stdin에서 읽는다.
+
+---
+
+## aicc 가 지원하는 것
+
+### 타입
+
+| 분류 | 상세 |
+|---|---|
+| 스칼라 | `void`, `char`(1 바이트), `short`(2), `int`(4), `long`(8) |
+| 파생형 | 포인터, 배열(다차원), 함수 포인터 |
+| 집합형 | `struct` (태그, 전방 선언, `struct Cell { struct Cell *next; }` 같은 재귀 가능) |
+| 이름형 | `typedef`, `enum` |
+| 한정자 | `const`, `signed`, `unsigned` (파싱은 되지만 무시 — 산술은 항상 부호 있음) |
+| 저장 클래스 | `static` (파일/함수 범위), `extern` |
+| 지정자 조합 | `long long`, `short int`, `int const` 등(순서 무관) |
+
+### 연산자
+
+`+ - * / %`, `== != < <= > >=`, `& | ^ << >>`, `&& ||`(단락 평가),
+`! ~`, 단항 `+ -`, `&`(주소)와 `*`(역참조), 전/후위 `++`와 `--`,
+모든 복합 대입(`+= -= *= /= %= &= |= ^= <<= >>=`), 콤마 연산자,
+삼항 `?:`, `sizeof(식)`과 `sizeof(타입)`, C 스타일 캐스트 `(타입)식`,
+`a.b`, `a->b`, `a[i]`.
+
+### 리터럴
+
+정수 리터럴은 10진, `0x…` 16진, `0…` 8진이 가능하며 선택적인
+`L`/`U` 접미사를 받는다(접미사는 인식만 하고 구분은 하지 않음).
+문자 리터럴 `'a'` 는 흔한 이스케이프(`\a \b \t \n \v \f \r \0 \\ \' \"`)
+를 포함한다. 문자열 리터럴 `"hello\n"` 은 익명 전역이 된다.
+
+### 문장
+
+`if`/`else`, `while`, `for`(C99 형식 `for (int i = 0; …; )` 포함),
+`do` — *아직 미지원*, `switch`/`case`/`default`(`case` 라벨은 임의의
+상수식 — 열거형 이름 포함 — 을 받음), `break`, `continue`, 라벨
+있는 `goto`(전방 참조 해결됨), `return`(값 유무 자유), 블록
+`{ … }`, 식문, 빈 문장.
+
+### 선언과 초기화
+
+```c
+int g = 42;                     // 스칼라 전역, 컴파일 타임 평가
+int arr[] = {1, 2, 3};          // 크기 유추 배열
+char msg[] = "hello";           // 문자열 리터럴로 char 배열 초기화
+char *tbl[] = {"a", "b", "c"};  // 문자열 포인터 배열
+struct Point p = {.y = 7, .x = 5};  // 지정 초기화
+static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
+```
+
+지역 선언도 동일한 중괄호 형식을 지원한다(배열/구조체). 구조체
+중괄호 초기화는 먼저 모든 멤버를 0으로 채운 뒤, 지정된 초기값을
+덮어쓴다. 포인터/배열 전역은 `&var` 나 문자열 리터럴로 초기화할
+수 있으며, 올바른 리로케이션이 만들어진다.
+
+### 함수
+
+정의, 프로토타입 선언(`int f(int, int);`), 재귀 호출 지원. 처음
+8개의 매개변수는 Darwin arm64 ABI에 따라 `x0`–`x7`에 실린다. 가변
+인자 호출(`printf` 등)은 Apple 규약에 따라 가변 인자를 스택에
+올리므로 `printf("%d\n", 42)` 가 실제로 libc `printf` 를 부른다.
+가변 인자를 받는 쪽은 내장 `va_list`/`va_start`/`va_arg`/`va_end`
+(`<stdarg.h>`)로 다룬다.
+
+함수 포인터는 끝까지 동작한다:
+`int (*fp)(int, int) = add; fp(1, 2);`. 함수 포인터 배열도 OK.
+
+### 전처리기
+
+`#include "file"` 은 포함한 파일의 디렉터리를 기준으로 해석한다.
+`#include <file>` 은 작은 탐색 경로 목록을 순회한다(현재 리포지토리
+의 `include/` 디렉터리 + 하드코딩된 절대 경로 하나).
+`#define NAME 본체` 로 객체 매크로를 정의한다. 본체가 비어 있어도
+"정의됨" 으로 취급된다(그래서 include 가드가 작동한다). `#undef`
+는 매크로를 "정의되지 않음" 으로 가린다. `#ifdef` / `#ifndef` /
+`#if`(정수 리터럴 하나 또는 매크로 이름) / `#else` / `#endif` 가
+중첩까지 제대로 처리된다. 매크로 치환은 식별자 단위로 동작한다.
+
+**아직 미지원:** 함수형 매크로, `#elif`, `#pragma`, `defined` 연산
+자, 토큰 붙이기 `##`, 문자열화 `#`.
+
+### 번들된 헤더
+
+`include/` 에는 libc 를 호출하는 코드용의 축약 프로토타입만 들어
+있다:
+
+```
+ctype.h   errno.h   stdarg.h   stddef.h   stdio.h   stdlib.h   string.h
+```
+
+완전한 C99 헤더가 아니라, aicc 자신의 소스와 테스트 헬퍼가 실제
+호출하는 함수/타입만 선언한다. `stdin`/`stdout`/`stderr` 은 Darwin
+의 실제 `__stdinp`/`__stdoutp`/`__stderrp` 로 매크로 전개되어 동적
+링커가 해석한다.
+
+---
+
+## 셀프 호스팅
+
+`make selfhost` 는 고전적인 3단계 부트스트랩을 재현한다:
+
+```
+stage-1 aicc ← cc     (시스템 컴파일러가 aicc 부트스트랩)
+stage2/aicc  ← aicc   (aicc 가 자기 소스를 컴파일)
+stage3/aicc  ← stage2/aicc
+```
+
+그리고 stage 2 와 stage 3 의 어셈블리를 diff 한다. **바이트 단위
+로 일치한다** — 컴파일러 올바름의 고전적 고정점. 셀프 호스트한 두
+바이너리 모두 305 개 전체 테스트를 통과한다:
+`AICC=./stage2/aicc ./test/test.sh`.
+
+---
+
+## aicc 가 **하지 않는 것**
+
+- **전처리기**: 함수형 매크로 없음, `defined` 없음, `#elif`
+  없음, `##` / `#` 없음.
+- **타입**: `float` / `double` 없음, 비트 필드 없음, `_Bool`
+  없음, union 없음. `unsigned`/`signed` 는 받아들이지만 부호 있는
+  것으로 취급.
+- **저장/링키지**: 초기화자 있는 `extern` 불가. 함수 스코프
+  static 배열의 지정 초기화자 불가(위치 지정은 가능).
+- **연산자**: 복합 리터럴 `(T){…}` 없음, 레이블 주소 `&&label`
+  없음.
+- **함수**: 구조체 값 전달/반환 없음, `inline` 없음, 중첩 함수
+  없음.
+- **최적화**: 없음. 모든 식이 push/pop 스택을 거친다. 값은
+  로드 시 64비트로 부호 확장되고 저장 시 잘린다. 코드는 크지만
+  정확하다.
+- **디버그 정보**: DWARF 미방출. `lldb` 가 라인 번호를 못 본다.
+- **에러 복구**: 첫 에러가 곧 종료.
+- **진단**: 컬럼 번호 없음, `-Werror` 없음, 경고 없음.
+
+---
+
+## 프로젝트 구조
+
+```
+src/           aicc 소스 (약 2970 줄, .c 6개 + aicc.h)
+  aicc.h         공용 선언: Token, Type, Node, Obj, Relocation
+  tokenize.c     렉서, 이스케이프 처리, 행 시작(BOL) 추적
+  preprocess.c   #include / #define / 조건부, 매크로 전개
+  parse.c        재귀 하강 파서, 타입 검사, 상수식 평가
+  type.c         Type 팩토리, add_type 워커
+  codegen.c      arm64 어셈블리 직출력 (IR 없음)
+  main.c         드라이버: args → tokenize → preprocess → parse → codegen
+
+include/       최소 시스템 헤더 (ctype.h, stdio.h, …)
+test/          통합 테스트
+  test.sh        assert / assert_raw / assert_file 로 305 케이스
+  driver.c       aicc 로 컴파일된 테스트가 부를 수 있는 헬퍼들
+  programs/      끝까지 컴파일되는 .c 프로그램 (hello.c, fib.c, …)
+Makefile       `make`, `make test`, `make selfhost`, `make clean`
+```
+
+---
+
+## 개발 이력
+
+aicc 는 약 45개의 점진적 git 커밋으로 쌓아 올렸다. 각 커밋은 하나
+의 검증 가능한 기능("단계")을 추가한다. 대략의 순서: 정수 `return`
+→ 산술 → 재귀 하강 파서 → 제어 흐름 → 변수 → 포인터 → 배열 →
+함수 → 타입 → 전처리기 → 셀프 호스팅. 각 커밋 메시지에는 해당
+단계가 무엇을 더하는지, 필요하면 어떤 ABI / 어셈블리 트릭을 쓰는
+지까지 적혀 있다.
+
+목록을 보려면:
+
+```sh
+git log --oneline --reverse | head -60
+```

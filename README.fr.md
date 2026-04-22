@@ -1,0 +1,226 @@
+# AICC — Artificial Intelligence C Compiler
+
+**Lire ceci en :** [English](README.md) · [中文](README.zh.md) · Français · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
+
+Un petit compilateur C ciblant `arm64-apple-darwin` (macOS sur Apple
+Silicon), écrit depuis zéro et construit en 45 étapes incrémentales.
+Le sous-ensemble de C pris en charge est suffisamment large pour que
+aicc se compile **lui-même**, octet pour octet identique entre deux
+générations.
+
+Le compilateur a été conçu et implémenté en collaboration entre un
+humain au volant et un assistant IA, une petite étape par commit git :
+c'est d'où vient le « AI » dans le nom.
+
+---
+
+## Démarrage rapide
+
+```sh
+make                  # construit ./aicc avec le cc du système
+make test             # exécute la suite de tests (305 cas)
+make selfhost         # recompile aicc avec aicc deux fois et compare
+```
+
+Compiler puis exécuter un programme :
+
+```sh
+./aicc hello.c > hello.s
+cc -o hello hello.s
+./hello
+```
+
+Mode inline pour tester rapidement :
+
+```sh
+./aicc -e 'int main() { return 42; }' > tmp.s && cc -o t tmp.s && ./t; echo $?
+```
+
+Un « `-` » en position de `<file>` lit depuis l'entrée standard.
+
+---
+
+## Ce que aicc prend en charge
+
+### Types
+
+| Catégorie | Détails |
+|---|---|
+| Scalaires | `void`, `char` (1 octet), `short` (2), `int` (4), `long` (8) |
+| Dérivés | pointeurs, tableaux (multi-dimensionnels), pointeurs de fonction |
+| Agrégats | `struct` (avec étiquettes, déclarations avant, récursion du type `struct Cell { struct Cell *next; }`) |
+| Nommés | `typedef`, `enum` |
+| Qualificateurs | `const`, `signed`, `unsigned` (analysés, ignorés — l'arithmétique est toujours signée) |
+| Classes de stockage | `static` (portée fichier et fonction), `extern` |
+| Combinaisons de spécificateurs | `long long`, `short int`, `int const`, etc. (indépendant de l'ordre) |
+
+### Opérateurs
+
+Tous les `+ - * / %`, `== != < <= > >=`, `& | ^ << >>`, `&& ||`
+(court-circuit), `! ~`, les unaires `+ -`, `&` pour l'adresse et `*`
+pour le déréférencement, pré/post `++` et `--`, chaque affectation
+composée (`+= -= *= /= %= &= |= ^= <<= >>=`), l'opérateur virgule,
+le ternaire `?:`, `sizeof(expr)` et `sizeof(type)`, les conversions
+à la C `(type)expr`, `a.b`, `a->b`, `a[i]`.
+
+### Littéraux
+
+Entiers en décimal, `0x…` hexadécimal, `0…` octal, avec suffixes `L`
+et `U` optionnels (acceptés mais non différenciés). Littéraux de
+caractère `'a'` y compris les échappements courants
+(`\a \b \t \n \v \f \r \0 \\ \' \"`). Les littéraux chaîne
+`"hello\n"` deviennent des globales anonymes.
+
+### Instructions
+
+`if`/`else`, `while`, `for` (incluant la forme C99 `for (int i = 0; …; )`),
+`do` — *pas encore pris en charge*, `switch`/`case`/`default` (les
+étiquettes `case` acceptent toute expression constante, y compris les
+noms d'énumérateurs), `break`, `continue`, `goto` avec étiquettes
+(références avant résolues), `return` (avec ou sans valeur), blocs
+`{ … }`, instructions expression, instructions vides.
+
+### Déclarations et initialiseurs
+
+```c
+int g = 42;                     // global scalaire évalué à la compilation
+int arr[] = {1, 2, 3};          // tableau, taille déduite
+char msg[] = "hello";           // tableau de char à partir d'un littéral
+char *tbl[] = {"a", "b", "c"};  // tableau de pointeurs vers littéraux
+struct Point p = {.y = 7, .x = 5};  // initialiseur désigné
+static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
+```
+
+Les déclarations locales supportent les mêmes formes entre accolades
+(tableaux et structs) ; l'initialisation en accolades d'un struct
+met d'abord tout à zéro, puis applique les champs donnés. Les
+globales pointeur ou tableau peuvent s'initialiser depuis `&var` ou
+depuis des littéraux chaîne, produisant les bonnes relocations.
+
+### Fonctions
+
+Définitions, prototypes (`int f(int, int);`) et appels récursifs.
+Les 8 premiers paramètres passent par `x0`–`x7` conformément à l'ABI
+Darwin arm64. Les appels variadiques (par ex. `printf`) passent les
+arguments variadiques sur la pile selon la convention d'Apple, donc
+`printf("%d\n", 42)` appelle réellement le `printf` de la libc. La
+réception de variadiques passe par un `va_list`/`va_start`/`va_arg`/
+`va_end` intégré (via `<stdarg.h>`).
+
+Les pointeurs de fonction fonctionnent de bout en bout :
+`int (*fp)(int, int) = add; fp(1, 2);`. Les tableaux de pointeurs de
+fonction aussi.
+
+### Préprocesseur
+
+`#include "file"` est résolu relativement au répertoire du fichier
+qui inclut. `#include <file>` parcourt une petite liste de chemins
+de recherche (actuellement le dossier `include/` fourni plus un chemin
+absolu vers ce dépôt). `#define NOM body` crée des macros « objet » ;
+un body vide compte tout de même comme « défini » (les gardes
+d'inclusion fonctionnent donc). `#undef` masque une macro en
+non-défini. `#ifdef` / `#ifndef` / `#if` (littéral entier ou nom de
+macro) / `#else` / `#endif` avec imbrication correcte. Le remplacement
+de macro est au niveau identifiant.
+
+**Pas encore pris en charge :** macros de type fonction, `#elif`,
+`#pragma`, l'opérateur `defined`, le collage de jetons `##`, la
+stringification `#`.
+
+### En-têtes fournis
+
+`include/` contient des prototypes minimaux pour le code qui appelle
+la libc :
+
+```
+ctype.h   errno.h   stdarg.h   stddef.h   stdio.h   stdlib.h   string.h
+```
+
+Ce ne sont pas des en-têtes C99 complets — ils déclarent uniquement
+les quelques fonctions/types que les sources de aicc (et les
+helpers de test) utilisent réellement. `stdin`/`stdout`/`stderr` sont
+des macros qui se développent en `__stdinp`/`__stdoutp`/`__stderrp`
+de Darwin pour que l'éditeur de liens dynamique trouve les symboles.
+
+---
+
+## Auto-hébergement
+
+`make selfhost` reproduit l'amorçage classique en 3 étapes :
+
+```
+stage-1 aicc ← cc     (le compilateur système amorce aicc)
+stage2/aicc  ← aicc   (aicc compile ses propres sources)
+stage3/aicc  ← stage2/aicc
+```
+
+puis compare l'assembleur de l'étape 2 avec celui de l'étape 3. Ils
+sont **identiques octet pour octet** — le point fixe classique de
+correction du compilateur. Les deux binaires auto-hébergés passent
+aussi toute la suite de 305 tests avec
+`AICC=./stage2/aicc ./test/test.sh`.
+
+---
+
+## Ce que aicc **ne fait pas**
+
+- **Préprocesseur** : pas de macros de type fonction, pas de
+  `defined`, pas de `#elif`, pas de `##` / `#`.
+- **Types** : pas de `float` / `double`, pas de champs de bits, pas
+  de `_Bool`, pas d'union. `unsigned`/`signed` sont acceptés mais
+  traités comme signés.
+- **Stockage / liaison** : pas de `extern` avec initialiseur ; pas
+  de tableaux statiques locaux avec initialiseurs désignés
+  (positionnels OK).
+- **Opérateurs** : pas de littéraux composés `(T){…}`, pas
+  d'adresse-étiquette `&&label`.
+- **Fonctions** : pas de passage/retour de structs par valeur, pas
+  de `inline`, pas de fonctions imbriquées.
+- **Optimisation** : aucune. Chaque expression passe par la pile
+  push/pop ; chaque valeur est étendue en signe à 64 bits au
+  chargement et tronquée au stockage. Le code est volumineux mais
+  correct.
+- **Infos de debug** : pas d'émission DWARF ; `lldb` ne verra pas
+  les numéros de ligne.
+- **Récupération d'erreurs** : la première erreur est fatale.
+- **Diagnostics** : pas de numéros de colonne, pas de `-Werror`,
+  pas d'avertissements.
+
+---
+
+## Arborescence du projet
+
+```
+src/           source de aicc (~2970 lignes, 6 .c + aicc.h)
+  aicc.h         déclarations partagées : Token, Type, Node, Obj, Relocation
+  tokenize.c     lexeur, échappements, suivi de début de ligne
+  preprocess.c   #include / #define / conditionnels, expansion de macros
+  parse.c        parseur descendant récursif, vérif. de types, const-expr
+  type.c         fabriques de Type, visiteur add_type
+  codegen.c      émetteur arm64 direct (pas d'IR)
+  main.c         pilote : args → tokenize → preprocess → parse → codegen
+
+include/       en-têtes système minimaux (ctype.h, stdio.h, …)
+test/          tests d'intégration
+  test.sh        305 cas via assert / assert_raw / assert_file
+  driver.c       helpers appelables depuis les tests aicc
+  programs/      programmes .c compilés de bout en bout (hello.c, fib.c, …)
+Makefile       `make`, `make test`, `make selfhost`, `make clean`
+```
+
+---
+
+## Historique du développement
+
+aicc a été construit en ~45 commits git incrémentaux, chaque commit
+ajoutant une fonctionnalité testable (une « étape »). L'ordre est en
+gros : `return` entier → arithmétique → parseur descendant → flux de
+contrôle → variables → pointeurs → tableaux → fonctions → types →
+préprocesseur → auto-hébergement. Chaque message de commit décrit ce
+qu'il ajoute et, si pertinent, les astuces ABI / assembleur utilisées.
+
+Pour voir la liste :
+
+```sh
+git log --oneline --reverse | head -60
+```

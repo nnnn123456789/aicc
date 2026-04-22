@@ -1,0 +1,197 @@
+# AICC — Artificial Intelligence C Compiler
+
+**阅读语言:** [English](README.md) · 中文 · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
+
+一款面向 `arm64-apple-darwin`(Apple Silicon macOS)的小型 C 编译器,
+从零写起,分 45 个递增阶段构建而成。aicc 支持的 C 子集已经够大,
+足以**编译它自己**,且两代产物字节完全一致。
+
+本编译器由人类主导与 AI 助手协作完成,每个阶段一个 git commit,这
+就是名字里 "AI" 的由来。
+
+---
+
+## 快速开始
+
+```sh
+make                  # 用系统 cc 构建 ./aicc
+make test             # 运行集成测试套件(305 个用例)
+make selfhost         # 用 aicc 重新编译 aicc 两次,并对比两代产物
+```
+
+编译并运行一个程序:
+
+```sh
+./aicc hello.c > hello.s
+cc -o hello hello.s
+./hello
+```
+
+用 `-e` 跑一段内联源码:
+
+```sh
+./aicc -e 'int main() { return 42; }' > tmp.s && cc -o t tmp.s && ./t; echo $?
+```
+
+`<file>` 位置传 "`-`" 可从 stdin 读取源码。
+
+---
+
+## aicc 支持的功能
+
+### 类型
+
+| 类别 | 具体 |
+|---|---|
+| 标量 | `void`、`char`(1 字节)、`short`(2)、`int`(4)、`long`(8) |
+| 派生类型 | 指针、数组(多维)、函数指针 |
+| 聚合类型 | `struct`(带 tag、前向声明,支持 `struct Cell { struct Cell *next; }` 这类递归定义) |
+| 具名类型 | `typedef`、`enum` |
+| 限定符 | `const`、`signed`、`unsigned`(可识别但忽略,算术一律按有符号处理) |
+| 存储类 | `static`(文件和函数作用域)、`extern` |
+| 类型组合 | `long long`、`short int`、`int const` 等(顺序无关) |
+
+### 运算符
+
+`+ - * / %`、`== != < <= > >=`、`& | ^ << >>`、`&& ||`(短路求值)、
+`! ~`、一元 `+ -`、取址 `&` 与解引用 `*`、前/后置 `++` 和 `--`、
+全套复合赋值(`+= -= *= /= %= &= |= ^= <<= >>=`)、逗号运算符、
+三元 `?:`、`sizeof(表达式)` 与 `sizeof(类型)`、C 风格强制转换 `(类型)表达式`、
+`a.b`、`a->b`、`a[i]`。
+
+### 字面量
+
+十进制、`0x…` 十六进制、`0…` 八进制整数字面量,可选 `L`/`U` 后缀
+(后缀仅做语法识别,不区分类型)。字符字面量 `'a'` 含常见转义
+(`\a \b \t \n \v \f \r \0 \\ \' \"`)。字符串字面量 `"hello\n"` 生
+成匿名全局数据。
+
+### 语句
+
+`if`/`else`、`while`、`for`(含 C99 的 `for (int i = 0; ...; )`)、
+`do` —— *尚不支持*、`switch`/`case`/`default`(`case` 标签接受任意
+常量表达式,包括枚举名)、`break`、`continue`、`goto` 及标签(向前
+引用已正确处理)、`return`(可带值可不带)、块 `{ ... }`、表达式语
+句、空语句。
+
+### 声明与初始化器
+
+```c
+int g = 42;                     // 标量全局,编译期求值
+int arr[] = {1, 2, 3};          // 数组,长度由初始化器推断
+char msg[] = "hello";           // 从字符串字面量初始化 char 数组
+char *tbl[] = {"a", "b", "c"};  // 字符串指针数组
+struct Point p = {.y = 7, .x = 5};  // 指定初始化器
+static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
+```
+
+局部声明支持同样的大括号形式(数组和结构体);结构体大括号初始化
+先把所有成员清零,再按给出的初始化项覆写。指针与数组型全局可以
+用 `&var` 或字符串字面量初始化,生成正确的重定位条目。
+
+### 函数
+
+支持定义、原型声明(`int f(int, int);`)和递归调用。前 8 个参数按
+Darwin arm64 ABI 通过 `x0`–`x7` 传递。变参调用(例如 `printf`)
+按 Apple 的约定把变参放在栈上,所以 `printf("%d\n", 42)` 能真正调
+到 libc 的 `printf`。变参接收方通过内建的 `va_list`/`va_start`/
+`va_arg`/`va_end`(来自 `<stdarg.h>`)实现。
+
+函数指针端到端可用:`int (*fp)(int, int) = add; fp(1, 2);`。函数
+指针数组也没问题。
+
+### 预处理器
+
+`#include "file"` 相对包含者所在目录解析;`#include <file>` 会按
+顺序搜索一小串路径(当前包含仓库自带的 `include/` 目录和一个绝对
+路径入口)。`#define NAME body` 创建对象宏;空 body 也算作"已定
+义"(所以头文件的 include guard 能工作)。`#undef` 把宏重新遮蔽
+为未定义。`#ifdef` / `#ifndef` / `#if`(单个整数字面量或宏名)/
+`#else` / `#endif`,嵌套正确处理。宏替换在标识符级别完成。
+
+**尚不支持:** 函数式宏、`#elif`、`#pragma`、`defined` 运算符、
+token 拼接 `##`、字符串化 `#`。
+
+### 自带头文件
+
+`include/` 目录下放着被裁剪过的头文件,供 aicc 源码和测试辅助函
+数调用 libc:
+
+```
+ctype.h   errno.h   stdarg.h   stddef.h   stdio.h   stdlib.h   string.h
+```
+
+这些都不是完整的 C99 头,只声明了 aicc 自己实际会用到的那部分函
+数/类型。`stdin`/`stdout`/`stderr` 会宏展开为 Darwin 真正的
+`__stdinp`/`__stdoutp`/`__stderrp`,动态链接器就能解析到。
+
+---
+
+## 自举
+
+`make selfhost` 复现典型的 3-stage bootstrap:
+
+```
+stage-1 aicc ← cc     (系统编译器引导 aicc)
+stage2/aicc  ← aicc   (aicc 编译自己的源码)
+stage3/aicc  ← stage2/aicc
+```
+
+然后把 stage 2 与 stage 3 的汇编对 diff —— 字节级完全一致,正是
+编译器自举的"定点"标准。两代自举二进制也都能通过完整的 305 个
+测试:`AICC=./stage2/aicc ./test/test.sh`。
+
+---
+
+## aicc **不支持**什么
+
+- **预处理器**: 无函数式宏,无 `defined`,无 `#elif`,无 `##` / `#`。
+- **类型**: 无 `float` / `double`,无位域,无 `_Bool`,无 union。
+  `unsigned` / `signed` 虽然能解析但按有符号处理。
+- **存储类 / 链接**: `extern` 不支持带初始化器;函数级静态数组不
+  支持指定初始化器(位置初始化可用)。
+- **运算符**: 无复合字面量 `(T){…}`,无 labelled-address `&&label`。
+- **函数**: 不支持按值传参/返回结构体,无 `inline`,无嵌套函数。
+- **优化**: 无。每个表达式都经过 push/pop 栈;每个值载入时符号扩
+  展为 64 位,存入时再截断。代码体积大但语义正确。
+- **调试信息**: 不输出 DWARF;`lldb` 看不到行号。
+- **错误恢复**: 遇到首个错误就退出。
+- **诊断**: 无列号,无 `-Werror`,无 warning。
+
+---
+
+## 项目结构
+
+```
+src/           aicc 源码(约 2970 行,6 个 .c + aicc.h)
+  aicc.h         共享声明:Token / Type / Node / Obj / Relocation
+  tokenize.c     词法分析,处理转义与行首 BOL 标记
+  preprocess.c   #include / #define / 条件编译、宏展开
+  parse.c        递归下降解析器 + 类型检查 + 常量表达式求值
+  type.c         Type 构造器与 add_type 遍历器
+  codegen.c      arm64 汇编直接输出,无中间表示
+  main.c         驱动:参数解析 → tokenize → preprocess → parse → codegen
+
+include/       精简版系统头文件(ctype.h / stdio.h 等)
+test/          集成测试
+  test.sh        通过 assert / assert_raw / assert_file 运行 305 个用例
+  driver.c       aicc 编译的测试可以调用的辅助函数
+  programs/      端到端编译的完整 .c 程序(hello.c / fib.c 等)
+Makefile       支持 make / make test / make selfhost / make clean
+```
+
+---
+
+## 开发历程
+
+aicc 是通过大约 45 个增量 git commit 构建出来的,每个 commit 是一
+个可测试的特性("阶段")。阶段顺序大致是:返回整数 → 算术表达式
+→ 递归下降解析器 → 控制流 → 变量 → 指针 → 数组 → 函数 → 类型
+→ 预处理器 → 自举。每个阶段的 commit message 说明了它新增的内
+容,并在需要的地方交代涉及的 ABI / 汇编细节。
+
+查看所有阶段:
+
+```sh
+git log --oneline --reverse | head -60
+```
