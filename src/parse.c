@@ -916,6 +916,31 @@ static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
             return ty;
         }
 
+        // K&R old-style: `int f(a, b) int a; int b; { ... }`. The
+        // first token in the parameter list is a bare identifier
+        // (not a type keyword and not a typedef name), and all
+        // params are just names — their types come from the
+        // declaration list between the `)` and the `{` and are
+        // refined by function() below.
+        if (tok->kind == TK_IDENT && !is_typename(tok)) {
+            Type head = {0};
+            Type *cur = &head;
+            while (!equal(tok, ")")) {
+                if (cur != &head) tok = skip(tok, ",");
+                if (tok->kind != TK_IDENT)
+                    error_tok(tok, "expected parameter name");
+                Type *pty = copy_type(ty_int);
+                pty->name = tok;
+                cur = cur->next = pty;
+                tok = tok->next;
+            }
+            ty = func_type(ty);
+            ty->params = head.next;
+            ty->is_kr = 1;
+            *rest = skip(tok, ")");
+            return ty;
+        }
+
         Type head = {0};
         Type *cur = &head;
         int is_variadic = 0;
@@ -1921,6 +1946,40 @@ static Token *function(Token *tok, Type *basety, VarAttr *attr) {
     // Prototype only — no body, no storage emitted. emit_text skips these.
     if (equal(tok, ";")) {
         return tok->next;
+    }
+
+    // K&R parameter type declarations live between `)` and `{`.
+    // Each declaration refines the matching param's type (names
+    // missing from the declarations keep the default `int`). Copy
+    // fields that matter for codegen without clobbering ->next /
+    // ->name so the param chain stays intact.
+    if (ty->is_kr) {
+        while (!equal(tok, "{") && !equal(tok, ";")) {
+            Type *dbasety = declspec(&tok, tok, NULL);
+            int first = 1;
+            while (!equal(tok, ";")) {
+                if (!first) tok = skip(tok, ",");
+                first = 0;
+                Type *dty = declarator(&tok, tok, dbasety);
+                char *dname = get_ident(dty->name);
+                int dlen = (int)strlen(dname);
+                for (Type *p = ty->params; p; p = p->next) {
+                    if (!p->name || p->name->len != dlen) continue;
+                    if (memcmp(p->name->loc, dname, dlen) != 0) continue;
+                    p->kind        = dty->kind;
+                    p->size        = dty->size;
+                    p->align       = dty->align;
+                    p->is_unsigned = dty->is_unsigned;
+                    p->base        = dty->base;
+                    p->array_len   = dty->array_len;
+                    p->is_union    = dty->is_union;
+                    p->members     = dty->members;
+                    p->return_ty   = dty->return_ty;
+                    break;
+                }
+            }
+            tok = tok->next;   // consume ';'
+        }
     }
 
     locals = NULL;

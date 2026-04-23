@@ -986,6 +986,28 @@ int main() { struct F f; f.a = 1; f.b = 2; f.c = 3; f.b = 5;
              return (f.a == 1) && (f.b == 5) && (f.c == 3); }
 '
 
+# K&R old-style function definitions: params are bare identifiers
+# and their types come from declarations between `)` and `{`.
+assert_raw 42 '
+int kr_add(a, b)
+    int a;
+    int b;
+{
+    return a + b;
+}
+int main() { return kr_add(17, 25); }
+'
+assert_raw 42 '
+// declaration order differs from param order
+long kr_mul(a, b)
+    int b;
+    long a;
+{
+    return a * (long)b;
+}
+int main() { return (int)kr_mul(6L, 7); }
+'
+
 # __attribute__((...)) — consumed but otherwise ignored. Catches
 # vendor-header decorations that would otherwise fail to parse.
 assert_raw 72 '

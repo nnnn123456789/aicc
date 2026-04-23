@@ -146,6 +146,19 @@ al retornar el llamador derrama `x0`/`x1` a un emplazamiento
 relativo a x29 para que el resultado actúe como cualquier lvalue
 de struct.
 
+Las definiciones de función al estilo K&R también se aceptan:
+
+```c
+int add(a, b)
+    int a;
+    int b;
+{ return a + b; }
+```
+
+La lista de parámetros son sólo identificadores; los tipos
+vienen de las declaraciones entre `)` y `{`. Los nombres
+ausentes de esa lista conservan el `int` implícito.
+
 Los punteros a función funcionan de principio a fin:
 `int (*fp)(int, int) = add; fp(1, 2);`. Los arreglos de punteros a
 función también.

@@ -138,6 +138,19 @@ split into one or two consecutive GPRs (low 8 bytes first), and on
 return the caller spills `x0`/`x1` into an x29-relative scratch so
 the result behaves like any other struct lvalue.
 
+K&R old-style function definitions are accepted too:
+
+```c
+int add(a, b)
+    int a;
+    int b;
+{ return a + b; }
+```
+
+The parameter list is just identifiers and the types come from
+declarations between `)` and `{`; any name missing from that list
+keeps the implicit `int`.
+
 Function pointers work end-to-end: `int (*fp)(int, int) = add;
 fp(1, 2);`. Arrays of function pointers are fine too.
 

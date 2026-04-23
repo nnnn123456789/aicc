@@ -145,6 +145,20 @@ faible d'abord), et au retour l'appelant spille `x0`/`x1` dans un
 emplacement relatif à x29 pour que le résultat se comporte comme
 n'importe quelle lvalue de struct.
 
+Les définitions de fonction K&R à l'ancienne sont également
+acceptées :
+
+```c
+int add(a, b)
+    int a;
+    int b;
+{ return a + b; }
+```
+
+La liste de paramètres n'est qu'un enchaînement d'identifiants ;
+les types viennent des déclarations entre `)` et `{`. Les noms
+absents de cette liste gardent le `int` implicite.
+
 Les pointeurs de fonction fonctionnent de bout en bout :
 `int (*fp)(int, int) = add; fp(1, 2);`. Les tableaux de pointeurs de
 fonction aussi.

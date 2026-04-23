@@ -145,6 +145,19 @@ sie werden in ein oder zwei aufeinanderfolgende GPRs aufgeteilt
 `x0`/`x1` in einen x29-relativen Scratch, sodass sich das Ergebnis
 wie jede andere Struct-Lvalue verhält.
 
+K&R-Funktionsdefinitionen alten Stils werden ebenfalls akzeptiert:
+
+```c
+int add(a, b)
+    int a;
+    int b;
+{ return a + b; }
+```
+
+Die Parameterliste ist nur eine Folge von Bezeichnern; die Typen
+kommen aus den Deklarationen zwischen `)` und `{`. Fehlt ein Name
+in dieser Liste, bleibt das implizite `int`.
+
 Funktionszeiger funktionieren durchgängig:
 `int (*fp)(int, int) = add; fp(1, 2);`. Auch Arrays aus Funktionszeigern.
 

@@ -228,6 +228,8 @@ struct Type {
     Type *return_ty;
     Type *params;      // linked list threaded on `next`
     int is_variadic;
+    int is_kr;         // 1 iff declared K&R-style; param types come
+                       // from declarations between `)` and `{`
     Type *next;
 };
 
