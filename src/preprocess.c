@@ -1,13 +1,32 @@
 #include "aicc.h"
 
-// System-header search paths for `#include <...>`. Kept simple: the
-// aicc repo bundles its own tiny `include/` directory, and we resolve
-// relative to it here. A -I option could extend this list later.
-static const char *sys_include_paths[] = {
-    "include/",
-    "/Users/yuanzm/Desktop/AICC/include/",
-    NULL,
-};
+// System-header search paths for `#include <...>`. `-I <path>` entries
+// from the command line are searched before the built-in defaults
+// (`include/` and the bundled absolute path).
+static char **sys_include_paths;
+static int sys_include_count;
+static int sys_include_cap;
+static int sys_defaults_added;
+
+static void push_sys_include(const char *path) {
+    if (sys_include_count == sys_include_cap) {
+        sys_include_cap = sys_include_cap ? sys_include_cap * 2 : 4;
+        sys_include_paths =
+            realloc(sys_include_paths, sys_include_cap * sizeof(char *));
+    }
+    sys_include_paths[sys_include_count++] = (char *)path;
+}
+
+void add_sys_include_path(const char *path) {
+    push_sys_include(path);
+}
+
+static void ensure_sys_defaults(void) {
+    if (sys_defaults_added) return;
+    sys_defaults_added = 1;
+    push_sys_include("include/");
+    push_sys_include("/Users/yuanzm/Desktop/AICC/include/");
+}
 
 static int file_exists(const char *path) {
     FILE *fp = fopen(path, "r");
@@ -17,7 +36,8 @@ static int file_exists(const char *path) {
 }
 
 static char *search_sys_header(const char *name) {
-    for (int i = 0; sys_include_paths[i]; i++) {
+    ensure_sys_defaults();
+    for (int i = 0; i < sys_include_count; i++) {
         int plen = strlen(sys_include_paths[i]);
         int nlen = strlen(name);
         char *buf = calloc(plen + nlen + 1, 1);

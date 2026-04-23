@@ -23,7 +23,7 @@ make selfhost         # aicc 로 aicc 를 두 번 빌드하고 서로 비교
 프로그램 컴파일하고 실행하기:
 
 ```sh
-./aicc hello.c > hello.s
+./aicc hello.c -o hello.s        # 또는 ./aicc hello.c > hello.s
 cc -o hello hello.s
 ./hello
 ```
@@ -31,7 +31,13 @@ cc -o hello hello.s
 짧게 실험하는 인라인 모드:
 
 ```sh
-./aicc -e 'int main() { return 42; }' > tmp.s && cc -o t tmp.s && ./t; echo $?
+./aicc -e 'int main() { return 42; }' -o tmp.s && cc -o t tmp.s && ./t; echo $?
+```
+
+`-I` 로 추가 시스템 헤더 검색 경로를 붙인다:
+
+```sh
+./aicc -I vendor/include foo.c -o foo.s
 ```
 
 `<file>` 자리에 "`-`" 를 주면 stdin에서 읽는다.

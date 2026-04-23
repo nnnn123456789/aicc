@@ -25,7 +25,7 @@ make selfhost         # recompile aicc avec aicc deux fois et compare
 Compiler puis exécuter un programme :
 
 ```sh
-./aicc hello.c > hello.s
+./aicc hello.c -o hello.s        # ou : ./aicc hello.c > hello.s
 cc -o hello hello.s
 ./hello
 ```
@@ -33,7 +33,13 @@ cc -o hello hello.s
 Mode inline pour tester rapidement :
 
 ```sh
-./aicc -e 'int main() { return 42; }' > tmp.s && cc -o t tmp.s && ./t; echo $?
+./aicc -e 'int main() { return 42; }' -o tmp.s && cc -o t tmp.s && ./t; echo $?
+```
+
+Ajouter des chemins de recherche d'en-têtes système avec `-I` :
+
+```sh
+./aicc -I vendor/include foo.c -o foo.s
 ```
 
 Un « `-` » en position de `<file>` lit depuis l'entrée standard.

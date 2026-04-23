@@ -50,6 +50,7 @@ Token *tokenize_file(char *path);
 // ----------------------------------------------------------- preprocessor
 
 Token *preprocess(Token *tok);
+void add_sys_include_path(const char *path);
 
 // ------------------------------------------------------------------ parser
 

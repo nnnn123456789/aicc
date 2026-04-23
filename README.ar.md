@@ -31,7 +31,7 @@ make selfhost         # يعيد بناء aicc بواسطة aicc مرتين وي
 </div>
 
 ```sh
-./aicc hello.c > hello.s
+./aicc hello.c -o hello.s        # أو: ./aicc hello.c > hello.s
 cc -o hello hello.s
 ./hello
 ```
@@ -43,7 +43,17 @@ cc -o hello hello.s
 </div>
 
 ```sh
-./aicc -e 'int main() { return 42; }' > tmp.s && cc -o t tmp.s && ./t; echo $?
+./aicc -e 'int main() { return 42; }' -o tmp.s && cc -o t tmp.s && ./t; echo $?
+```
+
+<div dir="rtl">
+
+إضافة مسارات بحث إضافية لترويسات النظام عبر `-I`:
+
+</div>
+
+```sh
+./aicc -I vendor/include foo.c -o foo.s
 ```
 
 <div dir="rtl">

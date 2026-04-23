@@ -24,7 +24,7 @@ make selfhost         # rebuild aicc with aicc twice, diff the two stages
 Compile and run a program:
 
 ```sh
-./aicc hello.c > hello.s
+./aicc hello.c -o hello.s        # or: ./aicc hello.c > hello.s
 cc -o hello hello.s
 ./hello
 ```
@@ -32,7 +32,13 @@ cc -o hello hello.s
 Inline mode for quick experiments:
 
 ```sh
-./aicc -e 'int main() { return 42; }' > tmp.s && cc -o t tmp.s && ./t; echo $?
+./aicc -e 'int main() { return 42; }' -o tmp.s && cc -o t tmp.s && ./t; echo $?
+```
+
+Add extra system-header search paths with `-I`:
+
+```sh
+./aicc -I vendor/include foo.c -o foo.s
 ```
 
 A trailing "`-`" for `<file>` reads from stdin.

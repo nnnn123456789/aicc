@@ -25,7 +25,7 @@ make selfhost         # recompila aicc con aicc dos veces y compara
 Compilar y ejecutar un programa:
 
 ```sh
-./aicc hello.c > hello.s
+./aicc hello.c -o hello.s        # o: ./aicc hello.c > hello.s
 cc -o hello hello.s
 ./hello
 ```
@@ -33,7 +33,13 @@ cc -o hello hello.s
 Modo en línea para experimentar rápido:
 
 ```sh
-./aicc -e 'int main() { return 42; }' > tmp.s && cc -o t tmp.s && ./t; echo $?
+./aicc -e 'int main() { return 42; }' -o tmp.s && cc -o t tmp.s && ./t; echo $?
+```
+
+Añadir más rutas para los encabezados del sistema con `-I`:
+
+```sh
+./aicc -I vendor/include foo.c -o foo.s
 ```
 
 Un «`-`» en lugar de `<file>` lee desde la entrada estándar.

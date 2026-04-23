@@ -23,7 +23,7 @@ make selfhost         # aicc で aicc を 2 回ビルドし直して比較
 プログラムをコンパイルして実行する:
 
 ```sh
-./aicc hello.c > hello.s
+./aicc hello.c -o hello.s        # または ./aicc hello.c > hello.s
 cc -o hello hello.s
 ./hello
 ```
@@ -31,7 +31,13 @@ cc -o hello hello.s
 インラインモードでちょっと試す:
 
 ```sh
-./aicc -e 'int main() { return 42; }' > tmp.s && cc -o t tmp.s && ./t; echo $?
+./aicc -e 'int main() { return 42; }' -o tmp.s && cc -o t tmp.s && ./t; echo $?
+```
+
+システムヘッダの検索パスを `-I` で追加する:
+
+```sh
+./aicc -I vendor/include foo.c -o foo.s
 ```
 
 `<file>` の位置で「`-`」を渡すと標準入力から読む。

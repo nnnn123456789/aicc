@@ -1217,6 +1217,27 @@ int main() {
 }
 '
 
+# -o <file> writes assembly to a file instead of stdout;
+# -I <path> adds a search directory for `#include <...>`.
+mkdir -p tmp_incdir
+echo '#define ANSWER 42' > tmp_incdir/bundle.h
+if "$AICC" -I tmp_incdir -o tmp_cli.s -e '#include <bundle.h>
+int main() { return ANSWER; }' && cc -o tmp_cli tmp_cli.s; then
+    ./tmp_cli
+    actual=$?
+    if [ "$actual" = "42" ]; then
+        echo "OK (cli): -o + -I => $actual"
+        pass=$((pass+1))
+    else
+        echo "FAIL (cli): -o + -I => $actual, expected 42"
+        fail=$((fail+1))
+    fi
+else
+    echo "FAIL (cli): aicc -o / -I pipeline errored"
+    fail=$((fail+1))
+fi
+rm -rf tmp_incdir tmp_cli.s tmp_cli
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -22,7 +22,7 @@ make selfhost         # 用 aicc 重新编译 aicc 两次,并对比两代产物
 编译并运行一个程序:
 
 ```sh
-./aicc hello.c > hello.s
+./aicc hello.c -o hello.s        # 也可写 ./aicc hello.c > hello.s
 cc -o hello hello.s
 ./hello
 ```
@@ -30,7 +30,13 @@ cc -o hello hello.s
 用 `-e` 跑一段内联源码:
 
 ```sh
-./aicc -e 'int main() { return 42; }' > tmp.s && cc -o t tmp.s && ./t; echo $?
+./aicc -e 'int main() { return 42; }' -o tmp.s && cc -o t tmp.s && ./t; echo $?
+```
+
+用 `-I` 增加额外的系统头搜索路径:
+
+```sh
+./aicc -I vendor/include foo.c -o foo.s
 ```
 
 `<file>` 位置传 "`-`" 可从 stdin 读取源码。

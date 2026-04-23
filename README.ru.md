@@ -25,7 +25,7 @@ make selfhost         # пересобрать aicc самим aicc дважды
 Скомпилировать и запустить программу:
 
 ```sh
-./aicc hello.c > hello.s
+./aicc hello.c -o hello.s        # или: ./aicc hello.c > hello.s
 cc -o hello hello.s
 ./hello
 ```
@@ -33,7 +33,13 @@ cc -o hello hello.s
 Режим inline для быстрых экспериментов:
 
 ```sh
-./aicc -e 'int main() { return 42; }' > tmp.s && cc -o t tmp.s && ./t; echo $?
+./aicc -e 'int main() { return 42; }' -o tmp.s && cc -o t tmp.s && ./t; echo $?
+```
+
+Добавить пути поиска системных заголовков через `-I`:
+
+```sh
+./aicc -I vendor/include foo.c -o foo.s
 ```
 
 «`-`» на месте `<file>` читает со stdin.
