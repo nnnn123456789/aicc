@@ -942,6 +942,23 @@ assert_raw 20 '
 int main() { return MAX(10, 20); }
 '
 
+# anonymous struct / union: fields of the nested aggregate are
+# reachable directly on the outer struct.
+assert_raw 12 '
+struct V {
+    int tag;
+    union { int i; char *s; };
+};
+int main() { struct V v; v.tag = 1; v.i = 12; return v.i; }
+'
+assert_raw 42 '
+struct Pair {
+    struct { int x; int y; };
+    int z;
+};
+int main() { struct Pair p; p.x = 10; p.y = 12; p.z = 20; return p.x + p.y + p.z; }
+'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

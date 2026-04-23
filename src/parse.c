@@ -721,20 +721,40 @@ static Type *enum_specifier(Token **rest, Token *tok) {
 // struct-members = (declspec declarator ("," declarator)* ";")* "}"
 // For unions, all members share offset 0 and the size is the max;
 // for structs they pack sequentially honoring each member's alignment.
+// Append `src` as a new anonymous member: the nested aggregate is not
+// flattened here; layout code below uses the outer struct's offset
+// plus each sub-member's own offset to resolve `a.sub_field` in
+// find_member_opt (which we extend to recurse).
+static Member *push_member(Member *cur, Type *mty, Token *name) {
+    Member *m = calloc(1, sizeof(Member));
+    m->ty = mty;
+    m->name = name;
+    cur->next = m;
+    return m;
+}
+
 static void struct_members(Token **rest, Token *tok, Type *ty) {
     Member head = {0};
     Member *cur = &head;
 
     while (!equal(tok, "}")) {
         Type *basety = declspec(&tok, tok, NULL);
+
+        // Anonymous nested struct/union: `struct { … };` with no
+        // declarator inside an outer struct. Represented as an
+        // un-named member whose type is the nested struct.
+        if (equal(tok, ";") && basety->kind == TY_STRUCT && !basety->name) {
+            cur = push_member(cur, basety, NULL);
+            tok = tok->next;
+            continue;
+        }
+
         int first = 1;
         while (!equal(tok, ";")) {
             if (!first) tok = skip(tok, ",");
             first = 0;
-            Member *m = calloc(1, sizeof(Member));
-            m->ty = declarator(&tok, tok, basety);
-            m->name = m->ty->name;
-            cur = cur->next = m;
+            Type *mty = declarator(&tok, tok, basety);
+            cur = push_member(cur, mty, mty->name);
         }
         tok = tok->next;  // consume ';'
     }
@@ -1525,11 +1545,9 @@ static Node *unary(Token **rest, Token *tok) {
 }
 
 static Member *find_member(Type *ty, Token *tok) {
-    for (Member *m = ty->members; m; m = m->next)
-        if (m->name->len == tok->len && !memcmp(m->name->loc, tok->loc, tok->len))
-            return m;
-    error_tok(tok, "no such member");
-    return NULL;
+    Member *m = find_member_opt(ty, tok);
+    if (!m) error_tok(tok, "no such member");
+    return m;
 }
 
 static Node *struct_ref(Node *lhs, Token *ident) {
@@ -1796,10 +1814,22 @@ static void add_reloc(Obj *var, int offset, char *label, long addend) {
 }
 
 static Member *find_member_opt(Type *ty, Token *tok) {
-    for (Member *m = ty->members; m; m = m->next)
-        if (m->name->len == tok->len &&
-            !memcmp(m->name->loc, tok->loc, tok->len))
-            return m;
+    for (Member *m = ty->members; m; m = m->next) {
+        if (m->name) {
+            if (m->name->len == tok->len &&
+                !memcmp(m->name->loc, tok->loc, tok->len))
+                return m;
+            continue;
+        }
+        // Anonymous nested struct/union: recurse and combine offsets.
+        Member *inner = find_member_opt(m->ty, tok);
+        if (inner) {
+            Member *syn = calloc(1, sizeof(Member));
+            *syn = *inner;
+            syn->offset = m->offset + inner->offset;
+            return syn;
+        }
+    }
     return NULL;
 }
 

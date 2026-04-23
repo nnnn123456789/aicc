@@ -48,7 +48,7 @@ Ein „`-`" anstelle von `<file>` liest von stdin.
 |---|---|
 | Skalare | `void`, `char` (1 Byte), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` liefert `bool`/`true`/`false`. |
 | Abgeleitet | Zeiger, Arrays (mehrdimensional), Funktionszeiger |
-| Aggregate | `struct` und `union` (mit Tags, Vorwärtsdeklarationen, Rekursion wie `struct Cell { struct Cell *next; }`) |
+| Aggregate | `struct` und `union` (mit Tags, Vorwärtsdeklarationen, Rekursion wie `struct Cell { struct Cell *next; }`, und anonym verschachtelte `struct { ... };` / `union { ... };`, deren Felder direkt am äußeren Aggregat erreichbar sind) |
 | Benannt | `typedef`, `enum` |
 | Qualifizierer | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (werden geparst, aber ignoriert — Arithmetik ist immer vorzeichenbehaftet) |
 | Speicherklassen | `static` (Datei- und Funktionsbereich), `extern` |

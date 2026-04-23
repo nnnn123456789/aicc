@@ -48,7 +48,7 @@ Un « `-` » en position de `<file>` lit depuis l'entrée standard.
 |---|---|
 | Scalaires | `void`, `char` (1 octet), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` fournit `bool`/`true`/`false`. |
 | Dérivés | pointeurs, tableaux (multi-dimensionnels), pointeurs de fonction |
-| Agrégats | `struct` et `union` (avec étiquettes, déclarations avant, récursion du type `struct Cell { struct Cell *next; }`) |
+| Agrégats | `struct` et `union` (avec étiquettes, déclarations avant, récursion du type `struct Cell { struct Cell *next; }`, ainsi que `struct { ... };` / `union { ... };` anonymes imbriqués dont les membres sont accessibles directement sur l'agrégat extérieur) |
 | Nommés | `typedef`, `enum` |
 | Qualificateurs | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (analysés, ignorés — l'arithmétique est toujours signée) |
 | Classes de stockage | `static` (portée fichier et fonction), `extern` |
