@@ -92,6 +92,8 @@ char msg[] = "hello";           // arreglo de char desde literal
 char *tbl[] = {"a", "b", "c"};  // arreglo de punteros a literales
 struct Point p = {.y = 7, .x = 5};  // inicializador designado de struct
 static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
+int *p = (int[]){10, 20, 30};        // literal compuesto (anónimo)
+f(&(struct Point){5, 7});            // dirección de un literal compuesto
 ```
 
 Las declaraciones locales admiten las mismas formas entre llaves
@@ -194,8 +196,7 @@ completa de 305 tests con
 - **Almacenamiento / enlace**: sin `extern` con inicializador; sin
   arreglos estáticos locales con inicializadores designados (los
   posicionales sí).
-- **Operadores**: sin literales compuestos `(T){…}`, sin dirección
-  de etiqueta `&&label`.
+- **Operadores**: sin dirección de etiqueta `&&label`.
 - **Funciones**: sin paso/retorno de estructuras por valor, sin
   `inline`, sin funciones anidadas.
 - **Optimización**: ninguna. Cada expresión pasa por la pila

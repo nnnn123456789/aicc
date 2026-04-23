@@ -913,6 +913,25 @@ assert 8 'long x = 8; typeof(x) y = x; return y;'
 # typeof can be used inside a pointer declarator
 assert 10 'int x = 10; typeof(x) *p = &x; return *p;'
 
+# compound literals
+assert 10 'int *p = (int[]){10, 20, 30}; return p[0];'
+assert 30 'int *p = (int[]){10, 20, 30}; return p[2];'
+assert 6 'return ((int[]){1, 2, 3})[0] + ((int[]){1, 2, 3})[1] + ((int[]){1, 2, 3})[2];'
+
+assert_raw 12 '
+struct Point { int x; int y; };
+int sum(struct Point *p) { return p->x + p->y; }
+int main() { return sum(&(struct Point){5, 7}); }
+'
+
+assert_raw 15 '
+struct S { int a; int b; };
+int main() {
+    struct S s = (struct S){.a = 3, .b = 12};
+    return s.a + s.b;
+}
+'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

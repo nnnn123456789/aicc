@@ -92,6 +92,8 @@ char msg[] = "hello";           // tableau de char à partir d'un littéral
 char *tbl[] = {"a", "b", "c"};  // tableau de pointeurs vers littéraux
 struct Point p = {.y = 7, .x = 5};  // initialiseur désigné de struct
 static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
+int *p = (int[]){10, 20, 30};        // littéral composé (anonyme)
+f(&(struct Point){5, 7});            // adresse d'un littéral composé
 ```
 
 Les déclarations locales supportent les mêmes formes entre accolades
@@ -193,8 +195,7 @@ aussi toute la suite de 305 tests avec
 - **Stockage / liaison** : pas de `extern` avec initialiseur ; pas
   de tableaux statiques locaux avec initialiseurs désignés
   (positionnels OK).
-- **Opérateurs** : pas de littéraux composés `(T){…}`, pas
-  d'adresse-étiquette `&&label`.
+- **Opérateurs** : pas d'adresse-étiquette `&&label`.
 - **Fonctions** : pas de passage/retour de structs par valeur, pas
   de `inline`, pas de fonctions imbriquées.
 - **Optimisation** : aucune. Chaque expression passe par la pile

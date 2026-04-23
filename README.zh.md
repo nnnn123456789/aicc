@@ -86,6 +86,8 @@ char msg[] = "hello";           // 从字符串字面量初始化 char 数组
 char *tbl[] = {"a", "b", "c"};  // 字符串指针数组
 struct Point p = {.y = 7, .x = 5};  // 结构体指定初始化器
 static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
+int *p = (int[]){10, 20, 30};        // 复合字面量(匿名)
+f(&(struct Point){5, 7});            // 对复合字面量取地址
 ```
 
 局部声明支持同样的大括号形式(数组和结构体);结构体大括号初始化
@@ -163,7 +165,7 @@ stage3/aicc  ← stage2/aicc
   `unsigned` / `signed` 虽然能解析但按有符号处理。
 - **存储类 / 链接**: `extern` 不支持带初始化器;函数级静态数组不
   支持指定初始化器(位置初始化可用)。
-- **运算符**: 无复合字面量 `(T){…}`,无 labelled-address `&&label`。
+- **运算符**: 无 labelled-address `&&label`。
 - **函数**: 不支持按值传参/返回结构体,无 `inline`,无嵌套函数。
 - **优化**: 无。每个表达式都经过 push/pop 栈;每个值载入时符号扩
   展为 64 位,存入时再截断。代码体积大但语义正确。

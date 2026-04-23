@@ -92,6 +92,8 @@ char msg[] = "hello";           // char-Array aus Stringliteral
 char *tbl[] = {"a", "b", "c"};  // Array von String-Zeigern
 struct Point p = {.y = 7, .x = 5};  // benannter Struct-Initialisierer
 static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
+int *p = (int[]){10, 20, 30};        // Compound-Literal (anonym)
+f(&(struct Point){5, 7});            // Adresse eines Compound-Literals
 ```
 
 Lokale Deklarationen unterstützen dieselben Klammerformen (Arrays und
@@ -192,8 +194,7 @@ zudem die volle 305-Fälle-Testsuite, wenn sie mit
 - **Speicher / Linkage**: kein `extern` mit Initialisierer; keine
   funktionslokalen statischen Arrays mit benannten Initialisierern
   (positionell geht).
-- **Operatoren**: keine compound literals `(T){…}`, kein
-  Label-Adress-Operator `&&label`.
+- **Operatoren**: kein Label-Adress-Operator `&&label`.
 - **Funktionen**: kein Übergeben/Zurückgeben von Structs als Wert,
   kein `inline`, keine verschachtelten Funktionen.
 - **Optimierung**: keine. Jeder Ausdruck geht über einen Push/Pop-

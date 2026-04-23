@@ -1379,12 +1379,114 @@ static Node *mul(Token **rest, Token *tok) {
 static Node *postfix(Token **rest, Token *tok);
 static Node *funcall(Node *fn, Token **rest, Token *tok);
 
+// Parse a compound literal: tok is at '{' and ty is the target type.
+// Produces: ( v.m1=e1, v[0]=e0, ..., v )   — a comma chain that ends
+// in the anonymous local, so evaluating the expression leaves the
+// fresh value (its address) in x0.
+static Node *compound_literal(Token **rest, Token *tok, Type *ty) {
+    Token *start = tok;
+    Obj *var = new_lvar("", ty);
+
+    if (ty->kind == TY_ARRAY) {
+        tok = skip(tok, "{");
+        Node *exprs[256];
+        int count = 0;
+        if (!equal(tok, "}")) {
+            for (;;) {
+                if (count >= 256) error_tok(tok, "too many initializers");
+                exprs[count++] = assign(&tok, tok);
+                if (equal(tok, ",") && equal(tok->next, "}")) tok = tok->next;
+                if (!equal(tok, ",")) break;
+                tok = tok->next;
+            }
+        }
+        *rest = skip(tok, "}");
+
+        if (ty->array_len == 0) {
+            ty->array_len = count;
+            ty->size = ty->base->size * count;
+        }
+
+        // Build right-associative comma chain ending in `var`.
+        Node *chain = new_var_node(var, start);
+        for (int i = ty->array_len - 1; i >= 0; i--) {
+            Node *elem = new_unary(
+                ND_DEREF,
+                new_add(new_var_node(var, start), new_num(i, start), start),
+                start);
+            Node *rhs = i < count ? exprs[i] : new_num(0, start);
+            Node *as = new_binary(ND_ASSIGN, elem, rhs, start);
+            chain = new_binary(ND_COMMA, as, chain, start);
+        }
+        return chain;
+    }
+
+    if (ty->kind == TY_STRUCT) {
+        tok = skip(tok, "{");
+
+        Member *targets[256];
+        Node *inits[256];
+        int count = 0;
+        Member *m = ty->members;
+        if (!equal(tok, "}")) {
+            for (;;) {
+                if (count >= 256) error_tok(tok, "too many initializers");
+                Member *target;
+                if (equal(tok, ".")) {
+                    Token *name = tok->next;
+                    target = find_member_opt(ty, name);
+                    if (!target) error_tok(name, "unknown struct member");
+                    tok = skip(name->next, "=");
+                    m = target->next;
+                } else {
+                    if (!m) error_tok(tok, "too many struct initializers");
+                    target = m;
+                    m = m->next;
+                }
+                inits[count] = assign(&tok, tok);
+                targets[count] = target;
+                count++;
+                if (equal(tok, ",") && equal(tok->next, "}")) tok = tok->next;
+                if (!equal(tok, ",")) break;
+                tok = tok->next;
+            }
+        }
+        *rest = skip(tok, "}");
+
+        // Zero-fill every member, then apply each init.
+        Node *chain = new_var_node(var, start);
+
+        for (int k = count - 1; k >= 0; k--) {
+            Node *var_node = new_var_node(var, start);
+            Node *mem = new_unary(ND_MEMBER, var_node, start);
+            mem->member = targets[k];
+            Node *as = new_binary(ND_ASSIGN, mem, inits[k], start);
+            chain = new_binary(ND_COMMA, as, chain, start);
+        }
+        for (Member *mm = ty->members; mm; mm = mm->next) {
+            Node *var_node = new_var_node(var, start);
+            Node *mem = new_unary(ND_MEMBER, var_node, start);
+            mem->member = mm;
+            Node *as = new_binary(ND_ASSIGN, mem, new_num(0, start), start);
+            chain = new_binary(ND_COMMA, as, chain, start);
+        }
+        return chain;
+    }
+
+    error_tok(tok, "compound literal on unsupported type");
+    return NULL;
+}
+
 static Node *unary(Token **rest, Token *tok) {
-    // C-style cast: `(type-name) unary`. Recognized when `(` is
-    // immediately followed by a type keyword or a typedef name.
+    // C-style cast or compound literal: `(type-name) ...`. We recognise
+    // this when `(` is immediately followed by a type keyword or a
+    // typedef name. If the `)` is followed by `{`, it's a compound
+    // literal; otherwise a normal cast.
     if (equal(tok, "(") && is_typename(tok->next)) {
         Type *ty = typename(&tok, tok->next);
         tok = skip(tok, ")");
+        if (equal(tok, "{"))
+            return compound_literal(rest, tok, ty);
         Node *inner = unary(rest, tok);
         add_type(inner);
         // A cast node shares the child's evaluation but adopts the new

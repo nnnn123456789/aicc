@@ -88,6 +88,8 @@ char msg[] = "hello";           // char array from string literal
 char *tbl[] = {"a", "b", "c"};  // array of string-literal pointers
 struct Point p = {.y = 7, .x = 5};  // designated struct initializer
 static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
+int *p = (int[]){10, 20, 30};        // compound literal (anonymous)
+f(&(struct Point){5, 7});            // compound literal, taken by address
 ```
 
 Local declarations support the same brace forms (for arrays and
@@ -178,8 +180,7 @@ test suite when plugged into `AICC=./stage2/aicc ./test/test.sh`.
   `unsigned`/`signed` are accepted but treated identically to signed.
 - **Storage / linkage**: no `extern` with initialiser, no `static`
   local arrays with designated initialisers (positional works).
-- **Operators**: no compound literals `(T){…}`, no labelled-address
-  `&&label`.
+- **Operators**: no labelled-address `&&label`.
 - **Functions**: no passing/returning structs by value, no `inline`,
   no nested functions.
 - **Optimisation**: none. Every expression goes through the
