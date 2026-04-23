@@ -891,6 +891,21 @@ int a[] = {[0] = 1, [2] = 2, [4] = 4};
 int main() { return a[0] + a[2] + a[4]; }
 '
 
+# nested multi-dim array initializers (global)
+assert_raw 21 '
+int m[2][3] = {{1, 2, 3}, {4, 5, 6}};
+int main() { return m[0][0] + m[0][1] + m[0][2] + m[1][0] + m[1][1] + m[1][2]; }
+'
+assert_raw 6 '
+int m[2][3] = {{1, 2, 3}, {4, 5, 6}};
+int main() { return m[1][2]; }
+'
+# partial nested init — missing sub-inits are zero
+assert_raw 6 '
+int m[3][2] = {{1, 2}, {3}, {}};
+int main() { return m[0][0] + m[1][0] + m[2][1] + m[0][1]; }
+'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'
