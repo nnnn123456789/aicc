@@ -267,8 +267,11 @@ completa de 305 tests con
 - **Optimización**: ninguna. Cada expresión pasa por la pila
   push/pop; cada valor se sign-extiende a 64 bits al cargar y se
   trunca al almacenar. El código es grande pero correcto.
-- **Info de depuración**: no se emite DWARF; `lldb` no verá números
-  de línea.
+- **Info de depuración**: sólo números de línea DWARF (directivas
+  `.file` / `.loc` por sentencia, que el ensamblador del sistema
+  convierte en una tabla `__debug_line` en el Mach-O). Suficiente
+  para que `lldb` ponga breakpoints por línea C; sin info de
+  variables ni de tipos.
 - **Recuperación de errores**: el primer error es fatal.
 - **Diagnósticos**: los errores llevan prefijo
   `path:line:col: error: ...` con la línea fuente ofensora y un `^`

@@ -669,7 +669,24 @@ static void gen_expr(Node *node) {
     error_tok(node->tok, "invalid node kind");
 }
 
+// Emit a DWARF-line directive for the source line this statement
+// starts at. The assembler turns these into a `__debug_line` table
+// inside the Mach-O object, which lldb consumes for breakpoints and
+// stack traces. `.file 1` is declared once at the top of the text
+// section; statements from other translation units (headers, `-e`
+// input) share that file number — the line numbers are still right,
+// only the path attribution is approximate.
+static int last_loc_line;
+static void emit_loc(Node *node) {
+    if (!node || !node->tok || !node->tok->line_no) return;
+    int line = node->tok->line_no;
+    if (line == last_loc_line) return;
+    last_loc_line = line;
+    printf("    .loc 1 %d\n", line);
+}
+
 static void gen_stmt(Node *node) {
+    emit_loc(node);
     switch (node->kind) {
     case ND_EXPR_STMT:
         gen_expr(node->lhs);
@@ -861,6 +878,18 @@ static void emit_data(Obj *prog) {
     }
 }
 
+// Pick a file path to tag every `.loc 1 N` with. We prefer the
+// first function body's token (same file most source came from);
+// fall back to a placeholder so assembly without a real origin
+// still validates through `as`.
+static const char *pick_source_file(Obj *prog) {
+    for (Obj *fn = prog; fn; fn = fn->next) {
+        if (fn->is_function && fn->body && fn->body->tok && fn->body->tok->file)
+            return fn->body->tok->file;
+    }
+    return "<source>";
+}
+
 static void emit_text(Obj *prog) {
     int first = 1;
     for (Obj *fn = prog; fn; fn = fn->next) {
@@ -868,6 +897,7 @@ static void emit_text(Obj *prog) {
         if (!fn->body) continue;  // extern / implicit declaration, no body
         if (first) {
             printf(".section __TEXT,__text\n");
+            printf(".file 1 \"%s\"\n", pick_source_file(prog));
             first = 0;
         }
 

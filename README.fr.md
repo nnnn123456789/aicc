@@ -268,8 +268,11 @@ aussi toute la suite de 305 tests avec
   push/pop ; chaque valeur est étendue en signe à 64 bits au
   chargement et tronquée au stockage. Le code est volumineux mais
   correct.
-- **Infos de debug** : pas d'émission DWARF ; `lldb` ne verra pas
-  les numéros de ligne.
+- **Infos de debug** : uniquement les numéros de ligne DWARF
+  (directives `.file` / `.loc` par instruction source, que le `as`
+  système transforme en table `__debug_line` dans le Mach-O).
+  Suffit pour poser des points d'arrêt `lldb` ; pas d'info
+  variables/types.
 - **Récupération d'erreurs** : la première erreur est fatale.
 - **Diagnostics** : les erreurs incluent `path:line:col: error: ...`
   avec la ligne source fautive ré-affichée et un `^` en dessous.

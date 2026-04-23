@@ -264,8 +264,10 @@ zudem die volle 305-Fälle-Testsuite, wenn sie mit
 - **Optimierung**: keine. Jeder Ausdruck geht über einen Push/Pop-
   Stack; jeder Wert wird beim Laden auf 64 Bit vorzeichenerweitert
   und beim Speichern abgeschnitten. Code ist groß, aber korrekt.
-- **Debug-Info**: keine DWARF-Emission; `lldb` sieht keine
-  Zeilennummern.
+- **Debug-Info**: nur DWARF-Zeilennummern (`.file` / `.loc` je
+  Quellanweisung, die der System-Assembler in eine
+  `__debug_line`-Tabelle im Mach-O übersetzt). Genügt für
+  `lldb`-Breakpoints nach C-Zeile; keine Variablen-/Typ-Info.
 - **Fehlerbehandlung**: der erste Fehler ist fatal.
 - **Diagnosen**: Fehler haben das Präfix `path:line:col: error: ...`,
   mit der fehlerhaften Quellzeile und einem `^`-Caret darunter. Es

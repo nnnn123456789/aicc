@@ -252,7 +252,11 @@ test suite when plugged into `AICC=./stage2/aicc ./test/test.sh`.
 - **Optimisation**: none. Every expression goes through the
   push/pop stack; every value is sign-extended to 64 bits at load
   and truncated at store. Code is large but correct.
-- **Debug info**: no DWARF emission; `lldb` won't see line numbers.
+- **Debug info**: DWARF line numbers only (`.file` + `.loc`
+  directives per source statement, which the system assembler turns
+  into a `__debug_line` table in the Mach-O). Enough for `lldb` to
+  set breakpoints by C source line; variable / type info is not
+  emitted.
 - **Error recovery**: the first error is fatal.
 - **Diagnostics**: errors include `path:line:col: error: ...` with
   the offending source line echoed and a `^` caret underneath. There
