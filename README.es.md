@@ -148,11 +148,14 @@ que `printf("%d\n", 42)` realmente llega al `printf` de libc. La
 recepción de variádicos usa un `va_list`/`va_start`/`va_arg`/`va_end`
 integrado (desde `<stdarg.h>`).
 
-Los structs ≤ 16 bytes se pueden pasar y devolver por valor: se
-reparten en 1 o 2 GPR consecutivos (primero los 8 bytes bajos), y
-al retornar el llamador derrama `x0`/`x1` a un emplazamiento
-relativo a x29 para que el resultado actúe como cualquier lvalue
-de struct.
+Structs de cualquier tamaño pueden pasarse y devolverse por valor.
+Dos rutas según AAPCS64: ≤ 16 bytes — se reparten en 1 o 2 GPR
+consecutivos (primero los 8 bytes bajos), y al retornar el llamador
+derrama `x0`/`x1` a un emplazamiento relativo a x29. > 16 bytes —
+ruta de "puntero oculto": el llamador memcopia el argumento a un
+buffer propio y pasa su dirección como puntero ordinario; al
+retornar, pasa al callee la dirección del buffer de destino en
+`x8` y el callee escribe ahí directamente antes de `ret`.
 
 Las definiciones de función al estilo K&R también se aceptan:
 
@@ -259,10 +262,8 @@ completa de 305 tests con
 - **Almacenamiento / enlace**: sin `extern` con inicializador; sin
   arreglos estáticos locales con inicializadores designados (los
   posicionales sí).
-- **Funciones**: pasar y devolver estructuras por valor solo
-  funciona con ≤ 16 bytes (ruta por registros AAPCS64); agregados
-  más grandes aún no se manejan. Sin `inline`, sin funciones
-  anidadas.
+- **Funciones**: sin `inline`, sin funciones anidadas. (Structs de
+  cualquier tamaño soportados al paso/retorno por valor.)
 - **Optimización**: ninguna. Cada expresión pasa por la pila
   push/pop; cada valor se sign-extiende a 64 bits al cargar y se
   trunca al almacenar. El código es grande pero correcto.

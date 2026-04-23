@@ -1126,6 +1126,24 @@ int main() {
     return s.x + s.y;
 }
 '
+# Large-struct by-value: AAPCS64 hidden-pointer path. Callee writes
+# the return value via x8; caller memcpys args > 16 B into a
+# scratch and passes &scratch as a plain pointer arg.
+assert_raw 60 '
+struct R { int a; int b; int c; int d; int e; };   // 20 bytes
+struct R mk(int x) { struct R r; r.a = x; r.b = x+1; r.c = x+2; r.d = x+3; r.e = x+4; return r; }
+int sum(struct R r) { return r.a + r.b + r.c + r.d + r.e; }
+int main() { struct R r = mk(10); return sum(r); }
+'
+assert_raw 11 '
+struct W { long a; long b; long c; };  // 24 bytes
+struct W id(struct W w) { return w; }
+int main() {
+    struct W w; w.a = 2; w.b = 3; w.c = 6;
+    struct W v = id(w);
+    return (int)(v.a + v.b + v.c);
+}
+'
 
 # offsetof macro from <stddef.h>: &((T*)0)->m folds to the byte
 # offset at codegen time.

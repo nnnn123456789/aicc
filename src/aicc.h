@@ -132,6 +132,8 @@ struct Obj {
     Node *body;
     Obj *locals;
     int stack_size;
+    int ret_ptr_offset;  // x29-relative slot that saves x8 at entry
+                         // when the callee returns a struct > 16 B
 
     // global var
     int is_static;        // don't export

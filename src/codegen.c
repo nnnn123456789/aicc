@@ -126,6 +126,23 @@ static void pop(const char *reg) {
     printf("    ldr %s, [sp], #16\n", reg);
 }
 
+static int label_count(void);
+
+// Inline memcpy of `size` bytes from x0 to x1. Used by struct copy
+// paths (assignment, struct-by-value arg/return lowering).
+static void copy_struct_bytes_x0_to_x1(int size) {
+    int c = label_count();
+    printf("    mov x2, #0\n");
+    printf("L.cpy.%d:\n", c);
+    printf("    cmp x2, #%d\n", size);
+    printf("    b.ge L.cpyend.%d\n", c);
+    printf("    ldrb w3, [x0, x2]\n");
+    printf("    strb w3, [x1, x2]\n");
+    printf("    add x2, x2, #1\n");
+    printf("    b L.cpy.%d\n", c);
+    printf("L.cpyend.%d:\n", c);
+}
+
 static void gen_expr(Node *node);
 static void gen_stmt(Node *node);
 
@@ -144,8 +161,23 @@ static void assign_ret_buf_offsets(Node *node, Obj *fn) {
     if (!node) return;
     if (node->kind == ND_FUNCALL &&
         node->ty && node->ty->kind == TY_STRUCT) {
-        fn->stack_size = cg_align_to(fn->stack_size + 16, 16);
+        // Size the scratch to fit the actual return struct. The
+        // ≤16 B register path only writes 16 bytes, the hidden-
+        // pointer path writes sizeof(struct).
+        int sz = node->ty->size <= 16 ? 16 : cg_align_to(node->ty->size, 16);
+        fn->stack_size = cg_align_to(fn->stack_size + sz, 16);
         node->ret_buf_offset = fn->stack_size;
+    }
+    // Any struct arg bigger than 16 B also needs a caller-side
+    // buffer: we memcpy the struct there and pass its address.
+    if (node->kind == ND_FUNCALL) {
+        for (Node *a = node->args; a; a = a->next) {
+            if (a->ty && a->ty->kind == TY_STRUCT && a->ty->size > 16) {
+                int sz = cg_align_to(a->ty->size, 16);
+                fn->stack_size = cg_align_to(fn->stack_size + sz, 16);
+                a->ret_buf_offset = fn->stack_size;
+            }
+        }
     }
     assign_ret_buf_offsets(node->lhs, fn);
     assign_ret_buf_offsets(node->rhs, fn);
@@ -380,17 +412,7 @@ static void gen_expr(Node *node) {
             push();
             gen_expr(node->rhs);         // x0 = rhs address (struct decays to address via load's skip)
             pop("x1");                    // x1 = lhs address
-            int size = node->ty->size;
-            int c = label_count();
-            printf("    mov x2, #0\n");
-            printf("L.cpy.%d:\n", c);
-            printf("    cmp x2, #%d\n", size);
-            printf("    b.ge L.cpyend.%d\n", c);
-            printf("    ldrb w3, [x0, x2]\n");
-            printf("    strb w3, [x1, x2]\n");
-            printf("    add x2, x2, #1\n");
-            printf("    b L.cpy.%d\n", c);
-            printf("L.cpyend.%d:\n", c);
+            copy_struct_bytes_x0_to_x1(node->ty->size);
             return;
         }
         gen_addr(node->lhs);
@@ -492,8 +514,16 @@ static void gen_expr(Node *node) {
         for (Node *a = node->args; a; a = a->next, i++) {
             gen_expr(a);
             int is_struct_arg = a->ty && a->ty->kind == TY_STRUCT;
-            if (is_struct_arg && a->ty->size > 16)
-                error_tok(a->tok, "struct args > 16 bytes not supported");
+            // Large struct args (> 16 B) go through a caller-side
+            // buffer: memcpy the struct, and treat the buffer's
+            // address as an ordinary pointer-sized argument. This
+            // mirrors AAPCS64's aggregate-by-reference path.
+            if (is_struct_arg && a->ty->size > 16) {
+                printf("    sub x1, x29, #%d\n", a->ret_buf_offset);
+                copy_struct_bytes_x0_to_x1(a->ty->size);
+                printf("    sub x0, x29, #%d\n", a->ret_buf_offset);
+                is_struct_arg = 0;       // fall through to pointer-arg path
+            }
             if (i < fixed_limit) {
                 if (is_struct_arg) {
                     // x0 holds &struct. Load one or two 8-byte words and
@@ -533,6 +563,15 @@ static void gen_expr(Node *node) {
         int n_fixed_to_pop = pushed - (is_direct ? 0 : 1);
         for (int k = n_fixed_to_pop - 1; k >= 0; k--) pop(argreg[k]);
 
+        // Large-struct return: AAPCS64 routes the destination through
+        // x8 (the "indirect result location"). Point it at the scratch
+        // slot we reserved, so the callee writes sizeof(struct) bytes
+        // straight there.
+        int big_struct_ret =
+            node->ty && node->ty->kind == TY_STRUCT && node->ty->size > 16;
+        if (big_struct_ret)
+            printf("    sub x8, x29, #%d\n", node->ret_buf_offset);
+
         if (is_direct) {
             printf("    bl _%s\n", node->lhs->var->name);
         } else {
@@ -543,19 +582,20 @@ static void gen_expr(Node *node) {
         if (var_space)
             printf("    add sp, sp, #%d\n", var_space);
 
-        // Struct return value: callee placed up to 16 bytes in
-        // x0/x1. Spill them into a pre-assigned x29-relative scratch
-        // slot so the return value's address is stable across any
-        // intervening push/pop (e.g. an enclosing ND_ASSIGN that has
-        // already pushed the lhs address). Size was validated and the
-        // offset was reserved by the pre-pass in emit_text.
+        // Struct return value:
+        //   size ≤ 16: callee placed up to 16 bytes in x0/x1. Spill
+        //     them into the x29-relative scratch so the return value's
+        //     address is stable across enclosing push/pop sequences.
+        //   size > 16: the scratch already holds the struct (the
+        //     callee wrote directly to [x8]); just hand the caller the
+        //     scratch's address in x0.
         if (node->ty && node->ty->kind == TY_STRUCT) {
-            if (node->ty->size > 16)
-                error_tok(node->tok, "struct return > 16 bytes not supported");
             int off = node->ret_buf_offset;
-            printf("    str x0, [x29, #-%d]\n", off);
-            if (node->ty->size > 8)
-                printf("    str x1, [x29, #-%d]\n", off - 8);
+            if (node->ty->size <= 16) {
+                printf("    str x0, [x29, #-%d]\n", off);
+                if (node->ty->size > 8)
+                    printf("    str x1, [x29, #-%d]\n", off - 8);
+            }
             printf("    sub x0, x29, #%d\n", off);
         }
         return;
@@ -637,18 +677,27 @@ static void gen_stmt(Node *node) {
     case ND_RETURN:
         if (node->lhs) {
             gen_expr(node->lhs);
-            // Struct-by-value return: x0 currently holds the address
-            // of the struct value; load the first 1-2 8-byte words
-            // into x0 (and x1) so the caller sees them per AAPCS64.
+            // Struct-by-value return:
+            //   size ≤ 16: pack the first 1-2 8-byte words into x0/x1
+            //     per the AAPCS64 register path.
+            //   size >16: copy the bytes to the caller-provided buffer
+            //     whose address we saved at prologue; leave that
+            //     address in x0 as a convenience.
             if (node->lhs->ty && node->lhs->ty->kind == TY_STRUCT) {
                 Type *rt = node->lhs->ty;
-                if (rt->size > 16)
-                    error_tok(node->tok, "struct return > 16 bytes not supported");
-                if (rt->size > 8) {
-                    printf("    ldr x1, [x0, #8]\n");
-                    printf("    ldr x0, [x0]\n");
+                if (rt->size <= 16) {
+                    if (rt->size > 8) {
+                        printf("    ldr x1, [x0, #8]\n");
+                        printf("    ldr x0, [x0]\n");
+                    } else {
+                        printf("    ldr x0, [x0]\n");
+                    }
                 } else {
-                    printf("    ldr x0, [x0]\n");
+                    printf("    ldr x1, [x29, #-%d]\n",
+                           current_fn->ret_ptr_offset);
+                    copy_struct_bytes_x0_to_x1(rt->size);
+                    printf("    ldr x0, [x29, #-%d]\n",
+                           current_fn->ret_ptr_offset);
                 }
             }
         }
@@ -828,6 +877,20 @@ static void emit_text(Obj *prog) {
         // funcalls; this must happen before we emit the prologue's
         // stack allocation.
         assign_ret_buf_offsets(fn->body, fn);
+
+        // If this function itself returns a struct > 16 B, AAPCS64
+        // hands the caller's buffer address to us in x8. Reserve an
+        // 8-byte local slot to save it — ND_RETURN loads it back when
+        // the function wants to deposit the return value.
+        Type *fn_rt = fn->ty && fn->ty->kind == TY_FUNC
+                          ? fn->ty->return_ty : NULL;
+        int returns_big_struct =
+            fn_rt && fn_rt->kind == TY_STRUCT && fn_rt->size > 16;
+        if (returns_big_struct) {
+            fn->stack_size = cg_align_to(fn->stack_size + 8, 16);
+            fn->ret_ptr_offset = fn->stack_size;
+        }
+
         fn->stack_size = cg_align_to(fn->stack_size, 16);
 
         if (!fn->is_static) printf(".globl _%s\n", fn->name);
@@ -838,21 +901,31 @@ static void emit_text(Obj *prog) {
         printf("    mov x29, sp\n");
         if (fn->stack_size) emit_sub_sp(fn->stack_size);
 
+        // Save x8 (the caller-supplied result buffer address) early —
+        // it must survive any intervening calls the function body makes.
+        if (returns_big_struct)
+            printf("    str x8, [x29, #-%d]\n", fn->ret_ptr_offset);
+
         int i = 0;
         for (Obj *p = fn->params; p; p = p->next) {
             if (p->ty->kind == TY_STRUCT) {
-                // A struct param arrives in 1 or 2 argregs. Store them
-                // back-to-back at the param's local slot. Consumes 2
-                // argreg slots when the struct crosses an 8-byte
-                // boundary.
-                if (p->ty->size > 16)
-                    error_tok(p->ty->name, "struct params > 16 bytes not supported");
-                emit_store_local(argreg[i], p->offset, 0, 0, 0);
-                if (p->ty->size > 8) {
-                    i++;
-                    // Second 8-byte chunk lives 8 bytes higher in the
-                    // struct, i.e. 8 bytes lower off x29.
-                    emit_store_local(argreg[i], p->offset - 8, 0, 0, 0);
+                // A struct param arrives differently depending on size:
+                //   ≤8 B: bytes in argreg[i].
+                //   9-16 B: two consecutive argregs (low, high).
+                //   >16 B: argreg[i] is a pointer to the caller's
+                //          buffer; memcpy the bytes into our local
+                //          slot so the rest of codegen sees a normal
+                //          local struct at p->offset.
+                if (p->ty->size > 16) {
+                    printf("    mov x0, %s\n", argreg[i]);
+                    printf("    sub x1, x29, #%d\n", p->offset);
+                    copy_struct_bytes_x0_to_x1(p->ty->size);
+                } else {
+                    emit_store_local(argreg[i], p->offset, 0, 0, 0);
+                    if (p->ty->size > 8) {
+                        i++;
+                        emit_store_local(argreg[i], p->offset - 8, 0, 0, 0);
+                    }
                 }
             } else if (p->ty->size == 1) {
                 emit_store_local(argreg32[i], p->offset, 1, 0, 0);

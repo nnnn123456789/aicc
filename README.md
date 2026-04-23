@@ -141,10 +141,14 @@ Apple's ABI, so `printf("%d\n", 42)` really calls libc `printf`.
 Variadic receivers work through a built-in `va_list`/`va_start`/
 `va_arg`/`va_end` (from `<stdarg.h>`).
 
-Structs ≤ 16 bytes may be passed and returned by value: they are
-split into one or two consecutive GPRs (low 8 bytes first), and on
-return the caller spills `x0`/`x1` into an x29-relative scratch so
-the result behaves like any other struct lvalue.
+Structs of any size may be passed and returned by value. Two paths
+per AAPCS64: structs ≤ 16 bytes are split into one or two
+consecutive GPRs (low 8 bytes first), and on return the caller
+spills `x0`/`x1` into an x29-relative scratch. Structs > 16 bytes
+take the hidden-pointer path — the caller memcpys the argument into
+a caller-side buffer and passes its address as an ordinary pointer,
+and for returns it hands the destination buffer to the callee in
+`x8`, which the callee writes to directly before `ret`.
 
 K&R old-style function definitions are accepted too:
 
@@ -243,10 +247,8 @@ test suite when plugged into `AICC=./stage2/aicc ./test/test.sh`.
 - **Types**: no `float`/`double`.
 - **Storage / linkage**: no `extern` with initialiser, no `static`
   local arrays with designated initialisers (positional works).
-- **Functions**: passing and returning structs by value works only
-  for structs ≤ 16 bytes (per the AAPCS64 register rule; larger
-  aggregates are not yet handled). No `inline`, no nested
-  functions.
+- **Functions**: no `inline`, no nested functions. (Structs of any
+  size can be passed and returned by value.)
 - **Optimisation**: none. Every expression goes through the
   push/pop stack; every value is sign-extended to 64 bits at load
   and truncated at store. Code is large but correct.

@@ -147,11 +147,15 @@ arguments variadiques sur la pile selon la convention d'Apple, donc
 réception de variadiques passe par un `va_list`/`va_start`/`va_arg`/
 `va_end` intégré (via `<stdarg.h>`).
 
-Les structs ≤ 16 octets peuvent être passés et retournés par valeur :
-ils sont découpés en un ou deux GPR consécutifs (8 octets de poids
-faible d'abord), et au retour l'appelant spille `x0`/`x1` dans un
-emplacement relatif à x29 pour que le résultat se comporte comme
-n'importe quelle lvalue de struct.
+Les structs de toute taille peuvent être passés et retournés par
+valeur. Deux chemins selon AAPCS64 : ≤ 16 octets — découpés en un
+ou deux GPR consécutifs (8 octets de poids faible d'abord), et au
+retour l'appelant spille `x0`/`x1` dans un emplacement relatif à
+x29. > 16 octets — chemin « pointeur caché » : l'appelant memcpy
+l'argument dans un tampon côté appelant et passe son adresse comme
+un pointeur ordinaire, et pour le retour il confie au callee
+l'adresse du tampon de destination via `x8` — le callee y écrit
+directement avant `ret`.
 
 Les définitions de fonction K&R à l'ancienne sont également
 acceptées :
@@ -258,10 +262,8 @@ aussi toute la suite de 305 tests avec
 - **Stockage / liaison** : pas de `extern` avec initialiseur ; pas
   de tableaux statiques locaux avec initialiseurs désignés
   (positionnels OK).
-- **Fonctions** : le passage et le retour de structs par valeur ne
-  marchent que pour ≤ 16 octets (chemin registres d'AAPCS64) ; les
-  agrégats plus grands ne sont pas encore gérés. Pas de `inline`,
-  pas de fonctions imbriquées.
+- **Fonctions** : pas de `inline`, pas de fonctions imbriquées.
+  (Structs de toute taille supportés au passage/retour par valeur.)
 - **Optimisation** : aucune. Chaque expression passe par la pile
   push/pop ; chaque valeur est étendue en signe à 64 bits au
   chargement et tronquée au stockage. Le code est volumineux mais
