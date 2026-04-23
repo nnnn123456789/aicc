@@ -46,7 +46,7 @@ cc -o hello hello.s
 |---|---|
 | 스칼라 | `void`, `char`(1 바이트), `_Bool`(1), `short`(2), `int`(4), `long`(8). `<stdbool.h>` 가 `bool`/`true`/`false` 를 제공한다. |
 | 파생형 | 포인터, 배열(다차원), 함수 포인터 |
-| 집합형 | `struct` 와 `union` (태그, 전방 선언, `struct Cell { struct Cell *next; }` 같은 재귀 가능. 익명 중첩 `struct { ... };` / `union { ... };` 도 지원되며 내부 필드를 외부 집합에서 직접 접근할 수 있다. 비트필드 `int x:3;` 도 지원하며, 읽기는 shift + 부호확장, 쓰기는 저장 단위에 대한 read-modify-write) |
+| 집합형 | `struct` 와 `union` (태그, 전방 선언, `struct Cell { struct Cell *next; }` 같은 재귀 가능. 익명 중첩 `struct { ... };` / `union { ... };` 도 지원되며 내부 필드를 외부 집합에서 직접 접근할 수 있다. 비트필드 `int x:3;` 도 지원하며, 읽기는 shift + 부호확장, 쓰기는 저장 단위에 대한 read-modify-write. 말미의 플렉시블 배열 `T xs[];` 는 `sizeof` 에 0 바이트를 더한다) |
 | 이름형 | `typedef`, `enum` |
 | 한정자 | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (파싱은 되지만 무시 — 산술은 항상 부호 있음) |
 | 저장 클래스 | `static` (파일/함수 범위), `extern` |

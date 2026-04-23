@@ -986,6 +986,19 @@ int main() { struct F f; f.a = 1; f.b = 2; f.c = 3; f.b = 5;
              return (f.a == 1) && (f.b == 5) && (f.c == 3); }
 '
 
+# flexible array member: trailing `T xs[];` occupies 0 bytes in the
+# struct; indexing it reaches past the declared footprint.
+assert_raw 1 '
+#include <stdlib.h>
+struct S { int n; int xs[]; };
+int main() {
+    struct S *s = malloc(sizeof(struct S) + 4 * sizeof(int));
+    s->n = 4;
+    s->xs[0] = 10; s->xs[1] = 20; s->xs[2] = 30; s->xs[3] = 40;
+    return (sizeof(struct S) == 4) && (s->xs[2] == 30);
+}
+'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

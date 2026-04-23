@@ -48,7 +48,7 @@ Un «`-`» en lugar de `<file>` lee desde la entrada estándar.
 |---|---|
 | Escalares | `void`, `char` (1 byte), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` provee `bool`/`true`/`false`. |
 | Derivados | punteros, arreglos (multidimensionales), punteros a función |
-| Agregados | `struct` y `union` (con etiquetas, declaraciones adelantadas, recursión tipo `struct Cell { struct Cell *next; }`, `struct { ... };` / `union { ... };` anidados anónimos cuyos miembros se alcanzan directamente en el agregado exterior, y campos de bits `int x:3;` — lectura vía desplazamiento + extensión de signo, escritura vía read-modify-write de la unidad de almacenamiento) |
+| Agregados | `struct` y `union` (con etiquetas, declaraciones adelantadas, recursión tipo `struct Cell { struct Cell *next; }`, `struct { ... };` / `union { ... };` anidados anónimos cuyos miembros se alcanzan directamente en el agregado exterior, campos de bits `int x:3;` — lectura vía desplazamiento + extensión de signo, escritura vía read-modify-write de la unidad de almacenamiento, y miembros de arreglo flexible `T xs[];` al final de un struct que aportan 0 bytes a `sizeof`) |
 | Con nombre | `typedef`, `enum` |
 | Cualificadores | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (se parsean e ignoran — la aritmética siempre es con signo) |
 | Clases de almacenamiento | `static` (alcance de archivo y de función), `extern` |

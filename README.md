@@ -47,7 +47,7 @@ A trailing "`-`" for `<file>` reads from stdin.
 |---|---|
 | Scalars | `void`, `char` (1 byte), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` provides `bool`/`true`/`false`. |
 | Derived | pointers, arrays (multi-dimensional), function pointers |
-| Aggregates | `struct` and `union` (with tags, forward declarations, recursion like `struct Cell { struct Cell *next; }`, anonymous nested `struct { ... };` / `union { ... };` whose members are reachable directly on the outer aggregate, and bit-fields `int x:3;` — read via shift/sign-extend, written via a read-modify-write of the containing storage unit) |
+| Aggregates | `struct` and `union` (with tags, forward declarations, recursion like `struct Cell { struct Cell *next; }`, anonymous nested `struct { ... };` / `union { ... };` whose members are reachable directly on the outer aggregate, bit-fields `int x:3;` — read via shift/sign-extend, written via a read-modify-write of the containing storage unit, and flexible array members `T xs[];` at the tail of a struct that contribute 0 bytes to `sizeof`) |
 | Named | `typedef`, `enum` |
 | Qualifiers | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (parsed, ignored — arithmetic is always signed) |
 | Storage classes | `static` (file- and function-scope), `extern` |
