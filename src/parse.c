@@ -546,7 +546,7 @@ static int is_typename(Token *tok) {
         equal(tok, "_Bool") || equal(tok, "volatile") ||
         equal(tok, "restrict") || equal(tok, "inline") ||
         equal(tok, "_Noreturn") || equal(tok, "_Thread_local") ||
-        equal(tok, "_Alignas") ||
+        equal(tok, "_Alignas") || equal(tok, "typeof") ||
         equal(tok, "signed") || equal(tok, "unsigned") ||
         equal(tok, "struct") || equal(tok, "union") || equal(tok, "enum") ||
         equal(tok, "typedef") || equal(tok, "static") || equal(tok, "extern"))
@@ -623,6 +623,19 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
     if (td) {
         *rest = tok->next;
         return td;
+    }
+    if (equal(tok, "typeof")) {
+        Token *lp = skip(tok->next, "(");
+        Type *ty;
+        if (is_typename(lp)) {
+            ty = typename(&tok, lp);
+        } else {
+            Node *e = expr(&tok, lp);
+            add_type(e);
+            ty = e->ty;
+        }
+        *rest = skip(tok, ")");
+        return ty;
     }
     if (equal(tok, "void")) {
         *rest = tok->next;

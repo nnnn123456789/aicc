@@ -60,7 +60,8 @@ Alle von `+ - * / %`, `== != < <= > >=`, `& | ^ << >>`, `&& ||`
 (Kurzschluss), `! ~`, unäre `+ -`, `&` für Adresse und `*` für
 Dereferenzierung, prä/post `++` und `--`, jede zusammengesetzte
 Zuweisung (`+= -= *= /= %= &= |= ^= <<= >>=`), der Komma-Operator,
-Ternär `?:`, `sizeof(expr)` und `sizeof(typ)`, C-Casts `(typ)expr`,
+Ternär `?:`, `sizeof(expr)` und `sizeof(typ)`, `typeof(expr)` und `typeof(typ)`
+(in Deklaratoren einsetzbar), C-Casts `(typ)expr`,
 `a.b`, `a->b`, `a[i]`.
 
 ### Literale

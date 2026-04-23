@@ -906,6 +906,13 @@ int m[3][2] = {{1, 2}, {3}, {}};
 int main() { return m[0][0] + m[1][0] + m[2][1] + m[0][1]; }
 '
 
+# typeof
+assert 42 'int x = 42; typeof(x) y = x; return y;'
+assert 7 'int x = 3; typeof(int) y = 4; return x + y;'
+assert 8 'long x = 8; typeof(x) y = x; return y;'
+# typeof can be used inside a pointer declarator
+assert 10 'int x = 10; typeof(x) *p = &x; return *p;'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

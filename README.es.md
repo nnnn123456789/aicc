@@ -60,7 +60,8 @@ Todos los `+ - * / %`, `== != < <= > >=`, `& | ^ << >>`, `&& ||`
 (cortocircuito), `! ~`, los unarios `+ -`, `&` para dirección y `*`
 para desreferencia, pre/post `++` y `--`, cada asignación compuesta
 (`+= -= *= /= %= &= |= ^= <<= >>=`), la coma, el ternario `?:`,
-`sizeof(expr)` y `sizeof(tipo)`, cast estilo C `(tipo)expr`, `a.b`,
+`sizeof(expr)` y `sizeof(tipo)`, `typeof(expr)` y `typeof(tipo)`
+(utilizables en un declarador), cast estilo C `(tipo)expr`, `a.b`,
 `a->b`, `a[i]`.
 
 ### Literales
