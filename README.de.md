@@ -187,12 +187,17 @@ mehrzeilige `#define`-Direktiven und lange Quellzeilen funktionieren.
 
 Eine kleine Sammlung vordefinierter Makros ist immer verfügbar:
 `__FILE__` (die enthaltende Quelldatei als Stringliteral), `__LINE__`
-(die aktuelle Zeilennummer); Plattform-Tags `__APPLE__`,
-`__aarch64__`, `__arm64__`, `__AICC__`, `__STDC__`,
-`__STDC_HOSTED__` (alle `1`); `__STDC_VERSION__` (`201112L`); und
-die LP64-Größenmakros `__SIZEOF_INT__`, `__SIZEOF_LONG__`,
-`__SIZEOF_SHORT__`, `__SIZEOF_POINTER__`, `__SIZEOF_SIZE_T__`,
-`__SIZEOF_PTRDIFF_T__`, `__LP64__`.
+(die aktuelle Zeilennummer), `__COUNTER__` (monoton wachsender
+Zähler), `__DATE__` und `__TIME__` (Compile-Time-Strings);
+Plattform-Tags `__APPLE__`, `__aarch64__`, `__arm64__`, `__AICC__`,
+`__STDC__`, `__STDC_HOSTED__` (alle `1`); `__STDC_VERSION__`
+(`201112L`); und die LP64-Größenmakros `__SIZEOF_INT__`,
+`__SIZEOF_LONG__`, `__SIZEOF_SHORT__`, `__SIZEOF_POINTER__`,
+`__SIZEOF_SIZE_T__`, `__SIZEOF_PTRDIFF_T__`, `__LP64__`.
+
+`_Pragma("...")` wird geparst und verworfen (wie `#pragma`). Die
+Kommandozeilenflags `-D name[=val]` und `-U name` greifen in die
+Makrotabelle vor dem Preprocessing — passt zur cc/gcc-Konvention.
 
 Im Makrokörper sind sowohl `#param` (Stringifizierung des
 Argumenttextes zu einem C-Stringliteral) als auch `a ## b`

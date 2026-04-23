@@ -178,12 +178,18 @@ continuations are spliced out before tokenisation, so multi-line
 
 A small set of predefined macros is always available: `__FILE__`
 (the containing source file, as a string literal), `__LINE__` (the
-current line number); platform tags `__APPLE__`, `__aarch64__`,
-`__arm64__`, `__AICC__`, `__STDC__`, `__STDC_HOSTED__` (each
-defined as `1`); `__STDC_VERSION__` (`201112L`); LP64 sizing
-macros `__SIZEOF_INT__`, `__SIZEOF_LONG__`, `__SIZEOF_SHORT__`,
+current line number), `__COUNTER__` (monotonically-increasing
+integer), `__DATE__` and `__TIME__` (compile-time strings); platform
+tags `__APPLE__`, `__aarch64__`, `__arm64__`, `__AICC__`,
+`__STDC__`, `__STDC_HOSTED__` (each defined as `1`);
+`__STDC_VERSION__` (`201112L`); LP64 sizing macros
+`__SIZEOF_INT__`, `__SIZEOF_LONG__`, `__SIZEOF_SHORT__`,
 `__SIZEOF_POINTER__`, `__SIZEOF_SIZE_T__`, `__SIZEOF_PTRDIFF_T__`,
 and `__LP64__`.
+
+`_Pragma("...")` is parsed and ignored (equivalent to `#pragma`).
+Command-line `-D name[=val]` and `-U name` layer onto the macro
+table before preprocessing starts, matching cc/gcc conventions.
 
 Both `#param` (stringize an argument's source text into a C string
 literal) and `a ## b` (concatenate two tokens textually, then retokenise)

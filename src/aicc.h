@@ -51,6 +51,9 @@ Token *tokenize_file(char *path);
 
 Token *preprocess(Token *tok);
 void add_sys_include_path(const char *path);
+void init_predefined_macros(void);
+void add_macro_from_string(const char *name, const char *body_src);
+void undef_macro(const char *name);
 
 // ------------------------------------------------------------------ parser
 

@@ -1,4 +1,5 @@
 #include "aicc.h"
+#include <time.h>
 
 // System-header search paths for `#include <...>`. `-I <path>` entries
 // from the command line are searched before the built-in defaults
@@ -423,7 +424,26 @@ static void define_predefined_num(char *name, char *num_str) {
     add_macro(strdup(name), 1, body);
 }
 
-static void define_predefined(void) {
+// Define `name` from a body source fragment. The body is tokenized
+// and stripped of TK_EOF the same way as define_predefined_num.
+void add_macro_from_string(const char *name, const char *body_src) {
+    Token *body = tokenize(strdup(body_src));
+    if (body->kind == TK_EOF) {
+        body = NULL;
+    } else {
+        Token *t = body;
+        while (t->next && t->next->kind != TK_EOF) t = t->next;
+        t->next = NULL;
+    }
+    add_macro(strdup(name), 1, body);
+}
+
+// Remove `name` from the macro table by re-adding it as undefined.
+void undef_macro(const char *name) {
+    add_macro(strdup(name), 0, NULL);
+}
+
+void init_predefined_macros(void) {
     if (predefined_ready) return;
     predefined_ready = 1;
 
@@ -441,6 +461,22 @@ static void define_predefined(void) {
     define_predefined_num("__SIZEOF_SIZE_T__",  "8");
     define_predefined_num("__SIZEOF_PTRDIFF_T__", "8");
     define_predefined_num("__LP64__",           "1");
+
+    // Build __DATE__ / __TIME__ from the aicc process's wall clock.
+    // Stored as string literals so user code sees them as `char *`.
+    time_t now = time(NULL);
+    struct tm *tm_now = localtime(&now);
+    char date_buf[32] = {0};
+    char time_buf[32] = {0};
+    if (tm_now) {
+        strftime(date_buf, sizeof(date_buf), "\"%b %e %Y\"", tm_now);
+        strftime(time_buf, sizeof(time_buf), "\"%H:%M:%S\"", tm_now);
+    } else {
+        strcpy(date_buf, "\"??? ?? ????\"");
+        strcpy(time_buf, "\"??:??:??\"");
+    }
+    add_macro_from_string("__DATE__", date_buf);
+    add_macro_from_string("__TIME__", time_buf);
 }
 
 // Build a fresh TK_NUM token for use as a macro replacement.
@@ -476,12 +512,18 @@ static Token *new_str_token(char *s, Token *like) {
 
 // Handle __FILE__ / __LINE__ expansion directly from the token's own
 // source location. Returns NULL if the identifier isn't one of these.
+// Monotonically-increasing counter returned by `__COUNTER__`. Each
+// expansion site produces the next integer.
+static long counter_val;
+
 static Token *expand_builtin(Token *tok) {
     if (tok->kind != TK_IDENT) return NULL;
     if (tok->len == 8 && !memcmp(tok->loc, "__FILE__", 8))
         return new_str_token(tok->file ? tok->file : "<unknown>", tok);
     if (tok->len == 8 && !memcmp(tok->loc, "__LINE__", 8))
         return new_num_token(tok->line_no, tok);
+    if (tok->len == 11 && !memcmp(tok->loc, "__COUNTER__", 11))
+        return new_num_token(counter_val++, tok);
     return NULL;
 }
 
@@ -716,7 +758,7 @@ static long eval_if_line(Token **rest, Token *tok) {
 }
 
 Token *preprocess(Token *tok) {
-    define_predefined();
+    init_predefined_macros();
     Token head = {0};
     Token *cur = &head;
 
@@ -911,6 +953,16 @@ Token *preprocess(Token *tok) {
             }
 
             error_tok(tok, "unknown preprocessor directive");
+        }
+
+        // `_Pragma("...")` — operator form of `#pragma`. aicc already
+        // ignores `#pragma`, so just consume the call and move on.
+        if (equal(tok, "_Pragma") && equal(tok->next, "(")) {
+            Token *p = tok->next->next;          // past `(`
+            if (p->kind == TK_STR) p = p->next;  // skip the string arg
+            if (equal(p, ")"))     p = p->next;  // skip `)`
+            tok = p;
+            continue;
         }
 
         // Regular token. Check for macro expansion.

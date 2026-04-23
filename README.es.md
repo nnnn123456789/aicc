@@ -189,12 +189,19 @@ líneas fuente largas.
 
 Hay un conjunto pequeño de macros predefinidas siempre disponibles:
 `__FILE__` (el fichero fuente actual, como literal de cadena),
-`__LINE__` (el número de línea actual); etiquetas de plataforma
-`__APPLE__`, `__aarch64__`, `__arm64__`, `__AICC__`, `__STDC__`,
-`__STDC_HOSTED__` (cada una a `1`); `__STDC_VERSION__` (`201112L`);
-y las macros de tamaño LP64 `__SIZEOF_INT__`, `__SIZEOF_LONG__`,
-`__SIZEOF_SHORT__`, `__SIZEOF_POINTER__`, `__SIZEOF_SIZE_T__`,
-`__SIZEOF_PTRDIFF_T__`, `__LP64__`.
+`__LINE__` (el número de línea actual), `__COUNTER__` (entero
+monótono), `__DATE__` y `__TIME__` (cadenas de compilación);
+etiquetas de plataforma `__APPLE__`, `__aarch64__`, `__arm64__`,
+`__AICC__`, `__STDC__`, `__STDC_HOSTED__` (cada una a `1`);
+`__STDC_VERSION__` (`201112L`); y las macros de tamaño LP64
+`__SIZEOF_INT__`, `__SIZEOF_LONG__`, `__SIZEOF_SHORT__`,
+`__SIZEOF_POINTER__`, `__SIZEOF_SIZE_T__`, `__SIZEOF_PTRDIFF_T__`,
+`__LP64__`.
+
+`_Pragma("...")` se analiza y se descarta (equivale a `#pragma`).
+Los flags `-D name[=val]` y `-U name` de la línea de comandos se
+aplican a la tabla de macros antes del preprocesado, siguiendo
+las convenciones de cc/gcc.
 
 Tanto `#parámetro` (convierte el texto fuente del argumento en un
 literal de cadena C) como `a ## b` (pega el texto de dos tokens y

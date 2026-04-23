@@ -172,12 +172,17 @@ int add(a, b)
 
 組み込みの定義済みマクロがいくつか常に使える:`__FILE__`(現在の
 ソースファイル名を文字列リテラルとして)、`__LINE__`(現在の行番号)、
-プラットフォームタグの `__APPLE__`、`__aarch64__`、`__arm64__`、
-`__AICC__`、`__STDC__`、`__STDC_HOSTED__`(いずれも `1`)、
-`__STDC_VERSION__`(`201112L`)、および LP64 のサイズマクロ
-`__SIZEOF_INT__`、`__SIZEOF_LONG__`、`__SIZEOF_SHORT__`、
-`__SIZEOF_POINTER__`、`__SIZEOF_SIZE_T__`、`__SIZEOF_PTRDIFF_T__`、
-`__LP64__`。
+`__COUNTER__`(展開ごとに増える整数)、`__DATE__`・`__TIME__`
+(コンパイル時の日時文字列)、プラットフォームタグの `__APPLE__`、
+`__aarch64__`、`__arm64__`、`__AICC__`、`__STDC__`、
+`__STDC_HOSTED__`(いずれも `1`)、`__STDC_VERSION__`(`201112L`)、
+そして LP64 のサイズマクロ `__SIZEOF_INT__`、`__SIZEOF_LONG__`、
+`__SIZEOF_SHORT__`、`__SIZEOF_POINTER__`、`__SIZEOF_SIZE_T__`、
+`__SIZEOF_PTRDIFF_T__`、`__LP64__`。
+
+`_Pragma("...")` は解析のうえで捨てる(`#pragma` と同じ)。コマンド
+ライン `-D name[=val]` / `-U name` はプリプロセッサが動き出す前に
+マクロ表に書き込まれる — cc/gcc の規約と同じ。
 
 マクロ本体では `#引数`(引数のソーステキストを C 文字列リテラルに
 する)と `a ## b`(二つのトークンのテキストを連結して再字句解析

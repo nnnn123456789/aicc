@@ -189,12 +189,19 @@ antislash-retour sont fusionnées avant l'analyse lexicale, donc les
 
 Un petit ensemble de macros prédéfinies est toujours disponible :
 `__FILE__` (le fichier source courant, sous forme de littéral
-chaîne), `__LINE__` (le numéro de ligne courant) ; des étiquettes
-plate-forme `__APPLE__`, `__aarch64__`, `__arm64__`, `__AICC__`,
-`__STDC__`, `__STDC_HOSTED__` (chacune à `1`) ; `__STDC_VERSION__`
-(`201112L`) ; et les macros de taille LP64 `__SIZEOF_INT__`,
-`__SIZEOF_LONG__`, `__SIZEOF_SHORT__`, `__SIZEOF_POINTER__`,
-`__SIZEOF_SIZE_T__`, `__SIZEOF_PTRDIFF_T__`, `__LP64__`.
+chaîne), `__LINE__` (le numéro de ligne courant), `__COUNTER__`
+(entier monotone), `__DATE__` et `__TIME__` (chaînes de
+compilation) ; étiquettes plate-forme `__APPLE__`, `__aarch64__`,
+`__arm64__`, `__AICC__`, `__STDC__`, `__STDC_HOSTED__` (chacune à
+`1`) ; `__STDC_VERSION__` (`201112L`) ; et les macros de taille
+LP64 `__SIZEOF_INT__`, `__SIZEOF_LONG__`, `__SIZEOF_SHORT__`,
+`__SIZEOF_POINTER__`, `__SIZEOF_SIZE_T__`, `__SIZEOF_PTRDIFF_T__`,
+`__LP64__`.
+
+`_Pragma("...")` est analysé puis ignoré (comme `#pragma`). Les
+options `-D name[=val]` et `-U name` de la ligne de commande
+s'appliquent à la table des macros avant le prétraitement, ce qui
+colle aux conventions cc/gcc.
 
 Dans le body d'un macro, `#param` (stringification du texte source de
 l'argument en littéral C) et `a ## b` (concaténation textuelle de

@@ -160,11 +160,17 @@ int add(a, b)
 掉,所以跨多行的 `#define` 以及长源码行都能正常工作。
 
 自带一小组预定义宏:`__FILE__`(当前源文件名字符串)、`__LINE__`
-(当前行号);平台标识 `__APPLE__`、`__aarch64__`、`__arm64__`、`__AICC__`、
-`__STDC__`、`__STDC_HOSTED__`(都定义为 `1`);`__STDC_VERSION__`
-(`201112L`);以及 LP64 的尺寸宏 `__SIZEOF_INT__`、`__SIZEOF_LONG__`、
-`__SIZEOF_SHORT__`、`__SIZEOF_POINTER__`、`__SIZEOF_SIZE_T__`、
-`__SIZEOF_PTRDIFF_T__`、`__LP64__`。
+(当前行号)、`__COUNTER__`(每次展开递增的整数)、`__DATE__` 与
+`__TIME__`(编译时字符串);平台标识 `__APPLE__`、`__aarch64__`、
+`__arm64__`、`__AICC__`、`__STDC__`、`__STDC_HOSTED__`(都定义为
+`1`);`__STDC_VERSION__`(`201112L`);以及 LP64 的尺寸宏
+`__SIZEOF_INT__`、`__SIZEOF_LONG__`、`__SIZEOF_SHORT__`、
+`__SIZEOF_POINTER__`、`__SIZEOF_SIZE_T__`、`__SIZEOF_PTRDIFF_T__`、
+`__LP64__`。
+
+`_Pragma("...")` 解析后丢弃(等价于 `#pragma`)。命令行
+`-D name[=val]` 与 `-U name` 在预处理开始前写入宏表,覆盖同名内建
+宏,行为与 cc/gcc 一致。
 
 宏体里 `#参数`(把实参的源码文本字符串化)和 `a ## b`(把两个 token
 的文本直接拼接再重新词法分析)都已支持。

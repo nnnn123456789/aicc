@@ -173,12 +173,18 @@ newline) 연결은 토큰화 전에 먼저 제거되므로 여러 줄에 걸친 
 이나 긴 소스 라인도 정상 동작한다.
 
 몇 가지 미리 정의된 매크로가 항상 사용 가능하다: `__FILE__`(현재
-소스 파일 이름을 문자열 리터럴로), `__LINE__`(현재 줄 번호); 플랫
-폼 태그 `__APPLE__`, `__aarch64__`, `__arm64__`, `__AICC__`,
-`__STDC__`, `__STDC_HOSTED__`(모두 `1`); `__STDC_VERSION__`
-(`201112L`); 그리고 LP64 크기 매크로 `__SIZEOF_INT__`,
-`__SIZEOF_LONG__`, `__SIZEOF_SHORT__`, `__SIZEOF_POINTER__`,
-`__SIZEOF_SIZE_T__`, `__SIZEOF_PTRDIFF_T__`, `__LP64__`.
+소스 파일 이름을 문자열 리터럴로), `__LINE__`(현재 줄 번호),
+`__COUNTER__`(호출할 때마다 증가하는 정수), `__DATE__` 및
+`__TIME__`(컴파일 시점의 문자열); 플랫폼 태그 `__APPLE__`,
+`__aarch64__`, `__arm64__`, `__AICC__`, `__STDC__`,
+`__STDC_HOSTED__`(모두 `1`); `__STDC_VERSION__`(`201112L`); 그리고
+LP64 크기 매크로 `__SIZEOF_INT__`, `__SIZEOF_LONG__`,
+`__SIZEOF_SHORT__`, `__SIZEOF_POINTER__`, `__SIZEOF_SIZE_T__`,
+`__SIZEOF_PTRDIFF_T__`, `__LP64__`.
+
+`_Pragma("...")` 는 파싱 후 버린다(`#pragma` 와 동일). 커맨드
+라인의 `-D name[=val]` / `-U name` 은 전처리 시작 전에 매크로
+테이블에 올라간다 — cc/gcc 와 동일한 관행.
 
 매크로 본체에서 `#인자`(인자의 소스 텍스트를 C 문자열 리터럴로
 변환)와 `a ## b`(두 토큰의 텍스트를 이어 붙인 뒤 다시 토큰화)

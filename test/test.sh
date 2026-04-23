@@ -986,6 +986,23 @@ int main() { struct F f; f.a = 1; f.b = 2; f.c = 3; f.b = 5;
              return (f.a == 1) && (f.b == 5) && (f.c == 3); }
 '
 
+# __COUNTER__ yields a fresh integer per expansion.
+assert_raw 3 '
+int main() { return __COUNTER__ + __COUNTER__ + __COUNTER__; }  // 0+1+2
+'
+
+# _Pragma("...") — consumed and thrown away like #pragma.
+assert_raw 5 '
+_Pragma("GCC diagnostic push")
+int main() { return 5; }
+'
+
+# __DATE__ and __TIME__ are string literals.
+assert_raw 1 '
+int strlen(char *);
+int main() { return strlen(__DATE__) == 11 && strlen(__TIME__) == 8; }
+'
+
 # K&R old-style function definitions: params are bare identifiers
 # and their types come from declarations between `)` and `{`.
 assert_raw 42 '
