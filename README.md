@@ -112,6 +112,11 @@ string literals, producing proper relocations.
 scope: the expression is evaluated at parse time, and the compile
 stops with `error: static assertion failed: msg` if it is zero.
 
+`_Generic(ctrl, T1: e1, T2: e2, default: eN)` selects the arm whose
+association type matches `ctrl`'s type; matching is structural
+(kind + pointer/array base). The other arms are parsed but
+discarded.
+
 ### Functions
 
 Definitions, prototypes (`int f(int, int);`), and recursive calls.

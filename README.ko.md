@@ -111,6 +111,10 @@ f(&(struct Point){5, 7});            // 복합 리터럴의 주소
 서 유효하다. 식은 파싱 시점에 평가되고, 값이 0 이면
 `error: static assertion failed: msg` 를 내고 컴파일이 멈춘다.
 
+`_Generic(ctrl, T1: e1, T2: e2, default: eN)` 는 `ctrl` 의 타입에
+맞는 가지를 고른다. 매칭은 타입의 kind + 포인터/배열 베이스 기준의
+구조적 비교이며, 선택되지 않은 가지들도 파싱만 되고 버려진다.
+
 ### 함수
 
 정의, 프로토타입 선언(`int f(int, int);`), 재귀 호출 지원. 처음

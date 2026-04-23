@@ -117,6 +117,11 @@ depuis des littéraux chaîne, produisant les bonnes relocations.
 niveau bloc : l'expression est évaluée à l'analyse, et la compilation
 s'interrompt avec `error: static assertion failed: msg` si elle vaut 0.
 
+`_Generic(ctrl, T1: e1, T2: e2, default: eN)` choisit le bras dont
+le type d'association correspond à celui de `ctrl` ; la
+correspondance est structurelle (kind + base pointeur/tableau).
+Les autres bras sont analysés puis ignorés.
+
 ### Fonctions
 
 Définitions, prototypes (`int f(int, int);`) et appels récursifs.

@@ -1698,7 +1698,50 @@ static Node *funcall(Node *fn, Token **rest, Token *tok) {
     return node;
 }
 
+// C11 `_Generic(ctrl, T1: e1, T2: e2, default: eN)`. Pick the arm whose
+// type matches the controlling expression's type; fall back to
+// `default:` if present. The other arms are parsed but discarded.
+static int types_compatible(Type *a, Type *b) {
+    if (a == b) return 1;
+    if (!a || !b) return 0;
+    if (a->kind != b->kind) return 0;
+    if (a->kind == TY_PTR || a->kind == TY_ARRAY)
+        return types_compatible(a->base, b->base);
+    return 1;  // integer kinds / struct / void compare by kind alone
+}
+
+static Node *generic_selection(Token **rest, Token *tok) {
+    Token *start = tok;
+    tok = skip(tok->next, "(");
+    Node *ctrl = assign(&tok, tok);
+    add_type(ctrl);
+    Type *cty = ctrl->ty;
+
+    Node *match = NULL;
+    Node *deflt = NULL;
+    tok = skip(tok, ",");
+    while (!equal(tok, ")")) {
+        if (equal(tok, "default")) {
+            tok = skip(tok->next, ":");
+            Node *arm = assign(&tok, tok);
+            deflt = arm;
+        } else {
+            Type *aty = typename(&tok, tok);
+            tok = skip(tok, ":");
+            Node *arm = assign(&tok, tok);
+            if (!match && types_compatible(cty, aty)) match = arm;
+        }
+        if (equal(tok, ",")) tok = tok->next;
+    }
+    *rest = skip(tok, ")");
+    if (!match) match = deflt;
+    if (!match) error_tok(start, "_Generic: no matching association");
+    return match;
+}
+
 static Node *primary(Token **rest, Token *tok) {
+    if (equal(tok, "_Generic") && equal(tok->next, "("))
+        return generic_selection(rest, tok);
     // GCC statement expression: ( { stmt-list } )
     if (equal(tok, "(") && equal(tok->next, "{")) {
         Token *start = tok;

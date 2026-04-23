@@ -107,6 +107,10 @@ f(&(struct Point){5, 7});            // 对复合字面量取地址
 在解析阶段求值,如果为 0 编译即终止并报告
 `error: static assertion failed: msg`。
 
+`_Generic(ctrl, T1: e1, T2: e2, default: eN)` 根据 `ctrl` 的类型选择
+一条分支;匹配按类型种类(kind)加指针/数组基类型进行结构式比较,其余
+分支照常解析但不生成代码。
+
 ### 函数
 
 支持定义、原型声明(`int f(int, int);`)和递归调用。前 8 个参数按

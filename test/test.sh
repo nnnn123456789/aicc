@@ -986,6 +986,28 @@ int main() { struct F f; f.a = 1; f.b = 2; f.c = 3; f.b = 5;
              return (f.a == 1) && (f.b == 5) && (f.c == 3); }
 '
 
+# _Generic (C11 type-generic selection): the arm whose association
+# type matches the controlling expression's type is chosen; the
+# other arms are parsed then discarded.
+assert_raw 100 '
+int main() {
+    int x = 42;
+    return _Generic(x, int: 100, char: 99, default: 0);
+}
+'
+assert_raw 2 '
+int main() {
+    char *s = "";
+    return _Generic(s, int: 1, char *: 2, default: 3);
+}
+'
+assert_raw 7 '
+int main() {
+    long y = 0;
+    return _Generic(y, int: 1, short: 2, default: 7);
+}
+'
+
 # computed goto (GCC labels-as-values): &&label is a void* to the
 # label, goto *p dispatches to it indirectly.
 assert_raw 2 '

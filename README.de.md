@@ -117,6 +117,11 @@ initialisiert werden und erzeugen dabei korrekte Relocations.
 berücksichtigt: der Ausdruck wird beim Parsen ausgewertet, und der
 Compile bricht mit `error: static assertion failed: msg` ab, wenn er 0 ist.
 
+`_Generic(ctrl, T1: e1, T2: e2, default: eN)` wählt den Zweig,
+dessen Assoziationstyp zu `ctrl`'s Typ passt; der Vergleich ist
+strukturell (Kind + Zeiger-/Array-Basistyp). Die übrigen Zweige
+werden geparst, aber verworfen.
+
 ### Funktionen
 
 Definitionen, Prototypen (`int f(int, int);`) und rekursive Aufrufe.

@@ -165,6 +165,7 @@ static int is_keyword(Token *tok) {
         "char", "short", "int", "long", "void", "const", "_Bool",
         "signed", "unsigned", "volatile", "restrict", "inline",
         "_Alignas", "_Alignof", "_Noreturn", "_Thread_local", "_Static_assert",
+        "_Generic",
         "sizeof", "typeof", "struct", "union", "typedef", "enum", "static", "extern",
         "switch", "case", "default", "break", "continue", "goto",
     };

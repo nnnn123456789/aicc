@@ -118,6 +118,11 @@ correctas.
 bloque: la expresión se evalúa en tiempo de análisis y la compilación
 se detiene con `error: static assertion failed: msg` si es 0.
 
+`_Generic(ctrl, T1: e1, T2: e2, default: eN)` elige la rama cuyo
+tipo de asociación coincide con el tipo de `ctrl`; la comparación
+es estructural (kind + tipo base de puntero/arreglo). Las otras
+ramas se analizan pero se descartan.
+
 ### Funciones
 
 Definiciones, prototipos (`int f(int, int);`) y llamadas recursivas.
