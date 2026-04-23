@@ -39,8 +39,18 @@ selfhost: stage3/aicc
 	done
 	@echo "selfhost OK: stage2 and stage3 produce identical assembly"
 
+# Full acceptance gate: stage1 passes, selfhost fixed-point holds, and
+# the self-hosted stage2/aicc also passes every integration test.
+verify: aicc
+	@$(MAKE) --no-print-directory test
+	@rm -rf stage2 stage3
+	@$(MAKE) --no-print-directory selfhost
+	@echo "--- stage2/aicc running the test suite ---"
+	@AICC=./stage2/aicc $(MAKE) --no-print-directory test
+	@echo "verify OK: stage1 tests + selfhost + stage2 tests all green"
+
 clean:
 	rm -f aicc src/*.o tmp*
 	rm -rf stage2 stage3
 
-.PHONY: test clean selfhost
+.PHONY: test clean selfhost verify
