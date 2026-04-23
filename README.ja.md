@@ -81,9 +81,10 @@ cc -o hello hello.s
 ```c
 int g = 42;                     // スカラー大域、コンパイル時評価
 int arr[] = {1, 2, 3};          // サイズを推論する配列
+int a[10] = {[5] = 42};         // 指定要素初期化子
 char msg[] = "hello";           // 文字列リテラルから char 配列
 char *tbl[] = {"a", "b", "c"};  // 文字列へのポインタ配列
-struct Point p = {.y = 7, .x = 5};  // 指定初期化子
+struct Point p = {.y = 7, .x = 5};  // 構造体の指定初期化子
 static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
 ```
 

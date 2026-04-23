@@ -81,9 +81,10 @@ cc -o hello hello.s
 ```c
 int g = 42;                     // 스칼라 전역, 컴파일 타임 평가
 int arr[] = {1, 2, 3};          // 크기 유추 배열
+int a[10] = {[5] = 42};         // 배열 지정 초기화
 char msg[] = "hello";           // 문자열 리터럴로 char 배열 초기화
 char *tbl[] = {"a", "b", "c"};  // 문자열 포인터 배열
-struct Point p = {.y = 7, .x = 5};  // 지정 초기화
+struct Point p = {.y = 7, .x = 5};  // 구조체 지정 초기화
 static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
 ```
 

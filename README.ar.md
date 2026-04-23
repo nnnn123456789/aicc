@@ -99,9 +99,10 @@ cc -o hello hello.s
 ```c
 int g = 42;                     // عموميّ قياسيّ يُحسب وقت التصريف
 int arr[] = {1, 2, 3};          // مصفوفة يُستنتج حجمها
+int a[10] = {[5] = 42};         // تهيئة مصفوفة معيّنة بالفهرس
 char msg[] = "hello";           // مصفوفة char من ثابت نصّي
 char *tbl[] = {"a", "b", "c"};  // مصفوفة مؤشرات إلى نصوص
-struct Point p = {.y = 7, .x = 5};  // تهيئة معيّنة
+struct Point p = {.y = 7, .x = 5};  // تهيئة بنية معيّنة
 static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
 ```
 

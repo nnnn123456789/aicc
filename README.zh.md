@@ -80,9 +80,10 @@ cc -o hello hello.s
 ```c
 int g = 42;                     // 标量全局,编译期求值
 int arr[] = {1, 2, 3};          // 数组,长度由初始化器推断
+int a[10] = {[5] = 42};         // 数组指定初始化器
 char msg[] = "hello";           // 从字符串字面量初始化 char 数组
 char *tbl[] = {"a", "b", "c"};  // 字符串指针数组
-struct Point p = {.y = 7, .x = 5};  // 指定初始化器
+struct Point p = {.y = 7, .x = 5};  // 结构体指定初始化器
 static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
 ```
 

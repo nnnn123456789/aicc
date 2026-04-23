@@ -1701,6 +1701,13 @@ static void gvar_init(Token **rest, Token *tok, Obj *var, Type *ty, int offset) 
         int i = 0;
         if (!equal(tok, "}")) {
             for (;;) {
+                // C99 designator: "[N] =" sets the next index.
+                if (equal(tok, "[")) {
+                    int idx = eval(conditional(&tok, tok->next));
+                    tok = skip(tok, "]");
+                    tok = skip(tok, "=");
+                    i = idx;
+                }
                 if (i >= ty->array_len)
                     error_tok(tok, "too many array initializers");
                 gvar_init(&tok, tok, var, elem, offset + i * elem->size);
@@ -1765,24 +1772,59 @@ static void gvar_init(Token **rest, Token *tok, Obj *var, Type *ty, int offset) 
     error_tok(tok, "unsupported initializer target type");
 }
 
-// Count top-level brace elements so we can deduce array length.
+// Count top-level brace elements so we can deduce array length. Also
+// honours C99 designators `[N] =`: the effective length is
+// max(seen_positional_count, largest_designated_index + 1).
 static int count_brace_elems(Token *tok) {
     if (!equal(tok, "{")) return 1;
     tok = tok->next;
     if (equal(tok, "}")) return 0;
-    int n = 1;
+
+    int positional = 1;
+    int max_index = 0;
+    int index = 0;
+    int seen_any = 0;
     int depth = 1;
+
     while (depth > 0 && tok->kind != TK_EOF) {
+        if (depth == 1 && equal(tok, "[")) {
+            // [N] designator at top level.
+            Token *end = tok->next;
+            int bdepth = 1;
+            int val = 0;
+            // Only support a bare integer inside the designator for
+            // size-deduction purposes; more complex const-exprs would
+            // parse here normally via eval() but we can't touch token
+            // pointers during a pre-scan.
+            if (end->kind == TK_NUM) val = end->val;
+            // Skip to matching ']'.
+            while (end->kind != TK_EOF && bdepth > 0) {
+                if (equal(end, "[")) bdepth++;
+                else if (equal(end, "]")) { bdepth--; if (bdepth == 0) break; }
+                end = end->next;
+            }
+            index = val;
+            if (index + 1 > max_index) max_index = index + 1;
+            tok = end;
+            continue;
+        }
         if (equal(tok, "{")) depth++;
         else if (equal(tok, "}")) {
             depth--;
             if (depth == 0) break;
         } else if (depth == 1 && equal(tok, ",") && !equal(tok->next, "}")) {
-            n++;
+            positional++;
+            index++;
+            if (index + 1 > max_index) max_index = index + 1;
+        } else if (depth == 1) {
+            seen_any = 1;
+            if (index + 1 > max_index) max_index = index + 1;
         }
         tok = tok->next;
     }
-    return n;
+
+    (void)seen_any;
+    return positional > max_index ? positional : max_index;
 }
 
 static Token *global_variable(Token *tok, Type *basety, VarAttr *attr) {

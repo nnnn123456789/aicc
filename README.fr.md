@@ -87,9 +87,10 @@ noms d'énumérateurs), `break`, `continue`, `goto` avec étiquettes
 ```c
 int g = 42;                     // global scalaire évalué à la compilation
 int arr[] = {1, 2, 3};          // tableau, taille déduite
+int a[10] = {[5] = 42};         // initialiseur désigné de tableau
 char msg[] = "hello";           // tableau de char à partir d'un littéral
 char *tbl[] = {"a", "b", "c"};  // tableau de pointeurs vers littéraux
-struct Point p = {.y = 7, .x = 5};  // initialiseur désigné
+struct Point p = {.y = 7, .x = 5};  // initialiseur désigné de struct
 static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
 ```
 

@@ -877,6 +877,20 @@ int main() { return f(); }
 '
 assert 16 '_Alignas(16) int x = 16; return x;'
 
+# designated array initializers (global)
+assert_raw 42 '
+int a[10] = {[5] = 42};
+int main() { return a[5]; }
+'
+assert_raw 3 '
+int a[10] = {[0] = 1, [9] = 2};
+int main() { return a[0] + a[9]; }
+'
+assert_raw 7 '
+int a[] = {[0] = 1, [2] = 2, [4] = 4};
+int main() { return a[0] + a[2] + a[4]; }
+'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

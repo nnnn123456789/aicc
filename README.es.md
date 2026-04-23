@@ -86,9 +86,10 @@ bloques `{ … }`, sentencias-expresión, sentencias vacías.
 ```c
 int g = 42;                     // global escalar evaluada en compilación
 int arr[] = {1, 2, 3};          // arreglo con tamaño deducido
+int a[10] = {[5] = 42};         // inicializador designado de arreglo
 char msg[] = "hello";           // arreglo de char desde literal
 char *tbl[] = {"a", "b", "c"};  // arreglo de punteros a literales
-struct Point p = {.y = 7, .x = 5};  // inicializador designado
+struct Point p = {.y = 7, .x = 5};  // inicializador designado de struct
 static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
 ```
 

@@ -83,9 +83,10 @@ empty statements.
 ```c
 int g = 42;                     // scalar global, evaluated at compile time
 int arr[] = {1, 2, 3};          // array, size deduced
+int a[10] = {[5] = 42};         // designated array initializer
 char msg[] = "hello";           // char array from string literal
 char *tbl[] = {"a", "b", "c"};  // array of string-literal pointers
-struct Point p = {.y = 7, .x = 5};  // designated initializer
+struct Point p = {.y = 7, .x = 5};  // designated struct initializer
 static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
 ```
 

@@ -86,9 +86,10 @@ Enumeratoren-Namen), `break`, `continue`, `goto` mit Labels
 ```c
 int g = 42;                     // skalare Globale, Compile-Time-Auswertung
 int arr[] = {1, 2, 3};          // Array, Größe abgeleitet
+int a[10] = {[5] = 42};         // benannter Array-Initialisierer
 char msg[] = "hello";           // char-Array aus Stringliteral
 char *tbl[] = {"a", "b", "c"};  // Array von String-Zeigern
-struct Point p = {.y = 7, .x = 5};  // benannter Initialisierer
+struct Point p = {.y = 7, .x = 5};  // benannter Struct-Initialisierer
 static Type ty_int = {.kind = TY_INT, .size = 4, .align = 4};
 ```
 
