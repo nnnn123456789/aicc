@@ -61,7 +61,8 @@ Alle von `+ - * / %`, `== != < <= > >=`, `& | ^ << >>`, `&& ||`
 Dereferenzierung, prä/post `++` und `--`, jede zusammengesetzte
 Zuweisung (`+= -= *= /= %= &= |= ^= <<= >>=`), der Komma-Operator,
 Ternär `?:`, `sizeof(expr)` und `sizeof(typ)`, `typeof(expr)` und `typeof(typ)`
-(in Deklaratoren einsetzbar), C-Casts `(typ)expr`,
+(in Deklaratoren einsetzbar), GCC-Anweisungsausdrücke
+`({ stmts; expr; })`, C-Casts `(typ)expr`,
 `a.b`, `a->b`, `a[i]`.
 
 ### Literale

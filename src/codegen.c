@@ -70,6 +70,7 @@ static void pop(const char *reg) {
 }
 
 static void gen_expr(Node *node);
+static void gen_stmt(Node *node);
 
 // If x0 holds the address of a scalar, load it. For arrays, structs
 // and functions we keep the address: their "value" is their address.
@@ -227,6 +228,13 @@ static void gen_expr(Node *node) {
     case ND_COMMA:
         gen_expr(node->lhs);
         gen_expr(node->rhs);
+        return;
+    case ND_STMT_EXPR:
+        // Run each statement in order. ND_EXPR_STMT leaves its
+        // expression's value in x0, so the last one's value is what
+        // the whole `({ ... })` expression produces.
+        for (Node *n = node->body; n; n = n->next)
+            gen_stmt(n);
         return;
     case ND_COND: {
         int c = label_count();

@@ -1612,6 +1612,14 @@ static Node *funcall(Node *fn, Token **rest, Token *tok) {
 }
 
 static Node *primary(Token **rest, Token *tok) {
+    // GCC statement expression: ( { stmt-list } )
+    if (equal(tok, "(") && equal(tok->next, "{")) {
+        Token *start = tok;
+        Node *node = new_node(ND_STMT_EXPR, start);
+        node->body = compound_stmt(&tok, tok->next->next)->body;
+        *rest = skip(tok, ")");
+        return node;
+    }
     if (equal(tok, "(")) {
         Node *node = expr(&tok, tok->next);
         *rest = skip(tok, ")");

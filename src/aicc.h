@@ -80,6 +80,7 @@ typedef enum {
     ND_EXPR_STMT,
     ND_RETURN,
     ND_BLOCK,
+    ND_STMT_EXPR,  // ({ ... }) — last expression is the block's value
     ND_IF,
     ND_FOR,        // "for" or "while"
     ND_COND,       // cond ? then : els

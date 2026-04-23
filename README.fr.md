@@ -61,7 +61,8 @@ Tous les `+ - * / %`, `== != < <= > >=`, `& | ^ << >>`, `&& ||`
 pour le déréférencement, pré/post `++` et `--`, chaque affectation
 composée (`+= -= *= /= %= &= |= ^= <<= >>=`), l'opérateur virgule,
 le ternaire `?:`, `sizeof(expr)` et `sizeof(type)`, `typeof(expr)` et `typeof(type)`
-(utilisables dans un déclarateur), les conversions à la C `(type)expr`, `a.b`, `a->b`, `a[i]`.
+(utilisables dans un déclarateur), les expressions-instructions GCC
+`({ stmts; expr; })`, les conversions à la C `(type)expr`, `a.b`, `a->b`, `a[i]`.
 
 ### Littéraux
 

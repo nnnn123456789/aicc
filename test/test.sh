@@ -932,6 +932,16 @@ int main() {
 }
 '
 
+# statement expressions ({ ... })
+assert 5 'int v = ({ int t = 2; t + 3; }); return v;'
+assert 42 'return ({ int a = 20; int b = 22; a + b; });'
+
+# classic safe MAX macro using a stmt-expr
+assert_raw 20 '
+#define MAX(a, b) ({ typeof(a) _a = (a); typeof(b) _b = (b); _a > _b ? _a : _b; })
+int main() { return MAX(10, 20); }
+'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

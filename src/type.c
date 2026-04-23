@@ -144,6 +144,18 @@ void add_type(Node *node) {
         // Use the "then" branch's type (usually both branches match).
         node->ty = node->then->ty;
         return;
+    case ND_STMT_EXPR: {
+        // The value is the last expression-statement in the body.
+        Node *last = NULL;
+        for (Node *n = node->body; n; n = n->next) last = n;
+        if (last && last->kind == ND_EXPR_STMT) {
+            add_type(last->lhs);
+            node->ty = last->lhs->ty;
+        } else {
+            node->ty = ty_void;
+        }
+        return;
+    }
     default:
         return;
     }

@@ -59,7 +59,8 @@ All of `+ - * / %`, `== != < <= > >=`, `& | ^ << >>`, `&& ||` (short-circuit),
 `! ~`, unary `+ -`, `&` / `*` for address/dereference, pre/post `++` and `--`,
 every compound assignment (`+= -= *= /= %= &= |= ^= <<= >>=`), the comma
 operator, ternary `?:`, `sizeof(expr)` and `sizeof(type)`, `typeof(expr)` and `typeof(type)`
-in declaration specifiers, C-style casts `(type)expr`, `a.b`, `a->b`, `a[i]`.
+in declaration specifiers, GCC statement expressions `({ stmts; expr; })`,
+C-style casts `(type)expr`, `a.b`, `a->b`, `a[i]`.
 
 ### Literals
 
