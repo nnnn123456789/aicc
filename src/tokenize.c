@@ -119,8 +119,9 @@ static int is_keyword(Token *tok) {
     static const char *kw[] = {
         "return", "if", "else", "while", "do", "for",
         "char", "short", "int", "long", "void", "const", "_Bool",
-        "signed", "unsigned",
-        "sizeof", "struct", "typedef", "enum", "static", "extern",
+        "signed", "unsigned", "volatile", "restrict", "inline",
+        "_Alignas", "_Alignof", "_Noreturn", "_Thread_local",
+        "sizeof", "struct", "union", "typedef", "enum", "static", "extern",
         "switch", "case", "default", "break", "continue", "goto",
     };
     for (size_t i = 0; i < sizeof(kw) / sizeof(*kw); i++) {

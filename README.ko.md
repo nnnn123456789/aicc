@@ -46,9 +46,9 @@ cc -o hello hello.s
 |---|---|
 | 스칼라 | `void`, `char`(1 바이트), `_Bool`(1), `short`(2), `int`(4), `long`(8). `<stdbool.h>` 가 `bool`/`true`/`false` 를 제공한다. |
 | 파생형 | 포인터, 배열(다차원), 함수 포인터 |
-| 집합형 | `struct` (태그, 전방 선언, `struct Cell { struct Cell *next; }` 같은 재귀 가능) |
+| 집합형 | `struct` 와 `union` (태그, 전방 선언, `struct Cell { struct Cell *next; }` 같은 재귀 가능) |
 | 이름형 | `typedef`, `enum` |
-| 한정자 | `const`, `signed`, `unsigned` (파싱은 되지만 무시 — 산술은 항상 부호 있음) |
+| 한정자 | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (파싱은 되지만 무시 — 산술은 항상 부호 있음) |
 | 저장 클래스 | `static` (파일/함수 범위), `extern` |
 | 지정자 조합 | `long long`, `short int`, `int const` 등(순서 무관) |
 

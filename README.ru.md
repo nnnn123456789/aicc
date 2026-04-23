@@ -48,9 +48,9 @@ cc -o hello hello.s
 |---|---|
 | Скалярные | `void`, `char` (1 байт), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` даёт `bool`/`true`/`false`. |
 | Производные | указатели, массивы (многомерные), указатели на функции |
-| Агрегаты | `struct` (с тегами, предварительными объявлениями, рекурсией вроде `struct Cell { struct Cell *next; }`) |
+| Агрегаты | `struct` и `union` (с тегами, предварительными объявлениями, рекурсией вроде `struct Cell { struct Cell *next; }`) |
 | Именованные | `typedef`, `enum` |
-| Квалификаторы | `const`, `signed`, `unsigned` (парсятся, но игнорируются — арифметика всегда знаковая) |
+| Квалификаторы | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (парсятся, но игнорируются — арифметика всегда знаковая) |
 | Классы памяти | `static` (файл и функция), `extern` |
 | Комбинации спецификаторов | `long long`, `short int`, `int const` и т. д. (порядок не важен) |
 

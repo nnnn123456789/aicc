@@ -824,6 +824,59 @@ int main() {
 }
 '
 
+# union
+assert 4 'union U { int i; char c; }; return sizeof(union U);'
+assert 8 'union U { int i; long l; char c; }; return sizeof(union U);'
+assert_raw 42 '
+union U { int i; long l; };
+int main() {
+    union U u;
+    u.i = 42;
+    return u.i;
+}
+'
+
+# write as int, read as char bytes
+assert_raw 1 '
+union U { int i; char bytes[4]; };
+int main() {
+    union U u;
+    u.i = 1;
+    return u.bytes[0];
+}
+'
+
+# union inside a struct — classic tagged union
+assert_raw 7 '
+struct V {
+    int tag;
+    union {
+        int i;
+        char *s;
+    } u;
+};
+int main() {
+    struct V v;
+    v.tag = 0;
+    v.u.i = 7;
+    return v.u.i;
+}
+'
+
+# volatile / restrict / inline / _Noreturn / _Alignas are accepted
+assert 5 'volatile int x = 5; return x;'
+assert 3 'int *restrict p; int x = 3; p = &x; return *p;'
+assert_raw 9 '
+inline int f(int x) { return x + 1; }
+int main() { return f(8); }
+'
+assert_raw 12 '
+_Noreturn void die(void);
+int f(void) { return 12; }
+int main() { return f(); }
+'
+assert 16 '_Alignas(16) int x = 16; return x;'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

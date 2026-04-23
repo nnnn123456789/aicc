@@ -48,9 +48,9 @@ Un «`-`» en lugar de `<file>` lee desde la entrada estándar.
 |---|---|
 | Escalares | `void`, `char` (1 byte), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` provee `bool`/`true`/`false`. |
 | Derivados | punteros, arreglos (multidimensionales), punteros a función |
-| Agregados | `struct` (con etiquetas, declaraciones adelantadas, recursión tipo `struct Cell { struct Cell *next; }`) |
+| Agregados | `struct` y `union` (con etiquetas, declaraciones adelantadas, recursión tipo `struct Cell { struct Cell *next; }`) |
 | Con nombre | `typedef`, `enum` |
-| Cualificadores | `const`, `signed`, `unsigned` (se parsean e ignoran — la aritmética siempre es con signo) |
+| Cualificadores | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (se parsean e ignoran — la aritmética siempre es con signo) |
 | Clases de almacenamiento | `static` (alcance de archivo y de función), `extern` |
 | Combinaciones de especificadores | `long long`, `short int`, `int const`, etc. (orden indiferente) |
 

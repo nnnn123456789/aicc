@@ -543,9 +543,12 @@ static Node *stmt(Token **rest, Token *tok) {
 static int is_typename(Token *tok) {
     if (equal(tok, "char") || equal(tok, "short") || equal(tok, "int") ||
         equal(tok, "long") || equal(tok, "void") || equal(tok, "const") ||
-        equal(tok, "_Bool") ||
+        equal(tok, "_Bool") || equal(tok, "volatile") ||
+        equal(tok, "restrict") || equal(tok, "inline") ||
+        equal(tok, "_Noreturn") || equal(tok, "_Thread_local") ||
+        equal(tok, "_Alignas") ||
         equal(tok, "signed") || equal(tok, "unsigned") ||
-        equal(tok, "struct") || equal(tok, "enum") ||
+        equal(tok, "struct") || equal(tok, "union") || equal(tok, "enum") ||
         equal(tok, "typedef") || equal(tok, "static") || equal(tok, "extern"))
         return 1;
     return find_typedef(tok) != NULL;
@@ -568,7 +571,7 @@ static Node *compound_stmt(Token **rest, Token *tok) {
     return block_tok;
 }
 
-static Type *struct_decl(Token **rest, Token *tok);
+static Type *struct_union_decl(Token **rest, Token *tok, int is_union);
 static Type *enum_specifier(Token **rest, Token *tok);
 
 // Collect a stream of int/char/short/long keywords (in any order and
@@ -584,7 +587,8 @@ enum {
 
 static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
     // Consume any leading storage-class specifiers and type qualifiers.
-    // `const` is accepted and discarded (no meaningful semantics yet).
+    // const/volatile/restrict/inline/_Noreturn/_Thread_local are
+    // accepted and discarded. _Alignas(N) is parsed and discarded too.
     for (;;) {
         if (equal(tok, "typedef") || equal(tok, "static") || equal(tok, "extern")) {
             if (!attr)
@@ -597,7 +601,21 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
             tok = tok->next;
             continue;
         }
-        if (equal(tok, "const")) { tok = tok->next; continue; }
+        if (equal(tok, "const") || equal(tok, "volatile") ||
+            equal(tok, "restrict") || equal(tok, "inline") ||
+            equal(tok, "_Noreturn") || equal(tok, "_Thread_local")) {
+            tok = tok->next;
+            continue;
+        }
+        if (equal(tok, "_Alignas")) {
+            tok = skip(tok->next, "(");
+            // Either a type-name or a constant integer expression;
+            // either way we ignore the requested alignment.
+            if (is_typename(tok)) typename(&tok, tok);
+            else                  (void)conditional(&tok, tok);
+            tok = skip(tok, ")");
+            continue;
+        }
         break;
     }
 
@@ -611,7 +629,9 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
         return ty_void;
     }
     if (equal(tok, "struct"))
-        return struct_decl(rest, tok->next);
+        return struct_union_decl(rest, tok->next, 0);
+    if (equal(tok, "union"))
+        return struct_union_decl(rest, tok->next, 1);
     if (equal(tok, "enum"))
         return enum_specifier(rest, tok->next);
 
@@ -619,13 +639,17 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
     while (equal(tok, "char") || equal(tok, "short") ||
            equal(tok, "int")  || equal(tok, "long") ||
            equal(tok, "_Bool") ||
-           equal(tok, "const") || equal(tok, "signed") || equal(tok, "unsigned")) {
+           equal(tok, "const") || equal(tok, "volatile") ||
+           equal(tok, "restrict") ||
+           equal(tok, "signed") || equal(tok, "unsigned")) {
         if      (equal(tok, "char"))  counter += SPEC_CHAR;
         else if (equal(tok, "short")) counter += SPEC_SHORT;
         else if (equal(tok, "int"))   counter += SPEC_INT;
         else if (equal(tok, "long"))  counter += SPEC_LONG;
         else if (equal(tok, "_Bool")) counter += SPEC_CHAR;  // treat as 1-byte int
-        // const / signed / unsigned are consumed but ignored.
+        // const / volatile / restrict / signed / unsigned are consumed
+        // but ignored — aicc is single-threaded and non-optimising so
+        // these qualifiers don't change behaviour.
         tok = tok->next;
     }
 
@@ -682,6 +706,8 @@ static Type *enum_specifier(Token **rest, Token *tok) {
 }
 
 // struct-members = (declspec declarator ("," declarator)* ";")* "}"
+// For unions, all members share offset 0 and the size is the max;
+// for structs they pack sequentially honoring each member's alignment.
 static void struct_members(Token **rest, Token *tok, Type *ty) {
     Member head = {0};
     Member *cur = &head;
@@ -701,47 +727,50 @@ static void struct_members(Token **rest, Token *tok, Type *ty) {
     }
     *rest = tok->next;    // consume '}'
 
-    // Lay out members at increasing offsets, honoring each one's alignment.
     int offset = 0;
     ty->align = 1;
     for (Member *m = head.next; m; m = m->next) {
-        offset = align_to(offset, m->ty->align);
-        m->offset = offset;
-        offset += m->ty->size;
+        if (ty->is_union) {
+            m->offset = 0;
+            if (ty->size < m->ty->size) ty->size = m->ty->size;
+        } else {
+            offset = align_to(offset, m->ty->align);
+            m->offset = offset;
+            offset += m->ty->size;
+        }
         if (ty->align < m->ty->align) ty->align = m->ty->align;
     }
-    ty->size = align_to(offset, ty->align);
+    if (!ty->is_union) ty->size = offset;
+    ty->size = align_to(ty->size, ty->align);
     ty->members = head.next;
 }
 
-// struct-decl = ident? ("{" struct-members)?
-static Type *struct_decl(Token **rest, Token *tok) {
+// struct-or-union-decl = ident? ("{" struct-members)?
+static Type *struct_union_decl(Token **rest, Token *tok, int is_union) {
     Token *tag = NULL;
     if (tok->kind == TK_IDENT) {
         tag = tok;
         tok = tok->next;
     }
 
-    // "struct X"  — reference. Forward-declare if X is new so that
-    // `typedef struct X X;` with no body later works.
     if (tag && !equal(tok, "{")) {
         Type *ty = find_tag(tag);
         if (!ty) {
             ty = calloc(1, sizeof(Type));
             ty->kind = TY_STRUCT;
+            ty->is_union = is_union;
             push_tag_scope(tag, ty);
         }
         *rest = tok;
         return ty;
     }
 
-    // "struct [X] { ... }" — definition. If we already have an incomplete
-    // type for this tag, fill it in; otherwise create a new one.
     Type *ty = NULL;
     if (tag) ty = find_tag(tag);
     if (!ty) {
         ty = calloc(1, sizeof(Type));
         ty->kind = TY_STRUCT;
+        ty->is_union = is_union;
         if (tag) push_tag_scope(tag, ty);
     }
     struct_members(rest, skip(tok, "{"), ty);
@@ -815,6 +844,10 @@ static Type *declarator(Token **rest, Token *tok, Type *ty) {
     while (equal(tok, "*")) {
         ty = pointer_to(ty);
         tok = tok->next;
+        // Pointer-type qualifiers after `*` are accepted and ignored.
+        while (equal(tok, "const") || equal(tok, "volatile") ||
+               equal(tok, "restrict"))
+            tok = tok->next;
     }
 
     if (equal(tok, "(")) {
@@ -840,6 +873,10 @@ static Type *abstract_declarator(Token **rest, Token *tok, Type *ty) {
     while (equal(tok, "*")) {
         ty = pointer_to(ty);
         tok = tok->next;
+        // Pointer-type qualifiers after `*` are accepted and ignored.
+        while (equal(tok, "const") || equal(tok, "volatile") ||
+               equal(tok, "restrict"))
+            tok = tok->next;
     }
 
     if (equal(tok, "(")) {
@@ -860,6 +897,10 @@ static Type *maybe_named_declarator(Token **rest, Token *tok, Type *ty) {
     while (equal(tok, "*")) {
         ty = pointer_to(ty);
         tok = tok->next;
+        // Pointer-type qualifiers after `*` are accepted and ignored.
+        while (equal(tok, "const") || equal(tok, "volatile") ||
+               equal(tok, "restrict"))
+            tok = tok->next;
     }
 
     if (equal(tok, "(")) {

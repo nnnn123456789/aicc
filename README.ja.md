@@ -46,9 +46,9 @@ cc -o hello hello.s
 |---|---|
 | スカラー | `void`、`char`(1 バイト)、`_Bool`(1)、`short`(2)、`int`(4)、`long`(8)。`<stdbool.h>` が `bool`/`true`/`false` を提供する。 |
 | 派生型 | ポインタ、配列(多次元)、関数ポインタ |
-| 集合型 | `struct`(タグ付き、前方宣言、`struct Cell { struct Cell *next; }` のような再帰定義も可) |
+| 集合型 | `struct` と `union`(タグ付き、前方宣言、`struct Cell { struct Cell *next; }` のような再帰定義も可) |
 | 名前付き | `typedef`、`enum` |
-| 修飾子 | `const`、`signed`、`unsigned`(構文としては認識するが無視する。算術は常に符号付き) |
+| 修飾子 | `const`、`volatile`、`restrict`、`inline`、`_Noreturn`、`_Thread_local`、`_Alignas`、`signed`、`unsigned`(構文としては認識するが無視する。算術は常に符号付き) |
 | 記憶クラス | `static`(ファイルスコープと関数スコープ)、`extern` |
 | 型指定子の組み合わせ | `long long`、`short int`、`int const` など(順序不問) |
 

@@ -47,9 +47,9 @@ A trailing "`-`" for `<file>` reads from stdin.
 |---|---|
 | Scalars | `void`, `char` (1 byte), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` provides `bool`/`true`/`false`. |
 | Derived | pointers, arrays (multi-dimensional), function pointers |
-| Aggregates | `struct` (with tags, forward declarations, recursive like `struct Cell { struct Cell *next; }`) |
+| Aggregates | `struct` and `union` (with tags, forward declarations, recursion like `struct Cell { struct Cell *next; }`) |
 | Named | `typedef`, `enum` |
-| Qualifiers | `const`, `signed`, `unsigned` (parsed, ignored — arithmetic is always signed) |
+| Qualifiers | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (parsed, ignored — arithmetic is always signed) |
 | Storage classes | `static` (file- and function-scope), `extern` |
 | Type specifier combinations | `long long`, `short int`, `int const`, etc. (order-insensitive) |
 

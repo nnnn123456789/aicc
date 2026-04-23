@@ -60,9 +60,9 @@ cc -o hello hello.s
 |---|---|
 | القياسية | `void`، `char` (1 بايت)، `_Bool` (1)، `short` (2)، `int` (4)، `long` (8). يوفّر `<stdbool.h>` الأسماء `bool`/`true`/`false`. |
 | المشتقة | مؤشرات، مصفوفات (متعددة الأبعاد)، مؤشرات دوال |
-| التجميعية | `struct` (مع وسوم، وتصريحات أمامية، ورُجوعية من نوع `struct Cell { struct Cell *next; }`) |
+| التجميعية | `struct` و`union` (مع وسوم، وتصريحات أمامية، ورُجوعية من نوع `struct Cell { struct Cell *next; }`) |
 | المسماة | `typedef`، `enum` |
-| المُحدِّدات | `const`، `signed`، `unsigned` (تُحلَّل وتُتجاهل — الحساب دائماً بإشارة) |
+| المُحدِّدات | `const`، `volatile`، `restrict`، `inline`، `_Noreturn`، `_Thread_local`، `_Alignas`، `signed`، `unsigned` (تُحلَّل وتُتجاهل — الحساب دائماً بإشارة) |
 | أصناف التخزين | `static` (على مستوى الملف والدالة)، `extern` |
 | تراكيب المحددات | `long long`، `short int`، `int const` … (الترتيب غير مهم) |
 

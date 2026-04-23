@@ -45,9 +45,9 @@ cc -o hello hello.s
 |---|---|
 | 标量 | `void`、`char`(1 字节)、`_Bool`(1)、`short`(2)、`int`(4)、`long`(8)。`<stdbool.h>` 提供 `bool`/`true`/`false`。 |
 | 派生类型 | 指针、数组(多维)、函数指针 |
-| 聚合类型 | `struct`(带 tag、前向声明,支持 `struct Cell { struct Cell *next; }` 这类递归定义) |
+| 聚合类型 | `struct` 与 `union`(带 tag、前向声明,支持 `struct Cell { struct Cell *next; }` 这类递归定义) |
 | 具名类型 | `typedef`、`enum` |
-| 限定符 | `const`、`signed`、`unsigned`(可识别但忽略,算术一律按有符号处理) |
+| 限定符 | `const`、`volatile`、`restrict`、`inline`、`_Noreturn`、`_Thread_local`、`_Alignas`、`signed`、`unsigned`(可识别但忽略,算术一律按有符号处理) |
 | 存储类 | `static`(文件和函数作用域)、`extern` |
 | 类型组合 | `long long`、`short int`、`int const` 等(顺序无关) |
 

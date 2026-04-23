@@ -211,6 +211,7 @@ struct Type {
     int array_len;
 
     // TY_STRUCT
+    int is_union;      // 1 iff declared with `union` (all members at offset 0)
     Member *members;
 
     // TY_FUNC
