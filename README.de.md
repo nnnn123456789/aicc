@@ -200,8 +200,9 @@ zudem die volle 305-Fälle-Testsuite, wenn sie mit
 - **Debug-Info**: keine DWARF-Emission; `lldb` sieht keine
   Zeilennummern.
 - **Fehlerbehandlung**: der erste Fehler ist fatal.
-- **Diagnosen**: keine Spaltennummern, kein `-Werror`, keine
-  Warnungen.
+- **Diagnosen**: Fehler sind `path:line: error: ...` vorangestellt,
+  aber keine Spaltennummern, kein Quellzeilen-Caret, kein `-Werror`,
+  keine Warnungen.
 
 ---
 

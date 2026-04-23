@@ -186,7 +186,8 @@ test suite when plugged into `AICC=./stage2/aicc ./test/test.sh`.
   and truncated at store. Code is large but correct.
 - **Debug info**: no DWARF emission; `lldb` won't see line numbers.
 - **Error recovery**: the first error is fatal.
-- **Diagnostics**: no column numbers, no `-Werror`, no warnings.
+- **Diagnostics**: errors include `path:line: error: ...`, but no
+  column numbers, no source-line caret, no `-Werror`, no warnings.
 
 ---
 

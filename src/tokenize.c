@@ -34,10 +34,15 @@ void error_at(char *loc, char *fmt, ...) {
 void error_tok(Token *tok, char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
-    // If the token carries a file name, just prefix it — otherwise fall
-    // back to the caret-in-source formatter. The latter's caret
-    // position is only meaningful when loc points into current_input.
-    if (tok->file) fprintf(stderr, "%s: ", tok->file);
+    // Emit a GCC/clang-style `path:line: error: ...` prefix so an IDE
+    // or editor can jump to the offending location.
+    if (tok->file) {
+        if (tok->line_no)
+            fprintf(stderr, "%s:%d: ", tok->file, tok->line_no);
+        else
+            fprintf(stderr, "%s: ", tok->file);
+    }
+    fprintf(stderr, "error: ");
     vfprintf(stderr, fmt, ap);
     fprintf(stderr, "\n");
     exit(1);
