@@ -42,6 +42,14 @@ Ajouter des chemins de recherche d'en-têtes système avec `-I` :
 ./aicc -I vendor/include foo.c -o foo.s
 ```
 
+Passer `-c` fait transmettre la sortie au `as` système et produit
+directement un fichier objet Mach-O :
+
+```sh
+./aicc -c foo.c -o foo.o
+cc -o foo foo.o
+```
+
 Un « `-` » en position de `<file>` lit depuis l'entrée standard.
 
 ---

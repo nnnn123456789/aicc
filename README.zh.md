@@ -39,6 +39,14 @@ cc -o hello hello.s
 ./aicc -I vendor/include foo.c -o foo.s
 ```
 
+传 `-c` 会让 aicc 直接把生成的汇编交给系统 assembler,输出 Mach-O
+目标文件:
+
+```sh
+./aicc -c foo.c -o foo.o
+cc -o foo foo.o
+```
+
 `<file>` 位置传 "`-`" 可从 stdin 读取源码。
 
 ---

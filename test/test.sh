@@ -986,6 +986,27 @@ int main() { struct F f; f.a = 1; f.b = 2; f.c = 3; f.b = 5;
              return (f.a == 1) && (f.b == 5) && (f.c == 3); }
 '
 
+# -c runs aicc's output through the system assembler and emits a
+# Mach-O .o; cc links it like any other object file.
+cat > tmp_c.c <<'EOF'
+int main() { return 123; }
+EOF
+if "$AICC" -c tmp_c.c -o tmp_c.o && cc -o tmp_c_prog tmp_c.o; then
+    ./tmp_c_prog
+    actual=$?
+    if [ "$actual" = "123" ]; then
+        echo "OK (cli): -c pipeline => $actual"
+        pass=$((pass+1))
+    else
+        echo "FAIL (cli): -c pipeline => $actual, expected 123"
+        fail=$((fail+1))
+    fi
+else
+    echo "FAIL (cli): -c pipeline errored"
+    fail=$((fail+1))
+fi
+rm -f tmp_c.c tmp_c.o tmp_c_prog
+
 # __COUNTER__ yields a fresh integer per expansion.
 assert_raw 3 '
 int main() { return __COUNTER__ + __COUNTER__ + __COUNTER__; }  // 0+1+2

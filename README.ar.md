@@ -58,6 +58,18 @@ cc -o hello hello.s
 
 <div dir="rtl">
 
+يُشغِّل `-c` مجمّع النظام على خرج aicc ويُنتج ملف كائن Mach-O
+مباشرة:
+
+</div>
+
+```sh
+./aicc -c foo.c -o foo.o
+cc -o foo foo.o
+```
+
+<div dir="rtl">
+
 وضع «`-`» بدلاً من `<file>` يجعله يقرأ من الإدخال القياسي.
 
 ---

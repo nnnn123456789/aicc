@@ -11,4 +11,5 @@ void exit(int code);
 
 long strtol(char *str, char **end, int base);
 int atoi(char *s);
+int mkstemps(char *tmpl, int suffixlen);
 #endif

@@ -40,6 +40,14 @@ cc -o hello hello.s
 ./aicc -I vendor/include foo.c -o foo.s
 ```
 
+`-c` を渡すと aicc は生成したアセンブリをシステムの `as` に通して
+そのまま Mach-O オブジェクトファイルを出力する:
+
+```sh
+./aicc -c foo.c -o foo.o
+cc -o foo foo.o
+```
+
 `<file>` の位置で「`-`」を渡すと標準入力から読む。
 
 ---

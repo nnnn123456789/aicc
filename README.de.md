@@ -42,6 +42,14 @@ Zusätzliche Suchpfade für System-Header mit `-I`:
 ./aicc -I vendor/include foo.c -o foo.s
 ```
 
+Mit `-c` leitet aicc die Ausgabe an den System-Assembler weiter und
+liefert direkt eine Mach-O-Objektdatei:
+
+```sh
+./aicc -c foo.c -o foo.o
+cc -o foo foo.o
+```
+
 Ein „`-`" anstelle von `<file>` liest von stdin.
 
 ---

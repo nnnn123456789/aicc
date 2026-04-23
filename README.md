@@ -41,6 +41,14 @@ Add extra system-header search paths with `-I`:
 ./aicc -I vendor/include foo.c -o foo.s
 ```
 
+Pass `-c` to run the output through the system assembler and emit
+a Mach-O object file directly:
+
+```sh
+./aicc -c foo.c -o foo.o
+cc -o foo foo.o
+```
+
 A trailing "`-`" for `<file>` reads from stdin.
 
 ---

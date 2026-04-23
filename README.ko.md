@@ -40,6 +40,14 @@ cc -o hello hello.s
 ./aicc -I vendor/include foo.c -o foo.s
 ```
 
+`-c` 를 주면 aicc 가 생성한 어셈블리를 시스템 `as` 로 바로 넘겨
+Mach-O 오브젝트 파일을 출력한다:
+
+```sh
+./aicc -c foo.c -o foo.o
+cc -o foo foo.o
+```
+
 `<file>` 자리에 "`-`" 를 주면 stdin에서 읽는다.
 
 ---

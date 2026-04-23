@@ -42,6 +42,14 @@ cc -o hello hello.s
 ./aicc -I vendor/include foo.c -o foo.s
 ```
 
+Флаг `-c` заставляет aicc прогнать вывод через системный `as` и
+отдать готовый Mach-O объектник:
+
+```sh
+./aicc -c foo.c -o foo.o
+cc -o foo foo.o
+```
+
 «`-`» на месте `<file>` читает со stdin.
 
 ---

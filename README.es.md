@@ -42,6 +42,14 @@ Añadir más rutas para los encabezados del sistema con `-I`:
 ./aicc -I vendor/include foo.c -o foo.s
 ```
 
+Con `-c`, aicc pasa la salida por el ensamblador del sistema y
+emite directamente un objeto Mach-O:
+
+```sh
+./aicc -c foo.c -o foo.o
+cc -o foo foo.o
+```
+
 Un «`-`» en lugar de `<file>` lee desde la entrada estándar.
 
 ---
