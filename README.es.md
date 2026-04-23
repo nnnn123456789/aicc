@@ -89,6 +89,10 @@ enumeradores), `break`, `continue`, `goto` con etiquetas (las
 referencias hacia adelante se resuelven), `return` (con o sin valor),
 bloques `{ … }`, sentencias-expresión, sentencias vacías.
 
+También se admiten los labels-as-values de GCC: `&&label` da un
+`void *` a la etiqueta y `goto *expr;` realiza un salto indirecto —
+útil para bucles de intérpretes threaded.
+
 ### Declaraciones e inicializadores
 
 ```c
@@ -204,7 +208,6 @@ completa de 305 tests con
 - **Almacenamiento / enlace**: sin `extern` con inicializador; sin
   arreglos estáticos locales con inicializadores designados (los
   posicionales sí).
-- **Operadores**: sin dirección de etiqueta `&&label`.
 - **Funciones**: sin paso/retorno de estructuras por valor, sin
   `inline`, sin funciones anidadas.
 - **Optimización**: ninguna. Cada expresión pasa por la pila

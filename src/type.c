@@ -137,6 +137,9 @@ void add_type(Node *node) {
     case ND_VA_START:
         node->ty = ty_void;
         return;
+    case ND_LABEL_ADDR:
+        node->ty = pointer_to(ty_void);
+        return;
     case ND_VA_ARG:
         // ty is set during parse; nothing to do.
         return;

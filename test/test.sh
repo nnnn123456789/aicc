@@ -986,6 +986,33 @@ int main() { struct F f; f.a = 1; f.b = 2; f.c = 3; f.b = 5;
              return (f.a == 1) && (f.b == 5) && (f.c == 3); }
 '
 
+# computed goto (GCC labels-as-values): &&label is a void* to the
+# label, goto *p dispatches to it indirectly.
+assert_raw 2 '
+int main() {
+    void *tbl[3];
+    tbl[0] = &&a; tbl[1] = &&b; tbl[2] = &&c;
+    int i = 1;
+    goto *tbl[i];
+a:  return 1;
+b:  return 2;
+c:  return 3;
+}
+'
+assert_raw 15 '
+int dispatch(int n) {
+    void *tbl[3];
+    tbl[0] = &&x; tbl[1] = &&y; tbl[2] = &&z;
+    int sum = 0;
+    goto *tbl[n];
+x:  sum += 1; goto end;
+y:  sum += 5; goto end;
+z:  sum += 15; goto end;
+end: return sum;
+}
+int main() { return dispatch(2); }
+'
+
 # _Static_assert: passing assertion disappears; failing one would
 # stop the compile, which is covered out-of-band by a driver script.
 assert_raw 7 '

@@ -202,6 +202,13 @@ static void gen_expr(Node *node) {
         if (node->member->is_bitfield) load_bitfield(node->member);
         else load(node->ty);
         return;
+    case ND_LABEL_ADDR:
+        // Load the address of a function-local label into x0. The
+        // unique_label is a `L..N`-style file-local symbol, which the
+        // Mach-O assembler still accepts for adrp/add relocations.
+        printf("    adrp x0, %s@PAGE\n", node->unique_label);
+        printf("    add x0, x0, %s@PAGEOFF\n", node->unique_label);
+        return;
     case ND_VA_START:
         // Store (x29 + 16) — the first variadic slot — into *ap.
         gen_addr(node->lhs);
@@ -550,6 +557,10 @@ static void gen_stmt(Node *node) {
         return;
     case ND_GOTO:
         printf("    b %s\n", node->unique_label);
+        return;
+    case ND_GOTO_EXPR:
+        gen_expr(node->lhs);
+        printf("    br x0\n");
         return;
     case ND_LABEL:
         printf("%s:\n", node->unique_label);

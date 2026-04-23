@@ -85,6 +85,10 @@ accept any constant expression, including enum names), `break`,
 (with or without a value), blocks `{ ... }`, expression statements,
 empty statements.
 
+GCC labels-as-values are also supported: `&&label` yields a `void *`
+pointing at the label, and `goto *expr;` dispatches to it — useful
+for threaded interpreter cores.
+
 ### Declarations and initializers
 
 ```c
@@ -189,7 +193,6 @@ test suite when plugged into `AICC=./stage2/aicc ./test/test.sh`.
   but treated identically to signed.
 - **Storage / linkage**: no `extern` with initialiser, no `static`
   local arrays with designated initialisers (positional works).
-- **Operators**: no labelled-address `&&label`.
 - **Functions**: no passing/returning structs by value, no `inline`,
   no nested functions.
 - **Optimisation**: none. Every expression goes through the

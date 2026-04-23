@@ -89,6 +89,10 @@ Enumeratoren-Namen), `break`, `continue`, `goto` mit Labels
 (Vorwärtsreferenzen aufgelöst), `return` (mit oder ohne Wert), Blöcke
 `{ … }`, Ausdrucksanweisungen, leere Anweisungen.
 
+GCC-Labels-as-Values werden ebenfalls unterstützt: `&&label` liefert
+einen `void *` auf das Label, `goto *expr;` springt indirekt dorthin
+— nützlich für Threaded-Interpreter-Schleifen.
+
 ### Deklarationen und Initialisierer
 
 ```c
@@ -202,7 +206,6 @@ zudem die volle 305-Fälle-Testsuite, wenn sie mit
 - **Speicher / Linkage**: kein `extern` mit Initialisierer; keine
   funktionslokalen statischen Arrays mit benannten Initialisierern
   (positionell geht).
-- **Operatoren**: kein Label-Adress-Operator `&&label`.
 - **Funktionen**: kein Übergeben/Zurückgeben von Structs als Wert,
   kein `inline`, keine verschachtelten Funktionen.
 - **Optimierung**: keine. Jeder Ausdruck geht über einen Push/Pop-

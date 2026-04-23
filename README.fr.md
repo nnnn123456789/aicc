@@ -89,6 +89,10 @@ noms d'énumérateurs), `break`, `continue`, `goto` avec étiquettes
 (références avant résolues), `return` (avec ou sans valeur), blocs
 `{ … }`, instructions expression, instructions vides.
 
+Les labels-as-values de GCC sont aussi pris en charge : `&&label`
+donne un `void *` pointant sur l'étiquette, et `goto *expr;` y saute
+indirectement — utile pour les boucles d'interpréteur threadées.
+
 ### Déclarations et initialiseurs
 
 ```c
@@ -203,7 +207,6 @@ aussi toute la suite de 305 tests avec
 - **Stockage / liaison** : pas de `extern` avec initialiseur ; pas
   de tableaux statiques locaux avec initialiseurs désignés
   (positionnels OK).
-- **Opérateurs** : pas d'adresse-étiquette `&&label`.
 - **Fonctions** : pas de passage/retour de structs par valeur, pas
   de `inline`, pas de fonctions imbriquées.
 - **Optimisation** : aucune. Chaque expression passe par la pile

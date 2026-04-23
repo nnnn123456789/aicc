@@ -514,6 +514,13 @@ static Node *stmt(Token **rest, Token *tok) {
     }
 
     if (equal(tok, "goto")) {
+        // `goto *expr;` — computed goto (GCC labels-as-values).
+        if (equal(tok->next, "*")) {
+            Node *node = new_node(ND_GOTO_EXPR, tok);
+            node->lhs = expr(&tok, tok->next->next);
+            *rest = skip(tok, ";");
+            return node;
+        }
         Node *node = new_node(ND_GOTO, tok);
         if (tok->next->kind != TK_IDENT) error_tok(tok->next, "expected label");
         node->label = get_ident(tok->next);
@@ -1568,6 +1575,18 @@ static Node *unary(Token **rest, Token *tok) {
     }
     if (equal(tok, "+")) return unary(rest, tok->next);
     if (equal(tok, "-")) return new_unary(ND_NEG, unary(rest, tok->next), tok);
+    // `&&label` — GCC labels-as-values. Produces a `void *` that
+    // equals the address of the named label. The label is resolved
+    // by resolve_goto_labels, which links this node to the matching
+    // ND_LABEL's unique_label.
+    if (equal(tok, "&&") && tok->next->kind == TK_IDENT) {
+        Node *node = new_node(ND_LABEL_ADDR, tok);
+        node->label = get_ident(tok->next);
+        node->goto_next = gotos;
+        gotos = node;
+        *rest = tok->next->next;
+        return node;
+    }
     if (equal(tok, "&")) return new_unary(ND_ADDR, unary(rest, tok->next), tok);
     if (equal(tok, "*")) return new_unary(ND_DEREF, unary(rest, tok->next), tok);
     if (equal(tok, "!")) return new_unary(ND_NOT, unary(rest, tok->next), tok);

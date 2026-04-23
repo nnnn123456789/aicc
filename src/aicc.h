@@ -90,7 +90,9 @@ typedef enum {
     ND_BREAK,
     ND_CONTINUE,
     ND_GOTO,
+    ND_GOTO_EXPR,  // goto *expr  (computed goto)
     ND_LABEL,
+    ND_LABEL_ADDR, // &&label     (labels-as-values)
     ND_FUNCALL,   // function call
     ND_MEMBER,    // . / -> member access
     ND_VA_START,
