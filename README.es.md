@@ -110,6 +110,10 @@ especificados. Las globales de tipo puntero o arreglo pueden
 inicializarse con `&var` o literales de cadena y producir relocaciones
 correctas.
 
+`_Static_assert(expr, "msg");` se respeta a nivel de archivo y de
+bloque: la expresión se evalúa en tiempo de análisis y la compilación
+se detiene con `error: static assertion failed: msg` si es 0.
+
 ### Funciones
 
 Definiciones, prototipos (`int f(int, int);`) y llamadas recursivas.

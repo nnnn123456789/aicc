@@ -986,6 +986,16 @@ int main() { struct F f; f.a = 1; f.b = 2; f.c = 3; f.b = 5;
              return (f.a == 1) && (f.b == 5) && (f.c == 3); }
 '
 
+# _Static_assert: passing assertion disappears; failing one would
+# stop the compile, which is covered out-of-band by a driver script.
+assert_raw 7 '
+_Static_assert(sizeof(int) == 4, "int must be 4 bytes");
+int main() {
+    _Static_assert(1 + 2 * 3 == 7, "math still works");
+    return 7;
+}
+'
+
 # flexible array member: trailing `T xs[];` occupies 0 bytes in the
 # struct; indexing it reaches past the declared footprint.
 assert_raw 1 '

@@ -104,6 +104,10 @@ structs); struct brace init zero-fills first, then applies given
 members. Pointer and array globals can initialise from `&var` or from
 string literals, producing proper relocations.
 
+`_Static_assert(expr, "msg");` is honored at file scope or block
+scope: the expression is evaluated at parse time, and the compile
+stops with `error: static assertion failed: msg` if it is zero.
+
 ### Functions
 
 Definitions, prototypes (`int f(int, int);`), and recursive calls.

@@ -109,6 +109,10 @@ met d'abord tout à zéro, puis applique les champs donnés. Les
 globales pointeur ou tableau peuvent s'initialiser depuis `&var` ou
 depuis des littéraux chaîne, produisant les bonnes relocations.
 
+`_Static_assert(expr, "msg");` est honoré au niveau fichier comme au
+niveau bloc : l'expression est évaluée à l'analyse, et la compilation
+s'interrompt avec `error: static assertion failed: msg` si elle vaut 0.
+
 ### Fonctions
 
 Définitions, prototypes (`int f(int, int);`) et appels récursifs.

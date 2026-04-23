@@ -554,11 +554,14 @@ static int is_typename(Token *tok) {
     return find_typedef(tok) != NULL;
 }
 
+static int consume_static_assert(Token **rest, Token *tok);
+
 static Node *compound_stmt(Token **rest, Token *tok) {
     Node *block_tok = new_node(ND_BLOCK, tok);
     Node head = {0};
     Node *cur = &head;
     while (!equal(tok, "}")) {
+        if (consume_static_assert(&tok, tok)) continue;
         if (is_typename(tok))
             cur = cur->next = declaration(&tok, tok);
         else
@@ -2060,9 +2063,31 @@ static Token *global_variable(Token *tok, Type *basety, VarAttr *attr) {
     return tok->next;
 }
 
+// `_Static_assert ( const-expr , "message" ) ;` — evaluate at parse
+// time. Fails with error_tok(message_token) on a 0 expression; the
+// message string's contents land verbatim in the diagnostic prefix.
+static int consume_static_assert(Token **rest, Token *tok) {
+    if (!equal(tok, "_Static_assert")) return 0;
+    Token *start = tok;
+    tok = skip(tok->next, "(");
+    long v = eval(conditional(&tok, tok));
+    tok = skip(tok, ",");
+    if (tok->kind != TK_STR)
+        error_tok(tok, "_Static_assert expects a string literal message");
+    Token *msg = tok;
+    tok = tok->next;
+    tok = skip(tok, ")");
+    tok = skip(tok, ";");
+    *rest = tok;
+    if (!v) error_tok(start, "static assertion failed: %s", msg->str);
+    return 1;
+}
+
 Obj *parse(Token *tok) {
     globals = NULL;
     while (tok->kind != TK_EOF) {
+        if (consume_static_assert(&tok, tok)) continue;
+
         VarAttr attr = {0};
         Type *basety = declspec(&tok, tok, &attr);
 

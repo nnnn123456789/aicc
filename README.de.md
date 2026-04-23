@@ -109,6 +109,10 @@ Mitglieder mit Null und schreibt dann die angegebenen Felder. Zeiger-
 und Array-Globals können aus `&var` oder einem Stringliteral
 initialisiert werden und erzeugen dabei korrekte Relocations.
 
+`_Static_assert(expr, "msg");` wird auf Datei- und Block-Ebene
+berücksichtigt: der Ausdruck wird beim Parsen ausgewertet, und der
+Compile bricht mit `error: static assertion failed: msg` ab, wenn er 0 ist.
+
 ### Funktionen
 
 Definitionen, Prototypen (`int f(int, int);`) und rekursive Aufrufe.
