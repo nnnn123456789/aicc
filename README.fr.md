@@ -122,6 +122,13 @@ le type d'association correspond à celui de `ctrl` ; la
 correspondance est structurelle (kind + base pointeur/tableau).
 Les autres bras sont analysés puis ignorés.
 
+`__attribute__((...))` (spécificateurs d'attributs style GCC —
+`aligned`, `packed`, `noreturn`, `format`, …) est accepté à tous
+les emplacements où les en-têtes tiers le placent (avant un
+déclarateur, entre `struct`/`union` et l'étiquette, après un
+déclarateur) puis ignoré. Le code généré est inchangé, mais les
+en-têtes truffés d'attributs passent désormais l'analyse.
+
 ### Fonctions
 
 Définitions, prototypes (`int f(int, int);`) et appels récursifs.

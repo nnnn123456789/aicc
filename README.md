@@ -117,6 +117,13 @@ association type matches `ctrl`'s type; matching is structural
 (kind + pointer/array base). The other arms are parsed but
 discarded.
 
+`__attribute__((...))` (GCC-style attribute specifiers — `aligned`,
+`packed`, `noreturn`, `format`, …) is parsed wherever the vendor
+headers place it (before a declarator, between `struct`/`union` and
+the tag, after a declarator) and then discarded. Nothing observable
+changes in generated code, but third-party headers that sprinkle
+attributes don't fail to parse.
+
 ### Functions
 
 Definitions, prototypes (`int f(int, int);`), and recursive calls.

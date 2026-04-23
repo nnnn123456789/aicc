@@ -986,6 +986,23 @@ int main() { struct F f; f.a = 1; f.b = 2; f.c = 3; f.b = 5;
              return (f.a == 1) && (f.b == 5) && (f.c == 3); }
 '
 
+# __attribute__((...)) — consumed but otherwise ignored. Catches
+# vendor-header decorations that would otherwise fail to parse.
+assert_raw 72 '
+__attribute__((noreturn)) void die(int x);
+int __attribute__((aligned(16))) g = 42;
+struct __attribute__((packed)) S { int a; char b; };
+int main() {
+    struct S s; s.a = 10; s.b = 20;
+    return g + s.a + s.b;
+}
+'
+assert_raw 5 '
+int f(int x) __attribute__((always_inline));
+int f(int x) { return x + 1; }
+int main() { return f(4); }
+'
+
 # unsigned semantics: zero-extending loads, udiv / urem, lsr for
 # right shift on unsigned, unsigned comparisons (lo/ls).
 assert_raw 1 '

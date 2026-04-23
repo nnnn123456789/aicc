@@ -122,6 +122,13 @@ dessen Assoziationstyp zu `ctrl`'s Typ passt; der Vergleich ist
 strukturell (Kind + Zeiger-/Array-Basistyp). Die übrigen Zweige
 werden geparst, aber verworfen.
 
+`__attribute__((...))` (GCC-Attributspezifizierer — `aligned`,
+`packed`, `noreturn`, `format`, …) wird überall akzeptiert, wo
+Fremd-Header es gerne platzieren (vor einem Declarator, zwischen
+`struct`/`union` und Tag, nach einem Declarator) und dann verworfen.
+Am generierten Code ändert sich nichts, aber attributreiche Header
+scheitern nicht mehr beim Parsen.
+
 ### Funktionen
 
 Definitionen, Prototypen (`int f(int, int);`) und rekursive Aufrufe.

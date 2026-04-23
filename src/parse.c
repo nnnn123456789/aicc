@@ -374,6 +374,27 @@ static Member *find_member_opt(Type *ty, Token *tok);
 static Type *declspec(Token **rest, Token *tok, VarAttr *attr);
 static Type *declarator(Token **rest, Token *tok, Type *ty);
 static Type *abstract_declarator(Token **rest, Token *tok, Type *ty);
+
+// GCC `__attribute__((...))`. aicc parses it permissively and then
+// throws the contents away: attribute semantics (aligned, packed,
+// noreturn, format, ...) don't influence our codegen, but ignoring
+// a syntactic form outright would break vendor headers that carry
+// them routinely.
+static Token *skip_attribute(Token *tok) {
+    while (equal(tok, "__attribute__") || equal(tok, "__attribute")) {
+        tok = skip(tok->next, "(");
+        tok = skip(tok, "(");
+        int depth = 1;
+        while (depth > 0 && tok->kind != TK_EOF) {
+            if (equal(tok, "(")) depth++;
+            else if (equal(tok, ")")) { depth--; if (!depth) break; }
+            tok = tok->next;
+        }
+        tok = skip(tok, ")");
+        tok = skip(tok, ")");
+    }
+    return tok;
+}
 static Type *typename(Token **rest, Token *tok);
 static Type *type_suffix(Token **rest, Token *tok, Type *ty);
 static int is_typename(Token *tok);
@@ -626,6 +647,10 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
             tok = skip(tok, ")");
             continue;
         }
+        if (equal(tok, "__attribute__") || equal(tok, "__attribute")) {
+            tok = skip_attribute(tok);
+            continue;
+        }
         break;
     }
 
@@ -840,6 +865,11 @@ static void struct_members(Token **rest, Token *tok, Type *ty) {
 
 // struct-or-union-decl = ident? ("{" struct-members)?
 static Type *struct_union_decl(Token **rest, Token *tok, int is_union) {
+    // `struct __attribute__((packed)) S { ... };` — attribute sits
+    // between the keyword and the tag. We're called already past the
+    // keyword; tolerate the attribute here.
+    tok = skip_attribute(tok);
+
     Token *tag = NULL;
     if (tok->kind == TK_IDENT) {
         tag = tok;
@@ -934,6 +964,7 @@ static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
 // declarator with the correct outer type as its base. This lets
 // `int (*fp)(int)` parse as "pointer to function(int) returning int".
 static Type *declarator(Token **rest, Token *tok, Type *ty) {
+    tok = skip_attribute(tok);
     while (equal(tok, "*")) {
         ty = pointer_to(ty);
         tok = tok->next;
@@ -942,6 +973,7 @@ static Type *declarator(Token **rest, Token *tok, Type *ty) {
                equal(tok, "restrict"))
             tok = tok->next;
     }
+    tok = skip_attribute(tok);
 
     if (equal(tok, "(")) {
         Token *start = tok;
@@ -958,6 +990,9 @@ static Type *declarator(Token **rest, Token *tok, Type *ty) {
     Token *name = tok;
     ty = type_suffix(rest, tok->next, ty);
     ty->name = name;
+    // Trailing `__attribute__((...))` after a declarator (function
+    // prototypes tag things like noreturn / format here).
+    *rest = skip_attribute(*rest);
     return ty;
 }
 
@@ -2168,6 +2203,9 @@ Obj *parse(Token *tok) {
             continue;
         }
 
+        // A `__attribute__((...))` sitting between the declspec and
+        // the declarator shouldn't confuse is_function's lookahead.
+        tok = skip_attribute(tok);
         if (is_function(tok))
             tok = function(tok, basety, &attr);
         else

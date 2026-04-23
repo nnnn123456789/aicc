@@ -123,6 +123,13 @@ tipo de asociación coincide con el tipo de `ctrl`; la comparación
 es estructural (kind + tipo base de puntero/arreglo). Las otras
 ramas se analizan pero se descartan.
 
+`__attribute__((...))` (especificadores de atributos estilo GCC —
+`aligned`, `packed`, `noreturn`, `format`, …) se acepta en todas
+las posiciones donde los headers de terceros lo colocan (antes de
+un declarador, entre `struct`/`union` y la etiqueta, tras un
+declarador) y luego se descarta. El código generado no cambia,
+pero los headers llenos de atributos ya no fallan al parsear.
+
 ### Funciones
 
 Definiciones, prototipos (`int f(int, int);`) y llamadas recursivas.
