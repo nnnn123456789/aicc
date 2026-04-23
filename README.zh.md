@@ -138,8 +138,11 @@ Darwin arm64 ABI 通过 `x0`–`x7` 传递。变参调用(例如 `printf`)
 掉,所以跨多行的 `#define` 以及长源码行都能正常工作。
 
 自带一小组预定义宏:`__FILE__`(当前源文件名字符串)、`__LINE__`
-(当前行号)、以及 `__APPLE__`、`__aarch64__`、`__arm64__`、`__AICC__`、
-`__STDC__`、`__STDC_HOSTED__`(都定义为 `1`)。
+(当前行号);平台标识 `__APPLE__`、`__aarch64__`、`__arm64__`、`__AICC__`、
+`__STDC__`、`__STDC_HOSTED__`(都定义为 `1`);`__STDC_VERSION__`
+(`201112L`);以及 LP64 的尺寸宏 `__SIZEOF_INT__`、`__SIZEOF_LONG__`、
+`__SIZEOF_SHORT__`、`__SIZEOF_POINTER__`、`__SIZEOF_SIZE_T__`、
+`__SIZEOF_PTRDIFF_T__`、`__LP64__`。
 
 宏体里 `#参数`(把实参的源码文本字符串化)和 `a ## b`(把两个 token
 的文本直接拼接再重新词法分析)都已支持。
@@ -156,6 +159,8 @@ ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
 这些都不是完整的 C99 头,只声明了 aicc 自己实际会用到的那部分函
 数/类型。`stdin`/`stdout`/`stderr` 会宏展开为 Darwin 真正的
 `__stdinp`/`__stdoutp`/`__stderrp`,动态链接器就能解析到。
+`stddef.h` 也给出 `offsetof(T, m)`(经典的 `&((T*)0)->m` 写法,aicc
+在 codegen 阶段折叠成字节偏移)。
 
 ---
 

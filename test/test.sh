@@ -986,6 +986,24 @@ int main() { struct F f; f.a = 1; f.b = 2; f.c = 3; f.b = 5;
              return (f.a == 1) && (f.b == 5) && (f.c == 3); }
 '
 
+# offsetof macro from <stddef.h>: &((T*)0)->m folds to the byte
+# offset at codegen time.
+assert_raw 12 '
+#include <stddef.h>
+struct S { int a; int b; int c; int d; };
+int main() { return offsetof(struct S, d); }
+'
+
+# bundled predefined macros covering the common sizes + LP64.
+assert_raw 1 '
+int main() {
+    return (__SIZEOF_INT__ == 4)
+        && (__SIZEOF_LONG__ == 8)
+        && (__SIZEOF_POINTER__ == 8)
+        && (__LP64__ == 1);
+}
+'
+
 # _Generic (C11 type-generic selection): the arm whose association
 # type matches the controlling expression's type is chosen; the
 # other arms are parsed then discarded.

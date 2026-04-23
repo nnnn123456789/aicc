@@ -433,6 +433,14 @@ static void define_predefined(void) {
     define_predefined_num("__AICC__",        "1");
     define_predefined_num("__STDC__",        "1");
     define_predefined_num("__STDC_HOSTED__", "1");
+    define_predefined_num("__STDC_VERSION__", "201112L");
+    define_predefined_num("__SIZEOF_INT__",     "4");
+    define_predefined_num("__SIZEOF_LONG__",    "8");
+    define_predefined_num("__SIZEOF_SHORT__",   "2");
+    define_predefined_num("__SIZEOF_POINTER__", "8");
+    define_predefined_num("__SIZEOF_SIZE_T__",  "8");
+    define_predefined_num("__SIZEOF_PTRDIFF_T__", "8");
+    define_predefined_num("__LP64__",           "1");
 }
 
 // Build a fresh TK_NUM token for use as a macro replacement.

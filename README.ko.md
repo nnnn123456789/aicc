@@ -149,9 +149,12 @@ newline) 연결은 토큰화 전에 먼저 제거되므로 여러 줄에 걸친 
 이나 긴 소스 라인도 정상 동작한다.
 
 몇 가지 미리 정의된 매크로가 항상 사용 가능하다: `__FILE__`(현재
-소스 파일 이름을 문자열 리터럴로), `__LINE__`(현재 줄 번호), 그리고
-`__APPLE__`, `__aarch64__`, `__arm64__`, `__AICC__`, `__STDC__`,
-`__STDC_HOSTED__`(모두 `1` 로 정의됨).
+소스 파일 이름을 문자열 리터럴로), `__LINE__`(현재 줄 번호); 플랫
+폼 태그 `__APPLE__`, `__aarch64__`, `__arm64__`, `__AICC__`,
+`__STDC__`, `__STDC_HOSTED__`(모두 `1`); `__STDC_VERSION__`
+(`201112L`); 그리고 LP64 크기 매크로 `__SIZEOF_INT__`,
+`__SIZEOF_LONG__`, `__SIZEOF_SHORT__`, `__SIZEOF_POINTER__`,
+`__SIZEOF_SIZE_T__`, `__SIZEOF_PTRDIFF_T__`, `__LP64__`.
 
 매크로 본체에서 `#인자`(인자의 소스 텍스트를 C 문자열 리터럴로
 변환)와 `a ## b`(두 토큰의 텍스트를 이어 붙인 뒤 다시 토큰화)
@@ -170,6 +173,9 @@ ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
 호출하는 함수/타입만 선언한다. `stdin`/`stdout`/`stderr` 은 Darwin
 의 실제 `__stdinp`/`__stdoutp`/`__stderrp` 로 매크로 전개되어 동적
 링커가 해석한다.
+`stddef.h` 는 추가로 `offsetof(T, m)` 을 제공한다(고전적인
+`&((T*)0)->m` 형태로, aicc 가 코드 생성 시점에 정수 오프셋으로
+접는다).
 
 ---
 

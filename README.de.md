@@ -161,9 +161,12 @@ mehrzeilige `#define`-Direktiven und lange Quellzeilen funktionieren.
 
 Eine kleine Sammlung vordefinierter Makros ist immer verfügbar:
 `__FILE__` (die enthaltende Quelldatei als Stringliteral), `__LINE__`
-(die aktuelle Zeilennummer), dazu `__APPLE__`, `__aarch64__`,
-`__arm64__`, `__AICC__`, `__STDC__`, `__STDC_HOSTED__` (jeweils als
-`1` definiert).
+(die aktuelle Zeilennummer); Plattform-Tags `__APPLE__`,
+`__aarch64__`, `__arm64__`, `__AICC__`, `__STDC__`,
+`__STDC_HOSTED__` (alle `1`); `__STDC_VERSION__` (`201112L`); und
+die LP64-Größenmakros `__SIZEOF_INT__`, `__SIZEOF_LONG__`,
+`__SIZEOF_SHORT__`, `__SIZEOF_POINTER__`, `__SIZEOF_SIZE_T__`,
+`__SIZEOF_PTRDIFF_T__`, `__LP64__`.
 
 Im Makrokörper sind sowohl `#param` (Stringifizierung des
 Argumenttextes zu einem C-Stringliteral) als auch `a ## b`
@@ -183,6 +186,9 @@ Funktionen/Typen, die aicc's eigene Quellen (und die Test-Helfer)
 tatsächlich verwenden. `stdin`/`stdout`/`stderr` expandieren per
 Makro zu Darwins realen `__stdinp`/`__stdoutp`/`__stderrp`, damit der
 dynamische Linker die Symbole auflöst.
+`stddef.h` stellt zusätzlich `offsetof(T, m)` bereit (über das
+klassische `&((T*)0)->m`, das aicc bei der Codegen zur
+Byte-Offset-Konstante faltet).
 
 ---
 

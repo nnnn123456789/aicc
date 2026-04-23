@@ -149,8 +149,12 @@ f(&(struct Point){5, 7});            // 複合リテラルのアドレス
 
 組み込みの定義済みマクロがいくつか常に使える:`__FILE__`(現在の
 ソースファイル名を文字列リテラルとして)、`__LINE__`(現在の行番号)、
-加えて `__APPLE__`、`__aarch64__`、`__arm64__`、`__AICC__`、`__STDC__`、
-`__STDC_HOSTED__`(いずれも `1`)。
+プラットフォームタグの `__APPLE__`、`__aarch64__`、`__arm64__`、
+`__AICC__`、`__STDC__`、`__STDC_HOSTED__`(いずれも `1`)、
+`__STDC_VERSION__`(`201112L`)、および LP64 のサイズマクロ
+`__SIZEOF_INT__`、`__SIZEOF_LONG__`、`__SIZEOF_SHORT__`、
+`__SIZEOF_POINTER__`、`__SIZEOF_SIZE_T__`、`__SIZEOF_PTRDIFF_T__`、
+`__LP64__`。
 
 マクロ本体では `#引数`(引数のソーステキストを C 文字列リテラルに
 する)と `a ## b`(二つのトークンのテキストを連結して再字句解析
@@ -169,6 +173,8 @@ ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
 際に使う関数/型だけを宣言してある。`stdin`/`stdout`/`stderr` は
 Darwin の実体 `__stdinp`/`__stdoutp`/`__stderrp` へマクロ展開され、
 動的リンカがそちらを解決する。
+`stddef.h` はさらに `offsetof(T, m)` を提供している(古典的な
+`&((T*)0)->m` 形式で、aicc がコード生成時に整数オフセットに畳み込む)。
 
 ---
 

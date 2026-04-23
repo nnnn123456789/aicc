@@ -163,9 +163,12 @@ líneas fuente largas.
 
 Hay un conjunto pequeño de macros predefinidas siempre disponibles:
 `__FILE__` (el fichero fuente actual, como literal de cadena),
-`__LINE__` (el número de línea actual), más `__APPLE__`,
-`__aarch64__`, `__arm64__`, `__AICC__`, `__STDC__`,
-`__STDC_HOSTED__` (cada una definida a `1`).
+`__LINE__` (el número de línea actual); etiquetas de plataforma
+`__APPLE__`, `__aarch64__`, `__arm64__`, `__AICC__`, `__STDC__`,
+`__STDC_HOSTED__` (cada una a `1`); `__STDC_VERSION__` (`201112L`);
+y las macros de tamaño LP64 `__SIZEOF_INT__`, `__SIZEOF_LONG__`,
+`__SIZEOF_SHORT__`, `__SIZEOF_POINTER__`, `__SIZEOF_SIZE_T__`,
+`__SIZEOF_PTRDIFF_T__`, `__LP64__`.
 
 Tanto `#parámetro` (convierte el texto fuente del argumento en un
 literal de cadena C) como `a ## b` (pega el texto de dos tokens y
@@ -185,6 +188,9 @@ No son cabeceras C99 completas: solo declaran el puñado de funciones
 utilizan. `stdin`/`stdout`/`stderr` se expanden como macros a
 `__stdinp`/`__stdoutp`/`__stderrp` reales de Darwin, para que el
 enlazador dinámico los resuelva.
+`stddef.h` también define `offsetof(T, m)` (con el clásico
+`&((T*)0)->m`, que aicc pliega al desplazamiento entero en la
+generación de código).
 
 ---
 

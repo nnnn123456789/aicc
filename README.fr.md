@@ -162,9 +162,12 @@ antislash-retour sont fusionnées avant l'analyse lexicale, donc les
 
 Un petit ensemble de macros prédéfinies est toujours disponible :
 `__FILE__` (le fichier source courant, sous forme de littéral
-chaîne), `__LINE__` (le numéro de ligne courant), plus `__APPLE__`,
-`__aarch64__`, `__arm64__`, `__AICC__`, `__STDC__`, `__STDC_HOSTED__`
-(chacun défini à `1`).
+chaîne), `__LINE__` (le numéro de ligne courant) ; des étiquettes
+plate-forme `__APPLE__`, `__aarch64__`, `__arm64__`, `__AICC__`,
+`__STDC__`, `__STDC_HOSTED__` (chacune à `1`) ; `__STDC_VERSION__`
+(`201112L`) ; et les macros de taille LP64 `__SIZEOF_INT__`,
+`__SIZEOF_LONG__`, `__SIZEOF_SHORT__`, `__SIZEOF_POINTER__`,
+`__SIZEOF_SIZE_T__`, `__SIZEOF_PTRDIFF_T__`, `__LP64__`.
 
 Dans le body d'un macro, `#param` (stringification du texte source de
 l'argument en littéral C) et `a ## b` (concaténation textuelle de
@@ -184,6 +187,8 @@ les quelques fonctions/types que les sources de aicc (et les
 helpers de test) utilisent réellement. `stdin`/`stdout`/`stderr` sont
 des macros qui se développent en `__stdinp`/`__stdoutp`/`__stderrp`
 de Darwin pour que l'éditeur de liens dynamique trouve les symboles.
+`stddef.h` fournit aussi `offsetof(T, m)` (via l'astuce classique
+`&((T*)0)->m`, que aicc replie en l'offset entier à la génération).
 
 ---
 
