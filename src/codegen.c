@@ -72,6 +72,35 @@ static void pop(const char *reg) {
 static void gen_expr(Node *node);
 static void gen_stmt(Node *node);
 
+// Pre-pass: walk the function body and assign an x29-relative scratch
+// offset to every funcall whose return type is a struct (≤16 bytes).
+// After assign_lvar_offsets ran, fn->stack_size is the total space
+// for all source-level locals; we extend it by 16 bytes per such
+// funcall so every call has an independent spill slot that survives
+// intervening push/pop sequences.
+static void assign_ret_buf_offsets(Node *node, Obj *fn);
+static void assign_ret_buf_offsets_list(Node *list, Obj *fn) {
+    for (Node *n = list; n; n = n->next) assign_ret_buf_offsets(n, fn);
+}
+static int cg_align_to(int n, int a) { return (n + a - 1) / a * a; }
+static void assign_ret_buf_offsets(Node *node, Obj *fn) {
+    if (!node) return;
+    if (node->kind == ND_FUNCALL &&
+        node->ty && node->ty->kind == TY_STRUCT) {
+        fn->stack_size = cg_align_to(fn->stack_size + 16, 16);
+        node->ret_buf_offset = fn->stack_size;
+    }
+    assign_ret_buf_offsets(node->lhs, fn);
+    assign_ret_buf_offsets(node->rhs, fn);
+    assign_ret_buf_offsets(node->cond, fn);
+    assign_ret_buf_offsets(node->then, fn);
+    assign_ret_buf_offsets(node->els, fn);
+    assign_ret_buf_offsets(node->init, fn);
+    assign_ret_buf_offsets(node->inc, fn);
+    assign_ret_buf_offsets_list(node->body, fn);
+    assign_ret_buf_offsets_list(node->args, fn);
+}
+
 // If x0 holds the address of a scalar, load it. For arrays, structs
 // and functions we keep the address: their "value" is their address.
 static void load(Type *ty) {
@@ -394,11 +423,42 @@ static void gen_expr(Node *node) {
 
         for (Node *a = node->args; a; a = a->next, i++) {
             gen_expr(a);
+            int is_struct_arg = a->ty && a->ty->kind == TY_STRUCT;
+            if (is_struct_arg && a->ty->size > 16)
+                error_tok(a->tok, "struct args > 16 bytes not supported");
             if (i < fixed_limit) {
-                push();
-                pushed++;
+                if (is_struct_arg) {
+                    // x0 holds &struct. Load one or two 8-byte words and
+                    // push them low-first so the pop-into-argreg below
+                    // fills argreg[slot], argreg[slot+1] correctly.
+                    if (a->ty->size > 8) {
+                        printf("    ldr x1, [x0, #8]\n");
+                        printf("    ldr x0, [x0]\n");
+                        push();                                // low
+                        printf("    str x1, [sp, #-16]!\n");   // high
+                        pushed += 2;
+                    } else {
+                        printf("    ldr x0, [x0]\n");
+                        push();
+                        pushed++;
+                    }
+                } else {
+                    push();
+                    pushed++;
+                }
             } else {
-                printf("    str x0, [x10, #%d]\n", (i - nfixed) * 8);
+                // Variadic slot. Split a struct across consecutive
+                // 8-byte slots the same way.
+                if (is_struct_arg) {
+                    printf("    ldr x9, [x0]\n");
+                    printf("    str x9, [x10, #%d]\n", (i - nfixed) * 8);
+                    if (a->ty->size > 8) {
+                        printf("    ldr x9, [x0, #8]\n");
+                        printf("    str x9, [x10, #%d]\n", (i - nfixed + 1) * 8);
+                    }
+                } else {
+                    printf("    str x0, [x10, #%d]\n", (i - nfixed) * 8);
+                }
             }
         }
 
@@ -414,6 +474,22 @@ static void gen_expr(Node *node) {
 
         if (var_space)
             printf("    add sp, sp, #%d\n", var_space);
+
+        // Struct return value: callee placed up to 16 bytes in
+        // x0/x1. Spill them into a pre-assigned x29-relative scratch
+        // slot so the return value's address is stable across any
+        // intervening push/pop (e.g. an enclosing ND_ASSIGN that has
+        // already pushed the lhs address). Size was validated and the
+        // offset was reserved by the pre-pass in emit_text.
+        if (node->ty && node->ty->kind == TY_STRUCT) {
+            if (node->ty->size > 16)
+                error_tok(node->tok, "struct return > 16 bytes not supported");
+            int off = node->ret_buf_offset;
+            printf("    str x0, [x29, #-%d]\n", off);
+            if (node->ty->size > 8)
+                printf("    str x1, [x29, #-%d]\n", off - 8);
+            printf("    sub x0, x29, #%d\n", off);
+        }
         return;
     }
     default:
@@ -467,7 +543,23 @@ static void gen_stmt(Node *node) {
         gen_expr(node->lhs);
         return;
     case ND_RETURN:
-        if (node->lhs) gen_expr(node->lhs);
+        if (node->lhs) {
+            gen_expr(node->lhs);
+            // Struct-by-value return: x0 currently holds the address
+            // of the struct value; load the first 1-2 8-byte words
+            // into x0 (and x1) so the caller sees them per AAPCS64.
+            if (node->lhs->ty && node->lhs->ty->kind == TY_STRUCT) {
+                Type *rt = node->lhs->ty;
+                if (rt->size > 16)
+                    error_tok(node->tok, "struct return > 16 bytes not supported");
+                if (rt->size > 8) {
+                    printf("    ldr x1, [x0, #8]\n");
+                    printf("    ldr x0, [x0]\n");
+                } else {
+                    printf("    ldr x0, [x0]\n");
+                }
+            }
+        }
         printf("    b L.return.%s\n", current_fn->name);
         return;
     case ND_BLOCK:
@@ -640,6 +732,12 @@ static void emit_text(Obj *prog) {
 
         current_fn = fn;
 
+        // Reserve per-call scratch slots for struct-returning
+        // funcalls; this must happen before we emit the prologue's
+        // stack allocation.
+        assign_ret_buf_offsets(fn->body, fn);
+        fn->stack_size = cg_align_to(fn->stack_size, 16);
+
         if (!fn->is_static) printf(".globl _%s\n", fn->name);
         printf(".p2align 2\n");
         printf("_%s:\n", fn->name);
@@ -650,14 +748,29 @@ static void emit_text(Obj *prog) {
 
         int i = 0;
         for (Obj *p = fn->params; p; p = p->next) {
-            if (p->ty->size == 1)
+            if (p->ty->kind == TY_STRUCT) {
+                // A struct param arrives in 1 or 2 argregs. Store them
+                // back-to-back at the param's local slot. Consumes 2
+                // argreg slots when the struct crosses an 8-byte
+                // boundary.
+                if (p->ty->size > 16)
+                    error_tok(p->ty->name, "struct params > 16 bytes not supported");
+                emit_store_local(argreg[i], p->offset, 0, 0, 0);
+                if (p->ty->size > 8) {
+                    i++;
+                    // Second 8-byte chunk lives 8 bytes higher in the
+                    // struct, i.e. 8 bytes lower off x29.
+                    emit_store_local(argreg[i], p->offset - 8, 0, 0, 0);
+                }
+            } else if (p->ty->size == 1) {
                 emit_store_local(argreg32[i], p->offset, 1, 0, 0);
-            else if (p->ty->size == 2)
+            } else if (p->ty->size == 2) {
                 emit_store_local(argreg32[i], p->offset, 0, 1, 0);
-            else if (p->ty->size == 4)
+            } else if (p->ty->size == 4) {
                 emit_store_local(argreg32[i], p->offset, 0, 0, 1);
-            else
+            } else {
                 emit_store_local(argreg[i],  p->offset, 0, 0, 0);
+            }
             i++;
         }
 

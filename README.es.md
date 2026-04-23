@@ -133,6 +133,12 @@ que `printf("%d\n", 42)` realmente llega al `printf` de libc. La
 recepción de variádicos usa un `va_list`/`va_start`/`va_arg`/`va_end`
 integrado (desde `<stdarg.h>`).
 
+Los structs ≤ 16 bytes se pueden pasar y devolver por valor: se
+reparten en 1 o 2 GPR consecutivos (primero los 8 bytes bajos), y
+al retornar el llamador derrama `x0`/`x1` a un emplazamiento
+relativo a x29 para que el resultado actúe como cualquier lvalue
+de struct.
+
 Los punteros a función funcionan de principio a fin:
 `int (*fp)(int, int) = add; fp(1, 2);`. Los arreglos de punteros a
 función también.
@@ -219,8 +225,10 @@ completa de 305 tests con
 - **Almacenamiento / enlace**: sin `extern` con inicializador; sin
   arreglos estáticos locales con inicializadores designados (los
   posicionales sí).
-- **Funciones**: sin paso/retorno de estructuras por valor, sin
-  `inline`, sin funciones anidadas.
+- **Funciones**: pasar y devolver estructuras por valor solo
+  funciona con ≤ 16 bytes (ruta por registros AAPCS64); agregados
+  más grandes aún no se manejan. Sin `inline`, sin funciones
+  anidadas.
 - **Optimización**: ninguna. Cada expresión pasa por la pila
   push/pop; cada valor se sign-extiende a 64 bits al cargar y se
   trunca al almacenar. El código es grande pero correcto.

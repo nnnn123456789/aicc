@@ -986,6 +986,30 @@ int main() { struct F f; f.a = 1; f.b = 2; f.c = 3; f.b = 5;
              return (f.a == 1) && (f.b == 5) && (f.c == 3); }
 '
 
+# struct pass-by-value (≤16 bytes): callee receives the struct in
+# x0/x1, caller spills return bytes into an x29-relative scratch.
+assert_raw 42 '
+struct P { int x; int y; };
+struct P mk(int a, int b) { struct P p; p.x = a; p.y = b; return p; }
+int sum(struct P p) { return p.x + p.y; }
+int main() { return sum(mk(10, 32)); }
+'
+assert_raw 44 '
+struct Q { long a; long b; };
+struct Q m(long a, long b) { struct Q q; q.a = a; q.b = b; return q; }
+long s(struct Q q) { return q.a + q.b; }
+int main() { return (int)s(m(100, 200)); }   // 300 & 0xff == 44
+'
+assert_raw 7 '
+struct T { int x; int y; };
+struct T swap(struct T t) { struct T r; r.x = t.y; r.y = t.x; return r; }
+int main() {
+    struct T t; t.x = 5; t.y = 2;
+    struct T s = swap(t);
+    return s.x + s.y;
+}
+'
+
 # offsetof macro from <stddef.h>: &((T*)0)->m folds to the byte
 # offset at codegen time.
 assert_raw 12 '

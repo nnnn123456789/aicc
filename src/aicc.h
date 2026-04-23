@@ -173,6 +173,8 @@ struct Node {
 
     // ND_FUNCALL
     Node *args;
+    int ret_buf_offset;  // x29-relative byte offset for a struct-return
+                         // scratch slot; assigned by codegen's pre-pass
 
     // ND_MEMBER
     Member *member;

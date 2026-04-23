@@ -132,6 +132,12 @@ Argumente auf den Stack (Apples Konvention), sodass
 variadischer Argumente läuft über ein eingebautes `va_list`/`va_start`/
 `va_arg`/`va_end` (aus `<stdarg.h>`).
 
+Structs ≤ 16 Byte können per Wert übergeben und zurückgegeben werden:
+sie werden in ein oder zwei aufeinanderfolgende GPRs aufgeteilt
+(zuerst die unteren 8 Byte); beim Rückgabewert spillt der Aufrufer
+`x0`/`x1` in einen x29-relativen Scratch, sodass sich das Ergebnis
+wie jede andere Struct-Lvalue verhält.
+
 Funktionszeiger funktionieren durchgängig:
 `int (*fp)(int, int) = add; fp(1, 2);`. Auch Arrays aus Funktionszeigern.
 
@@ -217,8 +223,9 @@ zudem die volle 305-Fälle-Testsuite, wenn sie mit
 - **Speicher / Linkage**: kein `extern` mit Initialisierer; keine
   funktionslokalen statischen Arrays mit benannten Initialisierern
   (positionell geht).
-- **Funktionen**: kein Übergeben/Zurückgeben von Structs als Wert,
-  kein `inline`, keine verschachtelten Funktionen.
+- **Funktionen**: Structs per Wert übergeben/zurückgeben geht nur
+  bis 16 Byte (AAPCS64-Register-Pfad); größere Aggregate werden noch
+  nicht behandelt. Kein `inline`, keine verschachtelten Funktionen.
 - **Optimierung**: keine. Jeder Ausdruck geht über einen Push/Pop-
   Stack; jeder Wert wird beim Laden auf 64 Bit vorzeichenerweitert
   und beim Speichern abgeschnitten. Code ist groß, aber korrekt.

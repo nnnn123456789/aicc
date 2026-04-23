@@ -126,6 +126,11 @@ Apple's ABI, so `printf("%d\n", 42)` really calls libc `printf`.
 Variadic receivers work through a built-in `va_list`/`va_start`/
 `va_arg`/`va_end` (from `<stdarg.h>`).
 
+Structs ≤ 16 bytes may be passed and returned by value: they are
+split into one or two consecutive GPRs (low 8 bytes first), and on
+return the caller spills `x0`/`x1` into an x29-relative scratch so
+the result behaves like any other struct lvalue.
+
 Function pointers work end-to-end: `int (*fp)(int, int) = add;
 fp(1, 2);`. Arrays of function pointers are fine too.
 
@@ -205,8 +210,10 @@ test suite when plugged into `AICC=./stage2/aicc ./test/test.sh`.
   but treated identically to signed.
 - **Storage / linkage**: no `extern` with initialiser, no `static`
   local arrays with designated initialisers (positional works).
-- **Functions**: no passing/returning structs by value, no `inline`,
-  no nested functions.
+- **Functions**: passing and returning structs by value works only
+  for structs ≤ 16 bytes (per the AAPCS64 register rule; larger
+  aggregates are not yet handled). No `inline`, no nested
+  functions.
 - **Optimisation**: none. Every expression goes through the
   push/pop stack; every value is sign-extended to 64 bits at load
   and truncated at store. Code is large but correct.
