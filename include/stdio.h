@@ -20,6 +20,8 @@ int sprintf(char *buf, char *fmt, ...);
 int snprintf(char *buf, long size, char *fmt, ...);
 int vprintf(char *fmt, char *ap);
 int vfprintf(FILE *fp, char *fmt, char *ap);
+int vsnprintf(char *buf, long size, char *fmt, char *ap);
+int sscanf(char *s, char *fmt, ...);
 int putchar(int c);
 int puts(char *s);
 

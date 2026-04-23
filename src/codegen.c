@@ -1,8 +1,65 @@
 #include "aicc.h"
+#include <stdarg.h>
 
 // Integer-argument registers per the AAPCS64 / Darwin arm64 ABI.
 static const char *argreg[]  = {"x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7"};
 static const char *argreg32[] = {"w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7"};
+
+// Line-level peephole. Codegen emits through emit(), which buffers
+// the most recent line and, before flushing it, checks whether the
+// (buffered, new) pair matches a known redundancy. The only pattern
+// rewritten today is the classic `push(); pop(reg);` produced by a
+// binary-operator evaluation:
+//
+//     str x0, [sp, #-16]!     ->
+//     ldr xK, [sp], #16            mov xK, x0      (or dropped if xK = x0)
+//
+// which collapses two memory accesses per binary op to a register
+// move. Direct `printf` remains for .data-section emission so string
+// literals land verbatim without going through the peephole.
+
+static char buf_line[256];
+static int  buf_has;
+
+static void emit_flush(void) {
+    if (buf_has) {
+        fputs(buf_line, stdout);
+        buf_has = 0;
+    }
+}
+
+static void emit(const char *fmt, ...) {
+    char cur[256];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(cur, sizeof cur, fmt, ap);
+    va_end(ap);
+
+    // Peephole: buffered push immediately followed by a pop fuses
+    // into a mov (or vanishes entirely for pop("x0")).
+    if (buf_has && !strcmp(buf_line, "    str x0, [sp, #-16]!\n")) {
+        char reg[8];
+        if (sscanf(cur, "    ldr %7[^,], [sp], #16", reg) == 1) {
+            if (strcmp(reg, "x0") != 0)
+                printf("    mov %s, x0\n", reg);
+            buf_has = 0;
+            return;
+        }
+    }
+
+    emit_flush();
+    // Anything that isn't a candidate for the push-pop fusion is
+    // flushed straight through; only `str x0, [sp, #-16]!` is held
+    // back in case a `ldr xK, [sp], #16` follows.
+    if (!strcmp(cur, "    str x0, [sp, #-16]!\n")) {
+        strcpy(buf_line, cur);
+        buf_has = 1;
+    } else {
+        fputs(cur, stdout);
+    }
+}
+
+#define printf emit
 
 static Obj *current_fn;
 
