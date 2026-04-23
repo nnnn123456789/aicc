@@ -216,9 +216,9 @@ aussi toute la suite de 305 tests avec
 - **Infos de debug** : pas d'émission DWARF ; `lldb` ne verra pas
   les numéros de ligne.
 - **Récupération d'erreurs** : la première erreur est fatale.
-- **Diagnostics** : les erreurs incluent `path:line: error: ...` mais
-  pas de numéros de colonne, pas de pointeur de source, pas de
-  `-Werror`, pas d'avertissements.
+- **Diagnostics** : les erreurs incluent `path:line:col: error: ...`
+  avec la ligne source fautive ré-affichée et un `^` en dessous.
+  Pas de `-Werror` et pas d'avertissements.
 
 ---
 

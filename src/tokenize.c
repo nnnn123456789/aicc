@@ -31,13 +31,44 @@ void error_at(char *loc, char *fmt, ...) {
     verror_at(loc, fmt, ap);
 }
 
+// Walk backwards from `loc` to find the start of its line. Stops at
+// a newline, a NUL, or after scanning `max` bytes (a safety cap so
+// we don't read past the beginning of the buffer for tokens whose
+// origin buffer boundary we don't track).
+static char *line_start(char *loc, int max) {
+    int n = 0;
+    while (n < max && loc[-1] != '\n' && loc[-1] != '\0') {
+        loc--;
+        n++;
+    }
+    return loc;
+}
+
+static int line_length(char *start) {
+    int n = 0;
+    while (start[n] && start[n] != '\n') n++;
+    return n;
+}
+
 void error_tok(Token *tok, char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
-    // Emit a GCC/clang-style `path:line: error: ...` prefix so an IDE
-    // or editor can jump to the offending location.
+
+    // Compute the column by walking back to the start of the token's
+    // line. For tokens that came from an include (so they don't live
+    // in current_input), we still use tok->loc — the pointed-to buffer
+    // is kept alive by the parser.
+    int col = 0;
+    char *ls = NULL;
+    if (tok->loc) {
+        ls = line_start(tok->loc, 4096);
+        col = (int)(tok->loc - ls) + 1;
+    }
+
     if (tok->file) {
-        if (tok->line_no)
+        if (tok->line_no && col)
+            fprintf(stderr, "%s:%d:%d: ", tok->file, tok->line_no, col);
+        else if (tok->line_no)
             fprintf(stderr, "%s:%d: ", tok->file, tok->line_no);
         else
             fprintf(stderr, "%s: ", tok->file);
@@ -45,6 +76,14 @@ void error_tok(Token *tok, char *fmt, ...) {
     fprintf(stderr, "error: ");
     vfprintf(stderr, fmt, ap);
     fprintf(stderr, "\n");
+
+    // Source line + caret. Skip if we can't reliably read the buffer
+    // (e.g. tok->loc is NULL or the line looks broken).
+    if (ls && col > 0) {
+        int n = line_length(ls);
+        fprintf(stderr, "%.*s\n", n, ls);
+        fprintf(stderr, "%*s^\n", col - 1, "");
+    }
     exit(1);
 }
 

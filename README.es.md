@@ -216,9 +216,9 @@ completa de 305 tests con
 - **Info de depuración**: no se emite DWARF; `lldb` no verá números
   de línea.
 - **Recuperación de errores**: el primer error es fatal.
-- **Diagnósticos**: los errores llevan prefijo `path:line: error: ...`
-  pero no hay números de columna, ni indicador de fuente, ni
-  `-Werror`, ni advertencias.
+- **Diagnósticos**: los errores llevan prefijo
+  `path:line:col: error: ...` con la línea fuente ofensora y un `^`
+  debajo. Sigue sin haber `-Werror` ni framework de advertencias.
 
 ---
 
