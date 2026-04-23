@@ -959,6 +959,33 @@ struct Pair {
 int main() { struct Pair p; p.x = 10; p.y = 12; p.z = 20; return p.x + p.y + p.z; }
 '
 
+# bit fields: per-member widths pack into one storage unit; read and
+# write go through a read-modify-write of the underlying int; plain
+# `int` bit-fields are signed, so values read back sign-extended.
+assert_raw 10 '
+struct F { int a:3; int b:5; };
+int main() { struct F f; f.a = 3; f.b = 7; return f.a + f.b; }
+'
+assert_raw 4 '
+struct F { int a:3; int b:5; };
+int main() { return sizeof(struct F); }
+'
+assert_raw 255 '
+struct F { int x:3; };
+int main() { struct F f; f.x = 7; return f.x + 256; }  // 7 in 3 bits reads back as -1
+'
+assert_raw 1 '
+struct F { int a:3; int b:29; };
+int main() { struct F f; f.a = 1; f.b = 100000; return (f.a == 1) && (f.b == 100000); }
+'
+# adjacent bit-fields share one storage unit; writing one preserves
+# the others (read-modify-write of the underlying int)
+assert_raw 1 '
+struct F { int a:4; int b:4; int c:4; };
+int main() { struct F f; f.a = 1; f.b = 2; f.c = 3; f.b = 5;
+             return (f.a == 1) && (f.b == 5) && (f.c == 3); }
+'
+
 # enum
 assert 0 'enum { A, B, C }; return A;'
 assert 1 'enum { A, B, C }; return B;'

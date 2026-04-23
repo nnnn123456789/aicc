@@ -199,6 +199,9 @@ struct Member {
     Type *ty;
     Token *name;
     int offset;
+    int is_bitfield;   // 1 iff declared as `T name : W;`
+    int bit_offset;    // bit position inside the storage unit
+    int bit_width;     // declared width in bits
 };
 
 struct Type {

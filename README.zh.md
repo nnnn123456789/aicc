@@ -45,7 +45,7 @@ cc -o hello hello.s
 |---|---|
 | 标量 | `void`、`char`(1 字节)、`_Bool`(1)、`short`(2)、`int`(4)、`long`(8)。`<stdbool.h>` 提供 `bool`/`true`/`false`。 |
 | 派生类型 | 指针、数组(多维)、函数指针 |
-| 聚合类型 | `struct` 与 `union`(带 tag、前向声明,支持 `struct Cell { struct Cell *next; }` 这类递归定义;允许匿名嵌套的 `struct { ... };` / `union { ... };`,其成员可直接在外层聚合上访问) |
+| 聚合类型 | `struct` 与 `union`(带 tag、前向声明,支持 `struct Cell { struct Cell *next; }` 这类递归定义;允许匿名嵌套的 `struct { ... };` / `union { ... };`,其成员可直接在外层聚合上访问;位域 `int x:3;`——读取走移位+符号扩展,写入走对包含存储单元的 read-modify-write) |
 | 具名类型 | `typedef`、`enum` |
 | 限定符 | `const`、`volatile`、`restrict`、`inline`、`_Noreturn`、`_Thread_local`、`_Alignas`、`signed`、`unsigned`(可识别但忽略,算术一律按有符号处理) |
 | 存储类 | `static`(文件和函数作用域)、`extern` |
@@ -160,9 +160,8 @@ stage3/aicc  ← stage2/aicc
 
 ## aicc **不支持**什么
 
-- **预处理器**: 无函数式宏,无 `defined`,无 `#elif`,无 `##` / `#`。
-- **类型**: 无 `float` / `double`,无位域,无 `_Bool`,无 union。
-  `unsigned` / `signed` 虽然能解析但按有符号处理。
+- **类型**: 无 `float` / `double`。`unsigned` / `signed` 虽然能解析
+  但按有符号处理。
 - **存储类 / 链接**: `extern` 不支持带初始化器;函数级静态数组不
   支持指定初始化器(位置初始化可用)。
 - **运算符**: 无 labelled-address `&&label`。

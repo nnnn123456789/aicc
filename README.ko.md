@@ -46,7 +46,7 @@ cc -o hello hello.s
 |---|---|
 | 스칼라 | `void`, `char`(1 바이트), `_Bool`(1), `short`(2), `int`(4), `long`(8). `<stdbool.h>` 가 `bool`/`true`/`false` 를 제공한다. |
 | 파생형 | 포인터, 배열(다차원), 함수 포인터 |
-| 집합형 | `struct` 와 `union` (태그, 전방 선언, `struct Cell { struct Cell *next; }` 같은 재귀 가능. 익명 중첩 `struct { ... };` / `union { ... };` 도 지원되며 내부 필드를 외부 집합에서 직접 접근할 수 있다) |
+| 집합형 | `struct` 와 `union` (태그, 전방 선언, `struct Cell { struct Cell *next; }` 같은 재귀 가능. 익명 중첩 `struct { ... };` / `union { ... };` 도 지원되며 내부 필드를 외부 집합에서 직접 접근할 수 있다. 비트필드 `int x:3;` 도 지원하며, 읽기는 shift + 부호확장, 쓰기는 저장 단위에 대한 read-modify-write) |
 | 이름형 | `typedef`, `enum` |
 | 한정자 | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (파싱은 되지만 무시 — 산술은 항상 부호 있음) |
 | 저장 클래스 | `static` (파일/함수 범위), `extern` |
@@ -174,11 +174,8 @@ stage3/aicc  ← stage2/aicc
 
 ## aicc 가 **하지 않는 것**
 
-- **전처리기**: 함수형 매크로 없음, `defined` 없음, `#elif`
-  없음, `##` / `#` 없음.
-- **타입**: `float` / `double` 없음, 비트 필드 없음, `_Bool`
-  없음, union 없음. `unsigned`/`signed` 는 받아들이지만 부호 있는
-  것으로 취급.
+- **타입**: `float` / `double` 없음. `unsigned`/`signed` 는
+  받아들이지만 부호 있는 것으로 취급.
 - **저장/링키지**: 초기화자 있는 `extern` 불가. 함수 스코프
   static 배열의 지정 초기화자 불가(위치 지정은 가능).
 - **연산자**: 레이블 주소 `&&label` 없음.

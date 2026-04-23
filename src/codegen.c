@@ -83,6 +83,29 @@ static void load(Type *ty) {
     else                    printf("    ldr x0, [x0]\n");
 }
 
+// x0 = address of the storage unit holding the bit-field m.
+// Load the unit, left-shift so the bit-field's MSB sits at the
+// unit's MSB, then arithmetic right-shift by (unit_bits - width)
+// to sign-extend the extracted value.
+static void load_bitfield(Member *m) {
+    int unit = m->ty->size;
+    int unit_bits = unit * 8;
+    if (unit == 1)      printf("    ldrb w0, [x0]\n");
+    else if (unit == 2) printf("    ldrh w0, [x0]\n");
+    else if (unit == 4) printf("    ldr w0, [x0]\n");
+    else                printf("    ldr x0, [x0]\n");
+    int left  = unit_bits - m->bit_offset - m->bit_width;
+    int right = unit_bits - m->bit_width;
+    if (unit == 8) {
+        if (left)  printf("    lsl x0, x0, #%d\n", left);
+        if (right) printf("    asr x0, x0, #%d\n", right);
+    } else {
+        if (left)  printf("    lsl w0, w0, #%d\n", left);
+        if (right) printf("    asr w0, w0, #%d\n", right);
+        printf("    sxtw x0, w0\n");
+    }
+}
+
 // x0 = value to store, top of stack = destination address.
 static void store(Type *ty) {
     printf("    ldr x1, [sp], #16\n");
@@ -148,7 +171,7 @@ static int label_count(void) {
 static void gen_expr(Node *node) {
     switch (node->kind) {
     case ND_NUM:
-        printf("    mov x0, #%ld\n", node->val);
+        emit_imm("x0", node->val);
         return;
     case ND_NEG:
         gen_expr(node->lhs);
@@ -176,7 +199,8 @@ static void gen_expr(Node *node) {
         return;
     case ND_MEMBER:
         gen_addr(node);
-        load(node->ty);
+        if (node->member->is_bitfield) load_bitfield(node->member);
+        else load(node->ty);
         return;
     case ND_VA_START:
         // Store (x29 + 16) — the first variadic slot — into *ap.
@@ -199,6 +223,52 @@ static void gen_expr(Node *node) {
         return;
     }
     case ND_ASSIGN: {
+        // Bit-field assignment: read-modify-write the storage unit.
+        if (node->lhs->kind == ND_MEMBER && node->lhs->member->is_bitfield) {
+            Member *m = node->lhs->member;
+            int unit = m->ty->size;
+            int unit_bits = unit * 8;
+            unsigned long all_ones =
+                (unit_bits == 64) ? ~0UL : ((1UL << unit_bits) - 1);
+            unsigned long value_mask = (1UL << m->bit_width) - 1;
+            unsigned long field_mask = value_mask << m->bit_offset;
+            unsigned long keep_mask = ~field_mask & all_ones;
+
+            gen_expr(node->rhs);
+            push();                     // save rhs
+            gen_addr(node->lhs);        // x0 = addr of storage unit
+            printf("    mov x1, x0\n");
+            if (unit == 1)      printf("    ldrb w2, [x1]\n");
+            else if (unit == 2) printf("    ldrh w2, [x1]\n");
+            else if (unit == 4) printf("    ldr w2, [x1]\n");
+            else                printf("    ldr x2, [x1]\n");
+            emit_imm("x3", (long)keep_mask);
+            printf("    and x2, x2, x3\n");
+            pop("x0");                  // rhs back in x0
+            emit_imm("x3", (long)value_mask);
+            printf("    and x0, x0, x3\n");
+            if (m->bit_offset)
+                printf("    lsl x0, x0, #%d\n", m->bit_offset);
+            printf("    orr x2, x2, x0\n");
+            if (unit == 1)      printf("    strb w2, [x1]\n");
+            else if (unit == 2) printf("    strh w2, [x1]\n");
+            else if (unit == 4) printf("    str w2, [x1]\n");
+            else                printf("    str x2, [x1]\n");
+            // Expression value = stored field sign-extended.
+            int left  = unit_bits - m->bit_offset - m->bit_width;
+            int right = unit_bits - m->bit_width;
+            if (unit == 8) {
+                printf("    mov x0, x2\n");
+                if (left)  printf("    lsl x0, x0, #%d\n", left);
+                if (right) printf("    asr x0, x0, #%d\n", right);
+            } else {
+                printf("    mov w0, w2\n");
+                if (left)  printf("    lsl w0, w0, #%d\n", left);
+                if (right) printf("    asr w0, w0, #%d\n", right);
+                printf("    sxtw x0, w0\n");
+            }
+            return;
+        }
         if (node->ty->kind == TY_STRUCT) {
             // Struct-to-struct assignment: copy ty->size bytes from the
             // rhs's address to the lhs's address.

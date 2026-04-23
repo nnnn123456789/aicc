@@ -47,7 +47,7 @@ A trailing "`-`" for `<file>` reads from stdin.
 |---|---|
 | Scalars | `void`, `char` (1 byte), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` provides `bool`/`true`/`false`. |
 | Derived | pointers, arrays (multi-dimensional), function pointers |
-| Aggregates | `struct` and `union` (with tags, forward declarations, recursion like `struct Cell { struct Cell *next; }`, and anonymous nested `struct { ... };` / `union { ... };` whose members are reachable directly on the outer aggregate) |
+| Aggregates | `struct` and `union` (with tags, forward declarations, recursion like `struct Cell { struct Cell *next; }`, anonymous nested `struct { ... };` / `union { ... };` whose members are reachable directly on the outer aggregate, and bit-fields `int x:3;` — read via shift/sign-extend, written via a read-modify-write of the containing storage unit) |
 | Named | `typedef`, `enum` |
 | Qualifiers | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (parsed, ignored — arithmetic is always signed) |
 | Storage classes | `static` (file- and function-scope), `extern` |
@@ -175,10 +175,8 @@ test suite when plugged into `AICC=./stage2/aicc ./test/test.sh`.
 
 ## What aicc does **not** do
 
-- **Preprocessor**: no function-like macros, no `defined`, no `#elif`,
-  no `##`/`#`.
-- **Types**: no `float`/`double`, no bit-fields, no `_Bool`, no union.
-  `unsigned`/`signed` are accepted but treated identically to signed.
+- **Types**: no `float`/`double`. `unsigned`/`signed` are accepted
+  but treated identically to signed.
 - **Storage / linkage**: no `extern` with initialiser, no `static`
   local arrays with designated initialisers (positional works).
 - **Operators**: no labelled-address `&&label`.

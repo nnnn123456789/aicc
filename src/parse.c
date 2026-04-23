@@ -754,26 +754,73 @@ static void struct_members(Token **rest, Token *tok, Type *ty) {
             if (!first) tok = skip(tok, ",");
             first = 0;
             Type *mty = declarator(&tok, tok, basety);
-            cur = push_member(cur, mty, mty->name);
+            Member *m = push_member(cur, mty, mty->name);
+            cur = m;
+            // `T name : W;` — integer bit-field of W bits.
+            if (equal(tok, ":")) {
+                m->is_bitfield = 1;
+                m->bit_width = eval(conditional(&tok, tok->next));
+            }
         }
         tok = tok->next;  // consume ';'
     }
     *rest = tok->next;    // consume '}'
 
     int offset = 0;
+    int bit_cursor = 0;   // bits consumed in the current packing unit
+    int word_size = 0;    // sizeof() of the in-flight packing unit
     ty->align = 1;
     for (Member *m = head.next; m; m = m->next) {
         if (ty->is_union) {
             m->offset = 0;
-            if (ty->size < m->ty->size) ty->size = m->ty->size;
+            if (m->is_bitfield) m->bit_offset = 0;
+            int s = m->ty->size;
+            if (ty->size < s) ty->size = s;
+            if (ty->align < m->ty->align) ty->align = m->ty->align;
+            continue;
+        }
+        if (m->is_bitfield) {
+            int unit = m->ty->size;
+            int unit_bits = unit * 8;
+            if (bit_cursor > 0 &&
+                (word_size != unit || bit_cursor + m->bit_width > unit_bits)) {
+                offset += word_size;
+                bit_cursor = 0;
+                word_size = 0;
+            }
+            if (m->bit_width == 0) {
+                // zero-width bit-field only flushes the current unit
+                if (bit_cursor > 0) {
+                    offset += word_size;
+                    bit_cursor = 0;
+                    word_size = 0;
+                }
+                if (ty->align < m->ty->align) ty->align = m->ty->align;
+                continue;
+            }
+            if (bit_cursor == 0) {
+                offset = align_to(offset, m->ty->align);
+                word_size = unit;
+            }
+            m->offset = offset;
+            m->bit_offset = bit_cursor;
+            bit_cursor += m->bit_width;
         } else {
+            if (bit_cursor > 0) {
+                offset += word_size;
+                bit_cursor = 0;
+                word_size = 0;
+            }
             offset = align_to(offset, m->ty->align);
             m->offset = offset;
             offset += m->ty->size;
         }
         if (ty->align < m->ty->align) ty->align = m->ty->align;
     }
-    if (!ty->is_union) ty->size = offset;
+    if (!ty->is_union) {
+        if (bit_cursor > 0) offset += word_size;
+        ty->size = offset;
+    }
     ty->size = align_to(ty->size, ty->align);
     ty->members = head.next;
 }

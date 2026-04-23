@@ -48,7 +48,7 @@ Un « `-` » en position de `<file>` lit depuis l'entrée standard.
 |---|---|
 | Scalaires | `void`, `char` (1 octet), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` fournit `bool`/`true`/`false`. |
 | Dérivés | pointeurs, tableaux (multi-dimensionnels), pointeurs de fonction |
-| Agrégats | `struct` et `union` (avec étiquettes, déclarations avant, récursion du type `struct Cell { struct Cell *next; }`, ainsi que `struct { ... };` / `union { ... };` anonymes imbriqués dont les membres sont accessibles directement sur l'agrégat extérieur) |
+| Agrégats | `struct` et `union` (avec étiquettes, déclarations avant, récursion du type `struct Cell { struct Cell *next; }`, `struct { ... };` / `union { ... };` anonymes imbriqués dont les membres sont accessibles directement sur l'agrégat extérieur, et champs de bits `int x:3;` — lecture par décalage + extension de signe, écriture par lecture-modification-écriture de l'unité de stockage) |
 | Nommés | `typedef`, `enum` |
 | Qualificateurs | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (analysés, ignorés — l'arithmétique est toujours signée) |
 | Classes de stockage | `static` (portée fichier et fonction), `extern` |
@@ -188,11 +188,8 @@ aussi toute la suite de 305 tests avec
 
 ## Ce que aicc **ne fait pas**
 
-- **Préprocesseur** : pas de macros de type fonction, pas de
-  `defined`, pas de `#elif`, pas de `##` / `#`.
-- **Types** : pas de `float` / `double`, pas de champs de bits, pas
-  de `_Bool`, pas d'union. `unsigned`/`signed` sont acceptés mais
-  traités comme signés.
+- **Types** : pas de `float` / `double`. `unsigned`/`signed` sont
+  acceptés mais traités comme signés.
 - **Stockage / liaison** : pas de `extern` avec initialiseur ; pas
   de tableaux statiques locaux avec initialiseurs désignés
   (positionnels OK).
