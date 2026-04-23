@@ -56,7 +56,7 @@ Un «`-`» en lugar de `<file>` lee desde la entrada estándar.
 | Derivados | punteros, arreglos (multidimensionales), punteros a función |
 | Agregados | `struct` y `union` (con etiquetas, declaraciones adelantadas, recursión tipo `struct Cell { struct Cell *next; }`, `struct { ... };` / `union { ... };` anidados anónimos cuyos miembros se alcanzan directamente en el agregado exterior, campos de bits `int x:3;` — lectura vía desplazamiento + extensión de signo, escritura vía read-modify-write de la unidad de almacenamiento, y miembros de arreglo flexible `T xs[];` al final de un struct que aportan 0 bytes a `sizeof`) |
 | Con nombre | `typedef`, `enum` |
-| Cualificadores | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (se parsean e ignoran — la aritmética siempre es con signo) |
+| Cualificadores | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas` (aceptados, sin efecto); `signed` / `unsigned` con semántica unsigned completa — cargas con extensión a cero, `udiv`/`urem`, `lsr` para el desplazamiento a la derecha, comparaciones `lo`/`ls`/`hi`/`hs`, ensanchadas según las conversiones aritméticas usuales de C |
 | Clases de almacenamiento | `static` (alcance de archivo y de función), `extern` |
 | Combinaciones de especificadores | `long long`, `short int`, `int const`, etc. (orden indiferente) |
 
@@ -220,8 +220,7 @@ completa de 305 tests con
 
 ## Lo que aicc **no** hace
 
-- **Tipos**: sin `float` / `double`. `unsigned`/`signed` se aceptan
-  pero se tratan como con signo.
+- **Tipos**: sin `float` / `double`.
 - **Almacenamiento / enlace**: sin `extern` con inicializador; sin
   arreglos estáticos locales con inicializadores designados (los
   posicionales sí).

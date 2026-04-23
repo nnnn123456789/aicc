@@ -55,7 +55,7 @@ A trailing "`-`" for `<file>` reads from stdin.
 | Derived | pointers, arrays (multi-dimensional), function pointers |
 | Aggregates | `struct` and `union` (with tags, forward declarations, recursion like `struct Cell { struct Cell *next; }`, anonymous nested `struct { ... };` / `union { ... };` whose members are reachable directly on the outer aggregate, bit-fields `int x:3;` — read via shift/sign-extend, written via a read-modify-write of the containing storage unit, and flexible array members `T xs[];` at the tail of a struct that contribute 0 bytes to `sizeof`) |
 | Named | `typedef`, `enum` |
-| Qualifiers | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (parsed, ignored — arithmetic is always signed) |
+| Qualifiers | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas` (accepted, no behavioural effect); `signed` / `unsigned` with full unsigned semantics — zero-extending loads, `udiv`/`urem`, `lsr` for right shift, and `lo`/`ls`/`hi`/`hs` comparisons, widened with C's usual arithmetic conversions |
 | Storage classes | `static` (file- and function-scope), `extern` |
 | Type specifier combinations | `long long`, `short int`, `int const`, etc. (order-insensitive) |
 
@@ -206,8 +206,7 @@ test suite when plugged into `AICC=./stage2/aicc ./test/test.sh`.
 
 ## What aicc does **not** do
 
-- **Types**: no `float`/`double`. `unsigned`/`signed` are accepted
-  but treated identically to signed.
+- **Types**: no `float`/`double`.
 - **Storage / linkage**: no `extern` with initialiser, no `static`
   local arrays with designated initialisers (positional works).
 - **Functions**: passing and returning structs by value works only

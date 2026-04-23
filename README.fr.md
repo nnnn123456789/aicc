@@ -56,7 +56,7 @@ Un « `-` » en position de `<file>` lit depuis l'entrée standard.
 | Dérivés | pointeurs, tableaux (multi-dimensionnels), pointeurs de fonction |
 | Agrégats | `struct` et `union` (avec étiquettes, déclarations avant, récursion du type `struct Cell { struct Cell *next; }`, `struct { ... };` / `union { ... };` anonymes imbriqués dont les membres sont accessibles directement sur l'agrégat extérieur, champs de bits `int x:3;` — lecture par décalage + extension de signe, écriture par lecture-modification-écriture de l'unité de stockage, et tableau flexible `T xs[];` en queue de struct qui contribue 0 octet à `sizeof`) |
 | Nommés | `typedef`, `enum` |
-| Qualificateurs | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (analysés, ignorés — l'arithmétique est toujours signée) |
+| Qualificateurs | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas` (acceptés, sans effet) ; `signed` / `unsigned` avec sémantique unsigned complète — chargements zéro-étendus, `udiv`/`urem`, `lsr` pour le décalage à droite, comparaisons `lo`/`ls`/`hi`/`hs`, élargis selon les conversions arithmétiques usuelles de C |
 | Classes de stockage | `static` (portée fichier et fonction), `extern` |
 | Combinaisons de spécificateurs | `long long`, `short int`, `int const`, etc. (indépendant de l'ordre) |
 
@@ -218,8 +218,7 @@ aussi toute la suite de 305 tests avec
 
 ## Ce que aicc **ne fait pas**
 
-- **Types** : pas de `float` / `double`. `unsigned`/`signed` sont
-  acceptés mais traités comme signés.
+- **Types** : pas de `float` / `double`.
 - **Stockage / liaison** : pas de `extern` avec initialiseur ; pas
   de tableaux statiques locaux avec initialiseurs désignés
   (positionnels OK).

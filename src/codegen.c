@@ -103,13 +103,24 @@ static void assign_ret_buf_offsets(Node *node, Obj *fn) {
 
 // If x0 holds the address of a scalar, load it. For arrays, structs
 // and functions we keep the address: their "value" is their address.
+// Signed integer types sign-extend on load; unsigned types zero-extend.
 static void load(Type *ty) {
     if (ty->kind == TY_ARRAY || ty->kind == TY_STRUCT || ty->kind == TY_FUNC)
         return;
-    if (ty->size == 1)      printf("    ldrsb w0, [x0]\n");
-    else if (ty->size == 2) printf("    ldrsh w0, [x0]\n");
-    else if (ty->size == 4) printf("    ldrsw x0, [x0]\n");
-    else                    printf("    ldr x0, [x0]\n");
+    int u = ty->is_unsigned;
+    if (ty->size == 1) {
+        if (u) printf("    ldrb w0, [x0]\n");
+        else   printf("    ldrsb w0, [x0]\n");
+    } else if (ty->size == 2) {
+        if (u) printf("    ldrh w0, [x0]\n");
+        else   printf("    ldrsh w0, [x0]\n");
+    } else if (ty->size == 4) {
+        // ldr w0 zero-extends into x0; ldrsw x0 sign-extends.
+        if (u) printf("    ldr w0, [x0]\n");
+        else   printf("    ldrsw x0, [x0]\n");
+    } else {
+        printf("    ldr x0, [x0]\n");
+    }
 }
 
 // x0 = address of the storage unit holding the bit-field m.
@@ -501,20 +512,44 @@ static void gen_expr(Node *node) {
     gen_expr(node->lhs);
     pop("x1");
 
+    // Signedness for the operation derives from the "common type" of
+    // the two operands (C's usual arithmetic conversions): widen to
+    // the bigger size, and on a tie let unsigned win. For comparisons
+    // this is needed at codegen time because node->ty is always int.
+    int op_unsigned;
+    if (node->kind == ND_SHR) {
+        // Shift right: the shifted operand's own signedness picks
+        // arithmetic vs logical right shift (the rhs is just a count).
+        op_unsigned = node->lhs->ty && node->lhs->ty->is_unsigned;
+    } else {
+        Type *lt = node->lhs->ty, *rt = node->rhs->ty;
+        int sz_l = lt ? lt->size : 0;
+        int sz_r = rt ? rt->size : 0;
+        int u_l = lt ? lt->is_unsigned : 0;
+        int u_r = rt ? rt->is_unsigned : 0;
+        if (sz_l > sz_r)      op_unsigned = u_l;
+        else if (sz_r > sz_l) op_unsigned = u_r;
+        else                  op_unsigned = u_l || u_r;
+    }
+
     switch (node->kind) {
     case ND_ADD: printf("    add x0, x0, x1\n"); return;
     case ND_SUB: printf("    sub x0, x0, x1\n"); return;
     case ND_MUL: printf("    mul x0, x0, x1\n"); return;
-    case ND_DIV: printf("    sdiv x0, x0, x1\n"); return;
+    case ND_DIV:
+        printf("    %s x0, x0, x1\n", op_unsigned ? "udiv" : "sdiv");
+        return;
     case ND_MOD:
-        printf("    sdiv x2, x0, x1\n");
+        printf("    %s x2, x0, x1\n", op_unsigned ? "udiv" : "sdiv");
         printf("    msub x0, x2, x1, x0\n");
         return;
     case ND_BITAND: printf("    and x0, x0, x1\n"); return;
     case ND_BITOR:  printf("    orr x0, x0, x1\n"); return;
     case ND_BITXOR: printf("    eor x0, x0, x1\n"); return;
     case ND_SHL:    printf("    lsl x0, x0, x1\n"); return;
-    case ND_SHR:    printf("    asr x0, x0, x1\n"); return;
+    case ND_SHR:
+        printf("    %s x0, x0, x1\n", op_unsigned ? "lsr" : "asr");
+        return;
     case ND_EQ:
         printf("    cmp x0, x1\n");
         printf("    cset x0, eq\n");
@@ -525,11 +560,11 @@ static void gen_expr(Node *node) {
         return;
     case ND_LT:
         printf("    cmp x0, x1\n");
-        printf("    cset x0, lt\n");
+        printf("    cset x0, %s\n", op_unsigned ? "lo" : "lt");
         return;
     case ND_LE:
         printf("    cmp x0, x1\n");
-        printf("    cset x0, le\n");
+        printf("    cset x0, %s\n", op_unsigned ? "ls" : "le");
         return;
     default:
         break;

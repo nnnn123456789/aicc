@@ -56,7 +56,7 @@ Ein „`-`" anstelle von `<file>` liest von stdin.
 | Abgeleitet | Zeiger, Arrays (mehrdimensional), Funktionszeiger |
 | Aggregate | `struct` und `union` (mit Tags, Vorwärtsdeklarationen, Rekursion wie `struct Cell { struct Cell *next; }`, anonym verschachtelte `struct { ... };` / `union { ... };`, deren Felder direkt am äußeren Aggregat erreichbar sind, Bitfelder `int x:3;` — gelesen per Shift + Vorzeichenerweiterung, geschrieben per Read-Modify-Write der Speichereinheit, und Flexible-Array-Members `T xs[];` am Ende eines Structs, die 0 Bytes zu `sizeof` beitragen) |
 | Benannt | `typedef`, `enum` |
-| Qualifizierer | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `signed`, `unsigned` (werden geparst, aber ignoriert — Arithmetik ist immer vorzeichenbehaftet) |
+| Qualifizierer | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas` (akzeptiert, ohne Wirkung); `signed` / `unsigned` mit voller Unsigned-Semantik — zero-extending Loads, `udiv`/`urem`, `lsr` beim Rechts-Shift, Vergleiche per `lo`/`ls`/`hi`/`hs`, gewidmet laut C's usual arithmetic conversions |
 | Speicherklassen | `static` (Datei- und Funktionsbereich), `extern` |
 | Kombinationen | `long long`, `short int`, `int const` usw. (reihenfolgeunabhängig) |
 
@@ -218,8 +218,7 @@ zudem die volle 305-Fälle-Testsuite, wenn sie mit
 
 ## Was aicc **nicht** kann
 
-- **Typen**: kein `float` / `double`. `unsigned`/`signed` werden
-  akzeptiert, aber wie vorzeichenbehaftet behandelt.
+- **Typen**: kein `float` / `double`.
 - **Speicher / Linkage**: kein `extern` mit Initialisierer; keine
   funktionslokalen statischen Arrays mit benannten Initialisierern
   (positionell geht).

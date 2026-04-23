@@ -53,7 +53,7 @@ cc -o hello hello.s
 | 派生类型 | 指针、数组(多维)、函数指针 |
 | 聚合类型 | `struct` 与 `union`(带 tag、前向声明,支持 `struct Cell { struct Cell *next; }` 这类递归定义;允许匿名嵌套的 `struct { ... };` / `union { ... };`,其成员可直接在外层聚合上访问;位域 `int x:3;`——读取走移位+符号扩展,写入走对包含存储单元的 read-modify-write;尾部柔性数组 `T xs[];`,对 `sizeof` 贡献 0 字节) |
 | 具名类型 | `typedef`、`enum` |
-| 限定符 | `const`、`volatile`、`restrict`、`inline`、`_Noreturn`、`_Thread_local`、`_Alignas`、`signed`、`unsigned`(可识别但忽略,算术一律按有符号处理) |
+| 限定符 | `const`、`volatile`、`restrict`、`inline`、`_Noreturn`、`_Thread_local`、`_Alignas`(接受但无行为影响);`signed` / `unsigned` 有完整的无符号语义:load 零扩展、`udiv`/`urem`、右移用 `lsr`、比较用 `lo`/`ls`/`hi`/`hs`,按 C 的 usual arithmetic conversions 参与提升 |
 | 存储类 | `static`(文件和函数作用域)、`extern` |
 | 类型组合 | `long long`、`short int`、`int const` 等(顺序无关) |
 
@@ -186,8 +186,7 @@ stage3/aicc  ← stage2/aicc
 
 ## aicc **不支持**什么
 
-- **类型**: 无 `float` / `double`。`unsigned` / `signed` 虽然能解析
-  但按有符号处理。
+- **类型**: 无 `float` / `double`。
 - **存储类 / 链接**: `extern` 不支持带初始化器;函数级静态数组不
   支持指定初始化器(位置初始化可用)。
 - **函数**: 结构体按值传参/返回仅支持 ≤ 16 字节的小结构体(AAPCS64

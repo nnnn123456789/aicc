@@ -986,6 +986,46 @@ int main() { struct F f; f.a = 1; f.b = 2; f.c = 3; f.b = 5;
              return (f.a == 1) && (f.b == 5) && (f.c == 3); }
 '
 
+# unsigned semantics: zero-extending loads, udiv / urem, lsr for
+# right shift on unsigned, unsigned comparisons (lo/ls).
+assert_raw 1 '
+int main() {
+    unsigned char c = 200;
+    return c > -1;   // unsigned-path: 200u > 0xFFFFFFFFu is false,
+                     // but usual arithmetic conversions widen c to
+                     // signed int, so this is a signed compare -> 1.
+}
+'
+assert_raw 248 '
+int main() {
+    unsigned int x = 0xFFFFFFF0;
+    return x >> 1;   // logical shift: 0x7FFFFFF8, low 8 bits = 248.
+}
+'
+assert_raw 1 '
+int main() {
+    unsigned int a = 0xFFFFFFFF;
+    unsigned int b = 1;
+    return a > b;    // unsigned: 0xFFFFFFFF > 1 is true.
+}
+'
+assert_raw 100 '
+int main() {
+    unsigned long x = 1000;
+    unsigned long y = 10;
+    return x / y;
+}
+'
+assert_raw 1 '
+int main() {
+    // Right-shift on signed -1 keeps -1 (arithmetic); same bit
+    // pattern as unsigned shifts down to a small positive value.
+    int s = -1;
+    unsigned int u = -1;
+    return (s >> 1) == -1 && (u >> 31) == 1;
+}
+'
+
 # struct pass-by-value (≤16 bytes): callee receives the struct in
 # x0/x1, caller spills return bytes into an x29-relative scratch.
 assert_raw 42 '

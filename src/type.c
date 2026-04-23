@@ -1,15 +1,23 @@
 #include "aicc.h"
 
-static Type ty_void_inst  = {.kind = TY_VOID,  .size = 1, .align = 1};
-static Type ty_char_inst  = {.kind = TY_CHAR,  .size = 1, .align = 1};
-static Type ty_short_inst = {.kind = TY_SHORT, .size = 2, .align = 2};
-static Type ty_int_inst   = {.kind = TY_INT,   .size = 4, .align = 4};
-static Type ty_long_inst  = {.kind = TY_LONG,  .size = 8, .align = 8};
-Type *ty_void  = &ty_void_inst;
-Type *ty_char  = &ty_char_inst;
-Type *ty_short = &ty_short_inst;
-Type *ty_int   = &ty_int_inst;
-Type *ty_long  = &ty_long_inst;
+static Type ty_void_inst   = {.kind = TY_VOID,  .size = 1, .align = 1};
+static Type ty_char_inst   = {.kind = TY_CHAR,  .size = 1, .align = 1};
+static Type ty_short_inst  = {.kind = TY_SHORT, .size = 2, .align = 2};
+static Type ty_int_inst    = {.kind = TY_INT,   .size = 4, .align = 4};
+static Type ty_long_inst   = {.kind = TY_LONG,  .size = 8, .align = 8};
+static Type ty_uchar_inst  = {.kind = TY_CHAR,  .size = 1, .align = 1, .is_unsigned = 1};
+static Type ty_ushort_inst = {.kind = TY_SHORT, .size = 2, .align = 2, .is_unsigned = 1};
+static Type ty_uint_inst   = {.kind = TY_INT,   .size = 4, .align = 4, .is_unsigned = 1};
+static Type ty_ulong_inst  = {.kind = TY_LONG,  .size = 8, .align = 8, .is_unsigned = 1};
+Type *ty_void   = &ty_void_inst;
+Type *ty_char   = &ty_char_inst;
+Type *ty_short  = &ty_short_inst;
+Type *ty_int    = &ty_int_inst;
+Type *ty_long   = &ty_long_inst;
+Type *ty_uchar  = &ty_uchar_inst;
+Type *ty_ushort = &ty_ushort_inst;
+Type *ty_uint   = &ty_uint_inst;
+Type *ty_ulong  = &ty_ulong_inst;
 
 int is_integer(Type *ty) {
     TypeKind k = ty->kind;
@@ -75,12 +83,19 @@ void add_type(Node *node) {
         // wider operand's type so `int + long` yields long. Non-integer
         // operands (e.g. ptr + int already scaled) keep the lhs type.
         if (is_integer(node->lhs->ty) && is_integer(node->rhs->ty)) {
-            // Pick the wider operand's type (char < short < int < long).
+            // Usual arithmetic conversions: widen to the bigger type,
+            // and if either side is unsigned at that width (or ties),
+            // the result is unsigned. This is a simplified stand-in
+            // for the full C rules; it matches the common cases.
             int rank_l = node->lhs->ty->size;
             int rank_r = node->rhs->ty->size;
             int rank = rank_l > rank_r ? rank_l : rank_r;
-            if (rank >= 8) node->ty = ty_long;
-            else           node->ty = ty_int;
+            int u;
+            if (rank_l > rank_r)      u = node->lhs->ty->is_unsigned;
+            else if (rank_r > rank_l) u = node->rhs->ty->is_unsigned;
+            else u = node->lhs->ty->is_unsigned || node->rhs->ty->is_unsigned;
+            if (rank >= 8) node->ty = u ? ty_ulong : ty_long;
+            else           node->ty = u ? ty_uint  : ty_int;
         } else {
             node->ty = node->lhs->ty;
         }

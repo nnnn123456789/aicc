@@ -213,6 +213,7 @@ struct Type {
     TypeKind kind;
     int size;          // sizeof(T)
     int align;         // alignof(T)
+    int is_unsigned;   // TY_CHAR/SHORT/INT/LONG: declared `unsigned`
     Type *base;        // TY_PTR, TY_ARRAY
     Token *name;       // declarator's identifier token
 
@@ -232,6 +233,11 @@ struct Type {
 
 extern Type *ty_void;
 extern Type *ty_char;
+extern Type *ty_uchar;
+extern Type *ty_ushort;
+extern Type *ty_uint;
+extern Type *ty_ulong;
+// (ty_short / ty_int / ty_long are declared below.)
 extern Type *ty_short;
 extern Type *ty_int;
 extern Type *ty_long;

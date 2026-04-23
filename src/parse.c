@@ -659,6 +659,7 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
         return enum_specifier(rest, tok->next);
 
     int counter = 0;
+    int is_unsigned = 0;
     while (equal(tok, "char") || equal(tok, "short") ||
            equal(tok, "int")  || equal(tok, "long") ||
            equal(tok, "_Bool") ||
@@ -670,26 +671,28 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
         else if (equal(tok, "int"))   counter += SPEC_INT;
         else if (equal(tok, "long"))  counter += SPEC_LONG;
         else if (equal(tok, "_Bool")) counter += SPEC_CHAR;  // treat as 1-byte int
-        // const / volatile / restrict / signed / unsigned are consumed
-        // but ignored — aicc is single-threaded and non-optimising so
-        // these qualifiers don't change behaviour.
+        else if (equal(tok, "unsigned")) is_unsigned = 1;
+        // const / volatile / restrict / signed are consumed but ignored.
         tok = tok->next;
     }
 
     Type *ty;
     switch (counter) {
+    case 0:
+        // Bare `signed` / `unsigned` with no explicit width = int.
+        ty = is_unsigned ? ty_uint : ty_int; break;
     case SPEC_CHAR:
-        ty = ty_char; break;
+        ty = is_unsigned ? ty_uchar : ty_char; break;
     case SPEC_SHORT:
     case SPEC_SHORT + SPEC_INT:
-        ty = ty_short; break;
+        ty = is_unsigned ? ty_ushort : ty_short; break;
     case SPEC_INT:
-        ty = ty_int; break;
+        ty = is_unsigned ? ty_uint : ty_int; break;
     case SPEC_LONG:
     case SPEC_LONG + SPEC_INT:
     case SPEC_LONG + SPEC_LONG:
     case SPEC_LONG + SPEC_LONG + SPEC_INT:
-        ty = ty_long; break;
+        ty = is_unsigned ? ty_ulong : ty_long; break;
     default:
         error_tok(tok, "invalid type");
         ty = NULL;

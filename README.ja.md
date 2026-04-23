@@ -54,7 +54,7 @@ cc -o hello hello.s
 | 派生型 | ポインタ、配列(多次元)、関数ポインタ |
 | 集合型 | `struct` と `union`(タグ付き、前方宣言、`struct Cell { struct Cell *next; }` のような再帰定義も可。匿名の入れ子 `struct { ... };` / `union { ... };` に対応し、そのメンバは外側の集合から直接アクセスできる。ビットフィールド `int x:3;` にも対応し、読み出しはシフト+符号拡張、書き込みは格納ユニットの read-modify-write。末尾フレキシブル配列 `T xs[];` は `sizeof` に 0 バイトを加える) |
 | 名前付き | `typedef`、`enum` |
-| 修飾子 | `const`、`volatile`、`restrict`、`inline`、`_Noreturn`、`_Thread_local`、`_Alignas`、`signed`、`unsigned`(構文としては認識するが無視する。算術は常に符号付き) |
+| 修飾子 | `const`、`volatile`、`restrict`、`inline`、`_Noreturn`、`_Thread_local`、`_Alignas`(受理されるが振る舞いに影響なし)。`signed` / `unsigned` は完全な unsigned 意味論:zero-extending load、`udiv`/`urem`、右シフトは `lsr`、比較は `lo`/`ls`/`hi`/`hs`。C の通常算術変換に従って拡幅される |
 | 記憶クラス | `static`(ファイルスコープと関数スコープ)、`extern` |
 | 型指定子の組み合わせ | `long long`、`short int`、`int const` など(順序不問) |
 
@@ -202,8 +202,7 @@ stage3/aicc  ← stage2/aicc
 
 ## aicc が**やらない**こと
 
-- **型**: `float` / `double` なし。`unsigned`/`signed` は受理される
-  が符号付きとして扱う。
+- **型**: `float` / `double` なし。
 - **記憶 / リンケージ**: 初期化子付き `extern` は不可。関数スコー
   プ static 配列の指定初期化子は不可(位置指定なら可)。
 - **関数**: 構造体の値渡し/値返しは ≤ 16 バイトのみ(AAPCS64 のレ
