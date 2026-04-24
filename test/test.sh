@@ -1210,6 +1210,35 @@ int f(int x) { return x + 1; }
 int main() { return f(4); }
 '
 
+# C23 [[attribute]] syntax — swallowed at declspec, declarator-suffix,
+# struct-tag, and statement positions. Same parse-and-forget policy
+# as __attribute__((...)).
+assert_raw 42 '
+[[nodiscard]] int g() { return 42; }
+int main() { return g(); }
+'
+assert_raw 17 '
+[[deprecated("old")]] int h = 17;
+int main() { return h; }
+'
+assert_raw 3 '
+struct [[deprecated]] S { int a; int b; };
+int main() { struct S s; s.a = 1; s.b = 2; return s.a + s.b; }
+'
+assert_raw 1 '
+int main() {
+    int x = 0;
+    switch (1) {
+        case 0: x = 9; break;
+        case 1:
+            x = 1;
+            [[fallthrough]];
+        case 2: break;
+    }
+    return x;
+}
+'
+
 # C23 digit separators: apostrophes between digits are skipped in
 # decimal, hex, binary, and floating-point literals.
 assert 123 'return 1'"'"'23;'

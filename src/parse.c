@@ -376,13 +376,36 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr);
 static Type *declarator(Token **rest, Token *tok, Type *ty);
 static Type *abstract_declarator(Token **rest, Token *tok, Type *ty);
 
-// GCC `__attribute__((...))`. aicc parses it permissively and then
-// throws the contents away: attribute semantics (aligned, packed,
-// noreturn, format, ...) don't influence our codegen, but ignoring
-// a syntactic form outright would break vendor headers that carry
-// them routinely.
+// Attribute syntax, both flavours:
+//
+//   GCC-style   __attribute__((name[,name...]))
+//   C23 / C++11 [[name[,name...]]]
+//
+// aicc parses both permissively and then throws the contents away:
+// attribute semantics (aligned, packed, noreturn, format, ...) don't
+// influence our codegen, but ignoring the syntactic form outright
+// would break vendor headers and modern C23 code that carry them
+// routinely.
+static int is_attribute_start(Token *tok) {
+    if (equal(tok, "__attribute__") || equal(tok, "__attribute")) return 1;
+    if (equal(tok, "[") && equal(tok->next, "[")) return 1;
+    return 0;
+}
+
 static Token *skip_attribute(Token *tok) {
-    while (equal(tok, "__attribute__") || equal(tok, "__attribute")) {
+    while (is_attribute_start(tok)) {
+        if (equal(tok, "[")) {
+            // C23 [[...]] form. Skip until matching ]].
+            tok = tok->next->next;
+            while (tok->kind != TK_EOF) {
+                if (equal(tok, "]") && equal(tok->next, "]")) {
+                    tok = tok->next->next;
+                    break;
+                }
+                tok = tok->next;
+            }
+            continue;
+        }
         tok = skip(tok->next, "(");
         tok = skip(tok, "(");
         int depth = 1;
@@ -593,6 +616,9 @@ static Node *compound_stmt(Token **rest, Token *tok) {
     Node *cur = &head;
     while (!equal(tok, "}")) {
         if (consume_static_assert(&tok, tok)) continue;
+        // C23 / GCC statement-position attributes: swallow then
+        // re-dispatch on whatever follows.
+        if (is_attribute_start(tok)) { tok = skip_attribute(tok); continue; }
         if (is_typename(tok))
             cur = cur->next = declaration(&tok, tok);
         else
@@ -662,7 +688,7 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
             tok = skip(tok, ")");
             continue;
         }
-        if (equal(tok, "__attribute__") || equal(tok, "__attribute")) {
+        if (is_attribute_start(tok)) {
             tok = skip_attribute(tok);
             continue;
         }

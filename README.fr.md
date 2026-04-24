@@ -157,12 +157,14 @@ le type d'association correspond à celui de `ctrl` ; la
 correspondance est structurelle (kind + base pointeur/tableau).
 Les autres bras sont analysés puis ignorés.
 
-`__attribute__((...))` (spécificateurs d'attributs style GCC —
-`aligned`, `packed`, `noreturn`, `format`, …) est accepté à tous
-les emplacements où les en-têtes tiers le placent (avant un
-déclarateur, entre `struct`/`union` et l'étiquette, après un
-déclarateur) puis ignoré. Le code généré est inchangé, mais les
-en-têtes truffés d'attributs passent désormais l'analyse.
+Les spécificateurs d'attributs sont acceptés dans les deux formes,
+`__attribute__((...))` de GCC et `[[name(...)]]` de C23 / C++11,
+à tous les emplacements où les en-têtes tiers ou le code C23 moderne
+les placent (avant un déclarateur, entre `struct`/`union` et
+l'étiquette, après un déclarateur, ou en position d'instruction
+pour `[[fallthrough]];`). aicc analyse la syntaxe puis la jette :
+rien ne change dans le code généré, mais le code externe truffé
+d'attributs passe désormais l'analyse.
 
 ### Fonctions
 

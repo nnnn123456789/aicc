@@ -156,12 +156,14 @@ dessen Assoziationstyp zu `ctrl`'s Typ passt; der Vergleich ist
 strukturell (Kind + Zeiger-/Array-Basistyp). Die übrigen Zweige
 werden geparst, aber verworfen.
 
-`__attribute__((...))` (GCC-Attributspezifizierer — `aligned`,
-`packed`, `noreturn`, `format`, …) wird überall akzeptiert, wo
-Fremd-Header es gerne platzieren (vor einem Declarator, zwischen
-`struct`/`union` und Tag, nach einem Declarator) und dann verworfen.
-Am generierten Code ändert sich nichts, aber attributreiche Header
-scheitern nicht mehr beim Parsen.
+Attributspezifizierer werden in beiden Formen akzeptiert — GCCs
+`__attribute__((...))` und C23 / C++11 `[[name(...)]]` — an allen
+Stellen, wo Fremd-Header oder moderner C23-Code sie platzieren (vor
+einem Declarator, zwischen `struct`/`union` und Tag, nach einem
+Declarator, und an Statement-Position für z. B. `[[fallthrough]];`).
+aicc parst die Syntax großzügig und verwirft sie danach. Am
+generierten Code ändert sich nichts, aber attributreiche Drittcode
+scheitert nicht mehr beim Parsen.
 
 ### Funktionen
 

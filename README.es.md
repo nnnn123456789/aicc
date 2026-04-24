@@ -159,12 +159,14 @@ tipo de asociación coincide con el tipo de `ctrl`; la comparación
 es estructural (kind + tipo base de puntero/arreglo). Las otras
 ramas se analizan pero se descartan.
 
-`__attribute__((...))` (especificadores de atributos estilo GCC —
-`aligned`, `packed`, `noreturn`, `format`, …) se acepta en todas
-las posiciones donde los headers de terceros lo colocan (antes de
-un declarador, entre `struct`/`union` y la etiqueta, tras un
-declarador) y luego se descarta. El código generado no cambia,
-pero los headers llenos de atributos ya no fallan al parsear.
+Los especificadores de atributos se aceptan en ambas formas —
+`__attribute__((...))` estilo GCC y `[[name(...)]]` de C23 /
+C++11 — en todas las posiciones donde los headers de terceros o
+el código C23 moderno los colocan (antes de un declarador, entre
+`struct`/`union` y la etiqueta, tras un declarador, o en posición
+de sentencia para cosas como `[[fallthrough]];`). aicc analiza la
+sintaxis permisivamente y la descarta: el código generado no cambia,
+pero el código ajeno lleno de atributos sigue compilando.
 
 ### Funciones
 

@@ -142,11 +142,11 @@ f(&(struct Point){5, 7});            // 对复合字面量取地址
 一条分支;匹配按类型种类(kind)加指针/数组基类型进行结构式比较,其余
 分支照常解析但不生成代码。
 
-`__attribute__((...))`(GCC 风格属性说明符 — `aligned`、`packed`、
-`noreturn`、`format` 等)在厂商头常放置的位置都被识别(declarator
-之前、`struct`/`union` 关键字和 tag 之间、declarator 之后),识别
-之后直接丢弃。生成代码不受影响,但写满属性的第三方头不会再被这一
-语法拦下。
+属性说明符同时支持两种风格:GCC 的 `__attribute__((...))` 与
+C23 / C++11 的 `[[name(...)]]`。在厂商头与现代 C23 代码常放置的
+位置都被识别(declarator 之前、`struct`/`union` 关键字和 tag 之间、
+declarator 之后,以及语句位置比如 `[[fallthrough]];`),识别之后
+直接丢弃。生成代码不受影响,但写满属性的第三方代码仍然能解析。
 
 ### 函数
 

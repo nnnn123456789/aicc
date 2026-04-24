@@ -155,12 +155,14 @@ association type matches `ctrl`'s type; matching is structural
 (kind + pointer/array base). The other arms are parsed but
 discarded.
 
-`__attribute__((...))` (GCC-style attribute specifiers — `aligned`,
-`packed`, `noreturn`, `format`, …) is parsed wherever the vendor
-headers place it (before a declarator, between `struct`/`union` and
-the tag, after a declarator) and then discarded. Nothing observable
-changes in generated code, but third-party headers that sprinkle
-attributes don't fail to parse.
+Attribute specifiers are accepted in both the GCC
+`__attribute__((...))` and the C23 / C++11 `[[name(...)]]` forms,
+wherever vendor headers or modern C23 code place them (before a
+declarator, between `struct`/`union` and the tag, after a declarator,
+or at statement position for things like `[[fallthrough]];`). aicc
+parses the syntax permissively and throws it away: nothing
+observable changes in the generated code, but third-party code that
+sprinkles attributes still compiles.
 
 ### Functions
 
