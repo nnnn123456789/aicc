@@ -48,6 +48,7 @@ int equal(Token *tok, char *s);
 Token *skip(Token *tok, char *s);
 Token *tokenize(char *input);
 Token *tokenize_file(char *path);
+void join_adjacent_strings(Token *tok);
 
 // ----------------------------------------------------------- preprocessor
 

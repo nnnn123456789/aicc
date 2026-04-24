@@ -228,7 +228,8 @@ shim 이 portable 경로로 떨어지게 하기 위함. C99 `__func__` 은
 있다:
 
 ```
-ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
+ctype.h   errno.h   inttypes.h   stdarg.h   stdbool.h   stddef.h
+stdint.h  stdio.h   stdlib.h     string.h   sys/wait.h  time.h   unistd.h
 ```
 
 완전한 C99 헤더가 아니라, aicc 자신의 소스와 테스트 헬퍼가 실제

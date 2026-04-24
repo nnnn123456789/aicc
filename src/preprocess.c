@@ -1167,5 +1167,9 @@ Token *preprocess(Token *tok) {
     }
 
     cur->next = tok;  // EOF
+    // Re-fuse adjacent string literals: after macro expansion
+    // `"v=%" PRId32 "\n"` becomes `"v=%" "d" "\n"`, and parse-time
+    // code expects a single string token there.
+    if (head.next) join_adjacent_strings(head.next);
     return head.next;
 }

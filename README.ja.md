@@ -226,7 +226,8 @@ int add(a, b)
 ある:
 
 ```
-ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
+ctype.h   errno.h   inttypes.h   stdarg.h   stdbool.h   stddef.h
+stdint.h  stdio.h   stdlib.h     string.h   sys/wait.h  time.h   unistd.h
 ```
 
 完全な C99 ヘッダではなく、aicc 自身のソースとテストヘルパーが実

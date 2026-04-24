@@ -1036,6 +1036,20 @@ int main() { return 0; }
 #endif
 '
 
+# <stdint.h> fixed-width typedefs + <inttypes.h> PRI/SCN macros.
+# Adjacent string literals after macro expansion must also be fused.
+assert_raw 1 '
+#include <stdio.h>
+#include <inttypes.h>
+int main() {
+    int32_t a = 100000;
+    int64_t b = 2000000000000L;
+    uint8_t u = 200;
+    printf("a=%" PRId32 " b=%" PRId64 " u=%" PRIu8 "\n", a, b, u);
+    return (u > 100) && (a == 100000);
+}
+'
+
 # __func__ expands to the enclosing function's name as a string.
 assert_raw 5 '
 int strcmp(char *, char *);

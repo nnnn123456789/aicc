@@ -263,7 +263,8 @@ C: حسابيّات، مقارنات، `&&`/`||`/`!`، عمليات بتّية،
 </div>
 
 ```
-ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
+ctype.h   errno.h   inttypes.h   stdarg.h   stdbool.h   stddef.h
+stdint.h  stdio.h   stdlib.h     string.h   sys/wait.h  time.h   unistd.h
 ```
 
 <div dir="rtl">

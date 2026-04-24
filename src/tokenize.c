@@ -125,7 +125,7 @@ static int punct_len(const char *p) {
 
 // Merge adjacent string-literal tokens (C89 string concatenation).
 // "abc" "def" -> a single TK_STR with bytes "abcdef\0".
-static void join_adjacent_strings(Token *tok) {
+void join_adjacent_strings(Token *tok) {
     while (tok->kind != TK_EOF) {
         if (tok->kind != TK_STR || tok->next->kind != TK_STR) {
             tok = tok->next;

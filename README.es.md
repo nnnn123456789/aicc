@@ -250,7 +250,8 @@ lo vuelve a tokenizar) se admiten en el cuerpo del macro.
 libc:
 
 ```
-ctype.h  errno.h  stdarg.h  stdbool.h  stddef.h  stdio.h  stdlib.h  string.h
+ctype.h   errno.h   inttypes.h   stdarg.h   stdbool.h   stddef.h
+stdint.h  stdio.h   stdlib.h     string.h   sys/wait.h  time.h   unistd.h
 ```
 
 No son cabeceras C99 completas: solo declaran el puñado de funciones
