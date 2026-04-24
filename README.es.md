@@ -50,6 +50,16 @@ emite directamente un objeto Mach-O:
 cc -o foo foo.o
 ```
 
+`-E` se detiene tras el preprocesado e imprime el flujo de tokens
+resultante por stdout (útil para inspeccionar expansiones de
+macros).
+
+Los flags frecuentes de Makefile (`-std=`, `-Wall`/`-W…`, `-f…`,
+`-O…`, `-g`, `-pipe`, `-pthread`, `-ansi`, `-pedantic`, `-m…`,
+`-L…`, `-l…`, `-Wl,…`, `-S`) se aceptan y se descartan sin aviso
+para que aicc encaje en un script de build existente sin renombrar
+flags.
+
 Un «`-`» en lugar de `<file>` lee desde la entrada estándar.
 
 ---

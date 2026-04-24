@@ -49,6 +49,19 @@ a Mach-O object file directly:
 cc -o foo foo.o
 ```
 
+`-E` stops after preprocessing and prints the resulting token
+stream on stdout; useful for poking at macro expansions:
+
+```sh
+./aicc -E foo.c
+```
+
+Common Makefile flags (`-std=`, `-Wall` / `-W…`, `-f…`, `-O…`,
+`-g`, `-pipe`, `-pthread`, `-ansi`, `-pedantic`, `-m…`, `-L…`,
+`-l…`, `-Wl,…`, `-S`) are accepted and silently discarded so aicc
+can be dropped into an existing build script without prompting a
+flag-renaming pass.
+
 A trailing "`-`" for `<file>` reads from stdin.
 
 ---

@@ -50,6 +50,16 @@ directement un fichier objet Mach-O :
 cc -o foo foo.o
 ```
 
+`-E` s'arrête après le prétraitement et imprime le flux de tokens
+résultant sur stdout (utile pour inspecter les expansions de
+macros).
+
+Les options Makefile fréquentes (`-std=`, `-Wall`/`-W…`, `-f…`,
+`-O…`, `-g`, `-pipe`, `-pthread`, `-ansi`, `-pedantic`, `-m…`,
+`-L…`, `-l…`, `-Wl,…`, `-S`) sont acceptées et ignorées
+silencieusement pour qu'aicc s'insère dans un script de build
+existant sans renommage préalable.
+
 Un « `-` » en position de `<file>` lit depuis l'entrée standard.
 
 ---

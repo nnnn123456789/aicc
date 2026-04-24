@@ -47,6 +47,16 @@ cc -o hello hello.s
 cc -o foo foo.o
 ```
 
+`-E` 只做预处理并把 token 流打印到 stdout(调试宏展开好用):
+
+```sh
+./aicc -E foo.c
+```
+
+常见的 Makefile 选项 `-std=`、`-Wall`/`-W…`、`-f…`、`-O…`、`-g`、
+`-pipe`、`-pthread`、`-ansi`、`-pedantic`、`-m…`、`-L…`、`-l…`、
+`-Wl,…`、`-S` 都被接受并悄悄丢弃,这样可以直接丢进现有构建脚本。
+
 `<file>` 位置传 "`-`" 可从 stdin 读取源码。
 
 ---

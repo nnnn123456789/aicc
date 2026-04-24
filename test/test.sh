@@ -1517,6 +1517,37 @@ int main() {
 }
 '
 
+# CLI combo: -Wall / -O2 / -g / -std= are swallowed silently so a
+# Makefile pass them without aicc erroring out.
+if "$AICC" -Wall -Wno-unused -O2 -g -std=c11 -e 'int main() { return 13; }' -o tmp_cli2.s \
+    && cc -o tmp_cli2 tmp_cli2.s; then
+    ./tmp_cli2
+    actual=$?
+    if [ "$actual" = "13" ]; then
+        echo "OK (cli): Makefile-noise flags => $actual"
+        pass=$((pass+1))
+    else
+        echo "FAIL (cli): Makefile-noise flags => $actual"
+        fail=$((fail+1))
+    fi
+else
+    echo "FAIL (cli): Makefile-noise flags errored"
+    fail=$((fail+1))
+fi
+rm -f tmp_cli2.s tmp_cli2
+
+# -E mode: preprocess only and print the token stream.
+if "$AICC" -E -e '#define X 42
+int main() { return X; }' > tmp_pp.txt \
+    && grep -q "return 42" tmp_pp.txt; then
+    echo "OK (cli): -E preprocess-only"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -E preprocess-only"
+    fail=$((fail+1))
+fi
+rm -f tmp_pp.txt
+
 # -o <file> writes assembly to a file instead of stdout;
 # -I <path> adds a search directory for `#include <...>`.
 mkdir -p tmp_incdir

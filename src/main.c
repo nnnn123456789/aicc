@@ -2,11 +2,19 @@
 #include <unistd.h>
 #include <sys/wait.h>
 
+#define AICC_VERSION "0.85"
+
 static void usage(void) {
     fprintf(stderr,
         "usage: aicc [-I <path>]... [-D <name[=val]>]... [-U <name>]...\n"
-        "            [-c] [-o <file>] [-e <source> | <file> | -]\n");
+        "            [-c | -E | -S] [-std=<ver>] [-o <file>]\n"
+        "            [-e <source> | <file> | -]\n");
     exit(1);
+}
+
+static void show_version(void) {
+    fprintf(stdout, "aicc %s\n", AICC_VERSION);
+    exit(0);
 }
 
 // Spawn the system assembler to turn an .s file into an object file.
@@ -34,17 +42,17 @@ static void run_assembler(const char *asm_path, const char *obj_path) {
     }
 }
 
-// Replace the trailing extension on `path` with `.o`. The caller
-// keeps the returned buffer. Used only when `-c` runs without `-o`.
-static char *replace_ext_o(const char *path) {
+// Replace the trailing extension on `path` with `new_ext`. The caller
+// keeps the returned buffer. Used by `-c` / `-E` / `-S` without `-o`.
+static char *replace_ext(const char *path, const char *new_ext) {
     const char *slash = strrchr(path, '/');
     const char *base  = slash ? slash + 1 : path;
     const char *dot   = strrchr(base, '.');
     int keep = dot ? (int)(dot - base) : (int)strlen(base);
-    char *out = calloc(keep + 3, 1);
+    int elen = strlen(new_ext);
+    char *out = calloc(keep + elen + 1, 1);
     memcpy(out, base, keep);
-    out[keep] = '.';
-    out[keep + 1] = 'o';
+    memcpy(out + keep, new_ext, elen);
     return out;
 }
 
@@ -73,11 +81,42 @@ static char *with_slash(const char *p) {
     return q;
 }
 
+// Emit a preprocessed token stream as text: one token at a time,
+// with a newline each time tok->line_no advances so the output
+// roughly mirrors the original layout.
+static void print_preprocessed(Token *tok) {
+    int last_line = 1;
+    char *last_file = NULL;
+    while (tok && tok->kind != TK_EOF) {
+        if (tok->file && tok->file != last_file) {
+            printf("# %d \"%s\"\n", tok->line_no, tok->file);
+            last_file = tok->file;
+            last_line = tok->line_no;
+        }
+        while (last_line < tok->line_no) {
+            putchar('\n');
+            last_line++;
+        }
+        if (!tok->at_bol) putchar(' ');
+        if (tok->kind == TK_STR) {
+            // Re-quote with the original source text (which already
+            // includes the enclosing quotes).
+            printf("%.*s", tok->len, tok->loc);
+        } else {
+            printf("%.*s", tok->len, tok->loc);
+        }
+        tok = tok->next;
+    }
+    putchar('\n');
+}
+
 int main(int argc, char **argv) {
     const char *out_path = NULL;
     const char *inline_src = NULL;
     const char *input_path = NULL;
     int c_mode = 0;
+    int e_mode = 0;     // -E preprocess-only
+    int s_mode = 0;     // -S explicit-assembly (already default)
 
     // Seed the predefined macro table before arg parsing so that a
     // later `-D NAME=val` or `-U NAME` from the command line layers
@@ -88,8 +127,11 @@ int main(int argc, char **argv) {
     while (i < argc) {
         char *a = argv[i];
         if (!strcmp(a, "-c")) {
-            c_mode = 1;
-            i++;
+            c_mode = 1; i++;
+        } else if (!strcmp(a, "-E")) {
+            e_mode = 1; i++;
+        } else if (!strcmp(a, "-S")) {
+            s_mode = 1; i++;  // default behaviour; flag accepted
         } else if (!strcmp(a, "-I")) {
             if (i + 1 >= argc) usage();
             add_sys_include_path(with_slash(argv[i + 1]));
@@ -122,6 +164,32 @@ int main(int argc, char **argv) {
             if (i + 1 >= argc) usage();
             inline_src = argv[i + 1];
             i += 2;
+        } else if (!strcmp(a, "--version") || !strcmp(a, "-v")) {
+            show_version();
+        } else if (!strcmp(a, "--help") || !strcmp(a, "-h")) {
+            usage();
+        } else if (!strncmp(a, "-std=", 5)) {
+            // Accepted and ignored — aicc tracks C11 semantics
+            // regardless of the requested flavour.
+            i++;
+        } else if (!strncmp(a, "-W", 2) ||   // -Wall / -Werror / -Wno-unused
+                   !strncmp(a, "-f", 2) ||   // -fno-common / -fomit-frame-pointer
+                   !strncmp(a, "-O", 2) ||   // -O0 / -O2 / -Os
+                   !strcmp(a, "-g")    ||
+                   !strcmp(a, "-pipe") ||
+                   !strcmp(a, "-pthread") ||
+                   !strcmp(a, "-ansi") ||
+                   !strcmp(a, "-pedantic") ||
+                   !strncmp(a, "-m", 2)) {
+            // Silently swallow — these are Makefile noise for aicc,
+            // but we must not error so real build systems just work.
+            i++;
+        } else if (!strncmp(a, "-L", 2) ||
+                   !strncmp(a, "-l", 2) ||
+                   !strncmp(a, "-Wl,", 4)) {
+            // Linker args — aicc doesn't run the linker itself; accept
+            // and discard so driver shims that pass them get through.
+            i++;
         } else if (!strcmp(a, "-")) {
             if (input_path) usage();
             input_path = a;
@@ -146,9 +214,21 @@ int main(int argc, char **argv) {
         usage();
     }
 
+    // -E: stop after preprocessing and print the token stream.
+    if (e_mode) {
+        if (out_path && !freopen(out_path, "w", stdout)) {
+            fprintf(stderr, "aicc: cannot open output file: %s\n", out_path);
+            exit(1);
+        }
+        tok = preprocess(tok);
+        print_preprocessed(tok);
+        return 0;
+    }
+
     // In -c mode, codegen is redirected to a scratch .s file and the
     // system assembler turns it into the final .o. If no -o was
     // given, derive the object name from the input file basename.
+    (void)s_mode;
     char *tmp_s = NULL;
     const char *obj_path = NULL;
     if (c_mode) {
@@ -157,7 +237,7 @@ int main(int argc, char **argv) {
             if (!input_path || !strcmp(input_path, "-"))
                 obj_path = "a.o";
             else
-                obj_path = replace_ext_o(input_path);
+                obj_path = replace_ext(input_path, ".o");
         }
         char tmpl[] = "/tmp/aicc-XXXXXX.s";
         int fd = mkstemps(tmpl, 2);

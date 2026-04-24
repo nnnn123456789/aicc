@@ -50,6 +50,15 @@ liefert direkt eine Mach-O-Objektdatei:
 cc -o foo foo.o
 ```
 
+`-E` stoppt nach dem Preprocessing und schreibt den Token-Stream
+auf stdout (nützlich, um Makro-Expansionen zu beobachten).
+
+Übliche Makefile-Flags (`-std=`, `-Wall`/`-W…`, `-f…`, `-O…`,
+`-g`, `-pipe`, `-pthread`, `-ansi`, `-pedantic`, `-m…`, `-L…`,
+`-l…`, `-Wl,…`, `-S`) werden stillschweigend akzeptiert und
+verworfen, damit aicc in ein bestehendes Build-Skript ohne
+Flag-Umbenennung passt.
+
 Ein „`-`" anstelle von `<file>` liest von stdin.
 
 ---
