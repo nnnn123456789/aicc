@@ -241,7 +241,10 @@ and `__LP64__`.
 later `#include`s of the same file are skipped. `#include_next` is
 accepted and treated as `#include`. `#line N "file"` remaps the
 line/file for subsequent tokens (affects `__LINE__` / `__FILE__`
-and diagnostics).
+and diagnostics). C23 `#embed "file"` / `#embed <file>` reads the
+given file as raw bytes and expands to a comma-separated list of
+integer literals, one per byte — handy for baking binary blobs
+into a `static const unsigned char buf[] = { #embed "blob" };`.
 
 `__has_include(<foo.h>)` / `__has_include("foo.h")` routes through
 the same search path as a real `#include` and returns `1` or `0`.

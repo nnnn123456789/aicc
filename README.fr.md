@@ -245,6 +245,10 @@ et les `#include` ultérieurs du même fichier sont sautés.
 `#include_next` est accepté et traité comme `#include`. `#line N
 "file"` renumérote la ligne / renomme le fichier pour les tokens
 suivants (affecte `__LINE__` / `__FILE__` et les diagnostics).
+`#embed "file"` / `#embed <file>` de C23 lit le fichier en octets
+bruts et se développe en une liste de littéraux entiers séparés
+par des virgules — pratique pour inclure un blob binaire dans un
+`static const unsigned char buf[] = { #embed "blob" };`.
 
 `__has_include(<foo.h>)` utilise les mêmes chemins de recherche
 que `#include` et renvoie `1` ou `0`. `__has_feature(...)` /

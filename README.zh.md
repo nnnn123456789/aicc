@@ -209,7 +209,10 @@ int add(a, b)
 `_Pragma("...")` 解析后丢弃(等价于 `#pragma`)。`#pragma once`
 生效——已记录路径的文件第二次被 `#include` 会跳过。`#include_next`
 接受并当作 `#include` 处理。`#line N "file"` 会把后续 token 的行号
-/ 文件路径替换掉(影响 `__LINE__`/`__FILE__` 和诊断)。
+/ 文件路径替换掉(影响 `__LINE__`/`__FILE__` 和诊断)。C23 的
+`#embed "file"` / `#embed <file>` 把给定文件按原始字节读入,展开
+成一个逗号分隔的整数字面量列表——很适合把二进制数据塞进
+`static const unsigned char buf[] = { #embed "blob" };`。
 
 `__has_include(<foo.h>)` / `__has_include("foo.h")` 走和 `#include`
 一样的搜索路径,返回 1 或 0。`__has_feature(...)` / `__has_builtin(...)`

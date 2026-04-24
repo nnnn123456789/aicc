@@ -1239,6 +1239,11 @@ int main() {
 }
 '
 
+# C23 #embed: expand a binary file as a byte list. Fixture
+# test/programs/embed.bin holds "ABC" (bytes 0x41,0x42,0x43),
+# summing to 198 → return 98.
+assert_file 98 test/programs/embed_test.c
+
 # C23 nullptr: expands to ((void*)0) so it assigns to any pointer
 # and compares equal to NULL.
 assert_raw 1 '

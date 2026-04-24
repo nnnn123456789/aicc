@@ -937,6 +937,84 @@ Token *preprocess(Token *tok) {
         if (tok->at_bol && equal(tok, "#")) {
             Token *directive = tok->next;
 
+            // C23 `#embed "file"` / `#embed <file>`. Reads the file
+            // as raw bytes and expands to a comma-separated list of
+            // integer literals — perfect for binary blobs baked into
+            // a `static const unsigned char data[] = { #embed "…" };`.
+            if (equal(directive, "embed")) {
+                Token *arg = directive->next;
+                char *path = NULL;
+                if (arg->kind == TK_STR) {
+                    path = arg->str;
+                    if (path[0] != '/' && tok->file) {
+                        char *slash = strrchr(tok->file, '/');
+                        if (slash) {
+                            int dlen = slash - tok->file + 1;
+                            char *buf = calloc(dlen + strlen(path) + 1, 1);
+                            memcpy(buf, tok->file, dlen);
+                            strcat(buf, path);
+                            path = buf;
+                        }
+                    }
+                    tok = arg->next;
+                } else if (equal(arg, "<")) {
+                    Token *start = arg->next;
+                    Token *end = start;
+                    while (!equal(end, ">")) {
+                        if (end->kind == TK_EOF || end->at_bol)
+                            error_tok(arg, "unterminated #embed <...>");
+                        end = end->next;
+                    }
+                    int flen = end->loc - start->loc;
+                    char *fname = calloc(flen + 1, 1);
+                    memcpy(fname, start->loc, flen);
+                    path = search_sys_header(fname);
+                    if (!path)
+                        error_tok(arg, "cannot find embedded file");
+                    tok = end->next;
+                } else {
+                    error_tok(arg, "expected \"filename\" or <filename> after #embed");
+                }
+
+                while (tok->kind != TK_EOF && !tok->at_bol) tok = tok->next;
+
+                FILE *ep = fopen(path, "r");
+                if (!ep)
+                    error_tok(directive, "cannot open #embed file");
+                fseek(ep, 0, 2);         // SEEK_END
+                long elen = ftell(ep);
+                fseek(ep, 0, 0);         // SEEK_SET
+                unsigned char *bytes = NULL;
+                if (elen > 0) {
+                    bytes = malloc(elen);
+                    fread(bytes, 1, elen, ep);
+                }
+                fclose(ep);
+
+                // Emit one TK_NUM per byte, separated by comma
+                // punctuators. An empty file emits nothing.
+                for (long i = 0; i < elen; i++) {
+                    Token *n = calloc(1, sizeof(Token));
+                    n->kind = TK_NUM;
+                    n->val = bytes[i];
+                    n->loc = directive->loc;
+                    n->len = directive->len;
+                    n->file = directive->file;
+                    n->line_no = directive->line_no;
+                    cur = cur->next = n;
+                    if (i + 1 < elen) {
+                        Token *c = calloc(1, sizeof(Token));
+                        c->kind = TK_PUNCT;
+                        c->loc = ",";
+                        c->len = 1;
+                        c->file = directive->file;
+                        c->line_no = directive->line_no;
+                        cur = cur->next = c;
+                    }
+                }
+                continue;
+            }
+
             // aicc approximates #include_next as #include — we don't
             // track the current header's index in the search path,
             // which is enough for typical header-shim compat uses.

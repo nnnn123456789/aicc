@@ -30,6 +30,8 @@ FILE *freopen(char *path, char *mode, FILE *fp);
 int fclose(FILE *fp);
 int fflush(FILE *fp);
 long fread(void *buf, long size, long count, FILE *fp);
+int fseek(FILE *fp, long off, int whence);
+long ftell(FILE *fp);
 void perror(char *msg);
 
 #endif

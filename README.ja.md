@@ -219,7 +219,11 @@ int add(a, b)
 `#pragma once` は効く——パスを記憶し、同じファイルの再度の
 `#include` はスキップする。`#include_next` は受理して `#include`
 として扱う。`#line N "file"` は以後のトークンの行番号 / ファイル
-パスを書き換える(`__LINE__` / `__FILE__` と診断に効く)。
+パスを書き換える(`__LINE__` / `__FILE__` と診断に効く)。C23 の
+`#embed "file"` / `#embed <file>` は指定ファイルを生バイト列として
+読み、カンマ区切りの整数リテラル列に展開する——
+`static const unsigned char buf[] = { #embed "blob" };` のように
+バイナリブロブを埋め込むのに便利。
 
 `__has_include(<foo.h>)` は本物の `#include` と同じ探索パスを通っ
 て `1` / `0` を返す。`__has_feature(...)` / `__has_builtin(...)` /

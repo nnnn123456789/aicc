@@ -221,7 +221,11 @@ LP64 크기 매크로 `__SIZEOF_INT__`, `__SIZEOF_LONG__`,
 `#pragma once` 는 반영된다 — 경로를 기억해서 같은 파일의 이후
 `#include` 는 건너뛴다. `#include_next` 는 받아서 `#include` 로
 취급한다. `#line N "file"` 은 이후 토큰의 줄 번호 / 파일 경로를
-바꾼다 (`__LINE__` / `__FILE__` 과 진단 메시지에 반영).
+바꾼다 (`__LINE__` / `__FILE__` 과 진단 메시지에 반영). C23 의
+`#embed "file"` / `#embed <file>` 은 지정한 파일을 원시 바이트로
+읽어 쉼표로 구분된 정수 리터럴 목록으로 전개한다 —
+`static const unsigned char buf[] = { #embed "blob" };` 으로
+바이너리 블롭을 박아넣기에 편리하다.
 
 `__has_include(<foo.h>)` 는 실제 `#include` 와 동일한 탐색 경로로
 찾아서 `1` / `0` 을 반환한다. `__has_feature(...)` /

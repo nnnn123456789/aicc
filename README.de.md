@@ -240,7 +240,10 @@ Plattform-Tags `__APPLE__`, `__aarch64__`, `__arm64__`, `__AICC__`,
 `#include`s derselben Datei übersprungen. `#include_next` wird
 akzeptiert und wie `#include` behandelt. `#line N "file"` bildet
 Zeile/Pfad der Folge-Tokens um (wirkt auf `__LINE__` / `__FILE__`
-und auf Diagnosen).
+und auf Diagnosen). C23 `#embed "file"` / `#embed <file>` liest die
+Datei als Rohbytes ein und expandiert zu einer kommaseparierten
+Liste von Integer-Literalen — praktisch für Binärblobs in
+`static const unsigned char buf[] = { #embed "blob" };`.
 
 `__has_include(<foo.h>)` nutzt dieselben Suchpfade wie ein echtes
 `#include` und liefert `1` oder `0`. `__has_feature(...)` /

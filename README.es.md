@@ -244,7 +244,10 @@ etiquetas de plataforma `__APPLE__`, `__aarch64__`, `__arm64__`,
 siguientes `#include` del mismo archivo se saltan. `#include_next`
 se acepta y se trata como `#include`. `#line N "file"` remapea la
 línea/ruta de los tokens posteriores (afecta a `__LINE__` /
-`__FILE__` y a los diagnósticos).
+`__FILE__` y a los diagnósticos). `#embed "file"` / `#embed <file>`
+de C23 lee el archivo como bytes crudos y se expande a una lista
+de literales enteros separada por comas — útil para empotrar un
+blob binario en `static const unsigned char buf[] = { #embed "blob" };`.
 
 `__has_include(<foo.h>)` usa las mismas rutas de búsqueda que un
 `#include` real y devuelve `1` o `0`. `__has_feature(...)` /
