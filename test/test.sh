@@ -1036,6 +1036,24 @@ int main() { return 0; }
 #endif
 '
 
+# Compiler-builtin macros: parse and return sensible values so
+# feature-detecting code doesn't fall over.
+assert_raw 42 '
+struct S { int a; int b; int c; };
+int main() {
+    if (__builtin_expect(1, 0))
+        return 42 + __builtin_constant_p(17) * 100 +
+               __builtin_types_compatible_p(int, long) * 100;
+    __builtin_unreachable();
+    return 0;
+}
+'
+assert_raw 8 '
+#include <stddef.h>
+struct S { int a; int b; int c; };
+int main() { return __builtin_offsetof(struct S, c); }
+'
+
 # <math.h> declares the usual libm surface; link-time libm fills in
 # the bodies. sqrt(pi^2) ≈ pi, sin(0)+cos(0) = 1 → int trunc = 4.
 assert_raw 4 '

@@ -215,6 +215,14 @@ LP64 크기 매크로 `__SIZEOF_INT__`, `__SIZEOF_LONG__`,
 shim 이 portable 경로로 떨어지게 하기 위함. C99 `__func__` 은
 둘러싼 함수의 이름을 담은 익명 문자열 리터럴로 확장된다.
 
+GCC/clang 의 `__builtin_*` 중 몇 개는 예약 매크로로 등록되어 있어
+최적화 힌트가 뿌려진 코드도 그대로 파싱된다:
+`__builtin_expect(e, v)` 는 `e` 를 반환하고,
+`__builtin_unreachable()` 은 `(void)0` 로 전개되며,
+`__builtin_constant_p(x)` 와 `__builtin_types_compatible_p(a, b)`
+는 항상 `0`, `__builtin_offsetof(T, m)` 은 고전적인 널 포인터
+트릭을 사용한다.
+
 커맨드라인의 `-D name[=val]` / `-U name` 은 전처리 시작 전에
 매크로 테이블에 올라간다 — cc/gcc 와 동일한 관행.
 

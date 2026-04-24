@@ -206,6 +206,13 @@ int add(a, b)
 可移植分支。C99 预定义标识符 `__func__` 展开为匿名字符串字面量,
 内容是当前所在函数的名字。
 
+一小组 GCC/clang 的 `__builtin_*` 被注册成预定义宏,散落在代码里
+的优化提示也能直接跑:`__builtin_expect(e,v)` 返回 `e`(不给提
+示)、`__builtin_unreachable()` 展开成 `(void)0`、
+`__builtin_constant_p(x)` 与 `__builtin_types_compatible_p(a,b)`
+都恒返回 `0`(兼容探测落到可移植分支)、`__builtin_offsetof(T, m)`
+走经典的空指针技巧。
+
 命令行 `-D name[=val]` 与 `-U name` 在预处理开始前写入宏表,覆盖
 同名内建宏,行为与 cc/gcc 一致。
 

@@ -237,6 +237,13 @@ que `#include` et renvoie `1` ou `0`. `__has_feature(...)` /
 chemin portable. L'identifiant C99 `__func__` s'étend en un
 littéral chaîne anonyme contenant le nom de la fonction englobante.
 
+Une poignée de `__builtin_*` GCC/clang sont enregistrés comme
+macros prédéfinies : `__builtin_expect(e, v)` renvoie `e`,
+`__builtin_unreachable()` devient `(void)0`,
+`__builtin_constant_p(x)` et `__builtin_types_compatible_p(a, b)`
+renvoient toujours `0`, et `__builtin_offsetof(T, m)` utilise la
+ruse classique du pointeur nul.
+
 Les options `-D name[=val]` et `-U name` de la ligne de commande
 s'appliquent à la table des macros avant le prétraitement, ce qui
 colle aux conventions cc/gcc.

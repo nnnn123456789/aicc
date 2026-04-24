@@ -236,6 +236,13 @@ línea/ruta de los tokens posteriores (afecta a `__LINE__` /
 portable. El identificador C99 `__func__` se expande al nombre
 de la función envolvente como un literal de cadena anónimo.
 
+Un puñado de `__builtin_*` de GCC/clang vienen predefinidos como
+macros: `__builtin_expect(e, v)` devuelve `e`,
+`__builtin_unreachable()` se convierte en `(void)0`,
+`__builtin_constant_p(x)` y `__builtin_types_compatible_p(a, b)`
+devuelven siempre `0`, y `__builtin_offsetof(T, m)` usa el clásico
+truco del puntero nulo.
+
 Los flags `-D name[=val]` y `-U name` de la línea de comandos se
 aplican a la tabla de macros antes del preprocesado, siguiendo
 las convenciones de cc/gcc.

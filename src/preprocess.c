@@ -443,6 +443,54 @@ void undef_macro(const char *name) {
     add_macro(strdup(name), 0, NULL);
 }
 
+// Register a function-like macro from plain C source strings. The
+// param list "a, b" and body "(a)" are each tokenised and wired
+// into the macro table the same way the #define path does it.
+static void add_builtin_func_macro(const char *name,
+                                   const char *params_src,
+                                   const char *body_src) {
+    int is_variadic = 0;
+    MacroParam *params = NULL;
+    if (*params_src) {
+        Token *pt = tokenize(strdup(params_src));
+        MacroParam head = {0};
+        MacroParam *cur = &head;
+        while (pt && pt->kind != TK_EOF) {
+            if (cur != &head) {
+                if (!equal(pt, ","))
+                    error_tok(pt, "builtin macro: expected ','");
+                pt = pt->next;
+            }
+            if (equal(pt, "...")) {
+                is_variadic = 1;
+                MacroParam *p = calloc(1, sizeof(MacroParam));
+                p->name = "__VA_ARGS__";
+                cur = cur->next = p;
+                pt = pt->next;
+                break;
+            }
+            MacroParam *p = calloc(1, sizeof(MacroParam));
+            p->name = strndup(pt->loc, pt->len);
+            cur = cur->next = p;
+            pt = pt->next;
+        }
+        params = head.next;
+    }
+
+    Token *body = NULL;
+    if (*body_src) {
+        body = tokenize(strdup(body_src));
+        if (body && body->kind == TK_EOF) {
+            body = NULL;
+        } else if (body) {
+            Token *t = body;
+            while (t->next && t->next->kind != TK_EOF) t = t->next;
+            t->next = NULL;
+        }
+    }
+    add_macro_func(strdup(name), params, is_variadic, body);
+}
+
 void init_predefined_macros(void) {
     if (predefined_ready) return;
     predefined_ready = 1;
@@ -477,6 +525,24 @@ void init_predefined_macros(void) {
     }
     add_macro_from_string("__DATE__", date_buf);
     add_macro_from_string("__TIME__", time_buf);
+
+    // Compiler-builtin macros: real compilers lower these to CPU
+    // intrinsics / branch hints. aicc has no optimiser, so it
+    // satisfies the observable C-level contract via macros so
+    // that clever code feature-detecting `__builtin_*` parses and
+    // still behaves correctly on the non-hint path.
+    //
+    //   __builtin_expect(e, v)        returns e, no hint
+    //   __builtin_unreachable()       becomes (void)0
+    //   __builtin_constant_p(x)       always 0 (no const prop)
+    //   __builtin_types_compatible_p  always 0 — compat shims
+    //                                 fall through to portable
+    //   __builtin_offsetof(T, m)      classic &((T *)0)->m trick
+    add_builtin_func_macro("__builtin_expect",             "a, b", "(a)");
+    add_builtin_func_macro("__builtin_unreachable",        "",     "((void)0)");
+    add_builtin_func_macro("__builtin_constant_p",         "x",    "0");
+    add_builtin_func_macro("__builtin_types_compatible_p", "a, b", "0");
+    add_builtin_func_macro("__builtin_offsetof",           "T, m", "((long)&(((T *)0)->m))");
 }
 
 // Build a fresh TK_NUM token for use as a macro replacement.

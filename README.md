@@ -235,6 +235,14 @@ always return `0` so compat shims that branch on them fall back to
 the portable path. C99's predefined identifier `__func__` expands
 to the enclosing function's name as an anonymous string literal.
 
+A handful of GCC/clang builtins are predefined as macros so code
+that peppers them through for optimisation hints still parses and
+runs: `__builtin_expect(e, v)` returns `e` (no hint),
+`__builtin_unreachable()` becomes `(void)0`, `__builtin_constant_p(x)`
+and `__builtin_types_compatible_p(a, b)` both always return `0`
+(safe fall-through for portable paths), and
+`__builtin_offsetof(T, m)` uses the classic null-pointer trick.
+
 Command-line `-D name[=val]` and `-U name` layer onto the macro
 table before preprocessing starts, matching cc/gcc conventions.
 
