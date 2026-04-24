@@ -71,7 +71,10 @@ eine `.d`-Datei daneben. `-MF <Datei>` wählt den Ausgabepfad,
 verworfen, damit aicc in ein bestehendes Build-Skript ohne
 Flag-Umbenennung passt.
 
-Ein „`-`" anstelle von `<file>` liest von stdin.
+Ein „`-`" anstelle von `<file>` liest von stdin. Symmetrisch
+schreibt `-o -` auf stdout. Response-Files sind ebenfalls
+unterstützt: Pfad mit `@` präfixen (z. B. `aicc @build.flags foo.c`),
+aicc splittet den Inhalt eine Zeile pro Argument in argv.
 
 ---
 

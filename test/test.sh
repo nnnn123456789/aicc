@@ -2107,6 +2107,32 @@ else
 fi
 rm -f tmp_json.txt
 
+# -o - writes to stdout (no freopen). Pipe a tiny program through
+# aicc and check we got assembly back on stdout.
+if out=$("$AICC" -e 'int main() { return 7; }' -o - 2>/dev/null) \
+    && echo "$out" | grep -q "_main"; then
+    echo "OK (cli): -o - writes to stdout"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -o - writes to stdout"
+    fail=$((fail+1))
+fi
+
+# @response-file: splice a file full of flags into argv.
+cat > tmp_resp.txt <<'EOF'
+-e
+int main() { return 11; }
+EOF
+if out=$("$AICC" @tmp_resp.txt -o - 2>/dev/null) \
+    && echo "$out" | grep -q "mov x0, #11"; then
+    echo "OK (cli): @response-file expands"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): @response-file expands"
+    fail=$((fail+1))
+fi
+rm -f tmp_resp.txt
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

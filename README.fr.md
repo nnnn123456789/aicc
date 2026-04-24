@@ -73,6 +73,10 @@ silencieusement pour qu'aicc s'insère dans un script de build
 existant sans renommage préalable.
 
 Un « `-` » en position de `<file>` lit depuis l'entrée standard.
+De façon symétrique, `-o -` écrit la sortie sur stdout. Les
+response files sont également acceptés : préfixez un chemin d'un
+`@` (par exemple `aicc @build.flags foo.c`), aicc insère le
+contenu du fichier dans argv à raison d'un argument par ligne.
 
 ---
 

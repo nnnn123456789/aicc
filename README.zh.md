@@ -67,7 +67,10 @@ cc -o foo foo.o
 `-pipe`、`-pthread`、`-ansi`、`-pedantic`、`-m…`、`-L…`、`-l…`、
 `-Wl,…`、`-S` 都被接受并悄悄丢弃,这样可以直接丢进现有构建脚本。
 
-`<file>` 位置传 "`-`" 可从 stdin 读取源码。
+`<file>` 位置传 "`-`" 可从 stdin 读取源码。对称地,`-o -` 会把
+结果写到 stdout。响应文件也支持:参数前加 `@`(比如
+`aicc @build.flags foo.c`)aicc 会把该文件内容按每行一个参数的
+方式拼接到 argv 里。
 
 ---
 

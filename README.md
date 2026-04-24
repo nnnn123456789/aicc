@@ -74,7 +74,11 @@ Common Makefile flags (`-std=`, `-Wall` / `-W…`, `-f…`, `-O…`,
 can be dropped into an existing build script without prompting a
 flag-renaming pass.
 
-A trailing "`-`" for `<file>` reads from stdin.
+A trailing "`-`" for `<file>` reads from stdin. Symmetrically,
+`-o -` writes the result to stdout instead of a file. Response
+files are supported too — prefix a path with `@` (as in
+`aicc @build.flags foo.c`) and aicc splices the file's contents
+into argv one argument per line.
 
 ---
 

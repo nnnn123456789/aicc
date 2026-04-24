@@ -17,6 +17,70 @@ static void show_version(void) {
     exit(0);
 }
 
+// Read a `@file` response file: slurp the bytes, split by whitespace,
+// and splice those tokens into argv in place of the original `@file`.
+// Returns a freshly built (argc, argv) pair; on any error we just
+// return the inputs unchanged so the caller can report a nicer
+// diagnostic later.
+static void expand_response_files(int *argc_io, char ***argv_io) {
+    int argc = *argc_io;
+    char **argv = *argv_io;
+
+    // Quick scan: do we have anything to expand?
+    int any = 0;
+    for (int i = 1; i < argc; i++)
+        if (argv[i][0] == '@') { any = 1; break; }
+    if (!any) return;
+
+    // Build a fresh argv with the @files expanded.
+    int cap = argc;
+    int n = 0;
+    char **out = calloc(cap, sizeof(char *));
+    out[n++] = argv[0];
+    for (int i = 1; i < argc; i++) {
+        if (argv[i][0] != '@') {
+            if (n >= cap) { cap *= 2; out = realloc(out, cap * sizeof(char*)); }
+            out[n++] = argv[i];
+            continue;
+        }
+        FILE *fp = fopen(argv[i] + 1, "r");
+        if (!fp) {
+            fprintf(stderr, "aicc: cannot open response file: %s\n",
+                    argv[i] + 1);
+            exit(1);
+        }
+        fseek(fp, 0, 2); long flen = ftell(fp); fseek(fp, 0, 0);
+        char *buf = malloc(flen + 1);
+        if (flen > 0) fread(buf, 1, flen, fp);
+        buf[flen] = 0;
+        fclose(fp);
+
+        // Split on newlines only — each line is one argument. This
+        // keeps an argument like `int main() { return 11; }` intact,
+        // at the cost of requiring callers to put one arg per line.
+        // Shell-style quoting is more faithful to gcc/clang but far
+        // more code; we skip it for now.
+        char *p = buf;
+        while (*p) {
+            while (*p == '\n' || *p == '\r') p++;
+            if (!*p) break;
+            char *start = p;
+            while (*p && *p != '\n' && *p != '\r') p++;
+            int len = p - start;
+            // Strip trailing whitespace.
+            while (len > 0 && (start[len-1] == ' ' || start[len-1] == '\t'))
+                len--;
+            if (len == 0) continue;
+            char *tok = calloc(len + 1, 1);
+            memcpy(tok, start, len);
+            if (n >= cap) { cap *= 2; out = realloc(out, cap * sizeof(char*)); }
+            out[n++] = tok;
+        }
+    }
+    *argc_io = n;
+    *argv_io = out;
+}
+
 // Spawn the system assembler to turn an .s file into an object file.
 // Exits the aicc process if the assembler fails, so the caller
 // doesn't need to treat this as recoverable.
@@ -111,6 +175,8 @@ static void print_preprocessed(Token *tok) {
 }
 
 int main(int argc, char **argv) {
+    expand_response_files(&argc, &argv);
+
     const char *out_path = NULL;
     const char *inline_src = NULL;
     const char *input_path = NULL;
@@ -278,7 +344,9 @@ int main(int argc, char **argv) {
 
     // -E: stop after preprocessing and print the token stream.
     if (e_mode) {
-        if (out_path && !freopen(out_path, "w", stdout)) {
+        // `-o -` means "write to stdout" — no freopen needed.
+        if (out_path && strcmp(out_path, "-") != 0 &&
+            !freopen(out_path, "w", stdout)) {
             fprintf(stderr, "aicc: cannot open output file: %s\n", out_path);
             exit(1);
         }
@@ -310,7 +378,7 @@ int main(int argc, char **argv) {
             fprintf(stderr, "aicc: cannot open scratch %s\n", tmp_s);
             exit(1);
         }
-    } else if (out_path) {
+    } else if (out_path && strcmp(out_path, "-") != 0) {
         if (!freopen(out_path, "w", stdout)) {
             fprintf(stderr, "aicc: cannot open output file: %s\n", out_path);
             exit(1);
