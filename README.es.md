@@ -337,13 +337,16 @@ completa de tests con
 - **Diagnósticos**: los errores llevan prefijo
   `path:line:col: error: ...` con la línea fuente ofensora y un `^`
   debajo. Se pinta con color cuando stderr es un TTY (desactivable
-  con `NO_COLOR=1`). Hay un pequeño framework de advertencias:
-  `-Wunused-variable` (incluido en `-Wall`) avisa sobre locales con
-  nombre que nunca se leen; `-Wshadow` (también en `-Wall`) avisa
+  con `NO_COLOR=1`). Hay un pequeño framework de advertencias
+  (las tres vienen también en `-Wall`): `-Wunused-variable` avisa
+  sobre locales con nombre que nunca se leen; `-Wshadow` avisa
   cuando una declaración local reutiliza un nombre ya visible
-  (global, parámetro o bloque exterior); `-Wno-<nombre>` apaga un
-  aviso concreto; `-Werror` convierte las advertencias en errores
-  duros. Los nombres que empiezan por `_` quedan exentos.
+  (global, parámetro o bloque exterior); `-Wreturn-type` avisa
+  cuando una función no-`void` cae del cuerpo sin haber hecho
+  ningún `return` (`main` queda exento por el estándar C).
+  `-Wno-<nombre>` apaga un aviso concreto; `-Werror` convierte las
+  advertencias en errores duros. Los nombres que empiezan por `_`
+  quedan exentos.
 
 ---
 

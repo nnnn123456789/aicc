@@ -1922,6 +1922,45 @@ else
 fi
 rm -f tmp_warn.txt
 
+# -Wreturn-type: non-void function falling through without return.
+if "$AICC" -Wreturn-type \
+       -e 'int f() { int x = 5; } int main() { return 0; }' \
+       > /dev/null 2> tmp_warn.txt \
+    && grep -q "non-void" tmp_warn.txt; then
+    echo "OK (cli): -Wreturn-type catches missing return"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -Wreturn-type catches missing return"
+    fail=$((fail+1))
+fi
+rm -f tmp_warn.txt
+
+# -Wreturn-type: main falling through is exempt (C standard).
+if "$AICC" -Wreturn-type \
+       -e 'int main() { int x = 5; }' \
+       > /dev/null 2> tmp_warn.txt \
+    && ! grep -q "non-void" tmp_warn.txt; then
+    echo "OK (cli): -Wreturn-type exempts main"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -Wreturn-type exempts main"
+    fail=$((fail+1))
+fi
+rm -f tmp_warn.txt
+
+# -Wreturn-type: void function with no return is silent.
+if "$AICC" -Wreturn-type \
+       -e 'void f() { int x = 5; } int main() { f(); return 0; }' \
+       > /dev/null 2> tmp_warn.txt \
+    && ! grep -q "non-void" tmp_warn.txt; then
+    echo "OK (cli): -Wreturn-type silent on void"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -Wreturn-type silent on void"
+    fail=$((fail+1))
+fi
+rm -f tmp_warn.txt
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -456,6 +456,11 @@ static Node *current_switch;
 static Node *labels;
 static Node *gotos;
 
+// Set to 1 when stmt() parses a `return` anywhere in the current
+// function body. Cleared at the top of each function(). Consumed by
+// the -Wreturn-type check at function close.
+static int saw_return;
+
 static Node *stmt(Token **rest, Token *tok) {
     if (equal(tok, "return")) {
         Token *ret_tok = tok;
@@ -464,6 +469,7 @@ static Node *stmt(Token **rest, Token *tok) {
         if (!equal(tok, ";")) val = expr(&tok, tok);
         Node *node = new_unary(ND_RETURN, val, ret_tok);
         *rest = skip(tok, ";");
+        saw_return = 1;
         return node;
     }
 
@@ -2152,6 +2158,7 @@ static Token *function(Token *tok, Type *basety, VarAttr *attr) {
     locals = NULL;
     labels = NULL;
     gotos  = NULL;
+    saw_return = 0;
 
     // Snapshot the scope so locals introduced in this function drop
     // out after the body is parsed.
@@ -2183,6 +2190,17 @@ static Token *function(Token *tok, Type *basety, VarAttr *attr) {
             if (v->name && v->name[0] == '_') continue;
             warn_tok(v->name_tok, "unused variable '%s'", v->name);
         }
+    }
+
+    // -Wreturn-type: if this non-void function never issued a
+    // `return`, warn. `main` is exempt (C standard says falling off
+    // main is equivalent to `return 0;`).
+    if (warn_return_type && !saw_return &&
+        ty->return_ty && ty->return_ty->kind != TY_VOID &&
+        (!fn->name || strcmp(fn->name, "main") != 0)) {
+        warn_tok(ty->name,
+                 "control reaches end of non-void function '%s'",
+                 fn->name ? fn->name : "?");
     }
 
     current_func_name = NULL;

@@ -335,13 +335,15 @@ when plugged into `AICC=./stage2/aicc ./test/test.sh`.
   the offending source line echoed and a `^` caret underneath.
   Colour is applied to the header and caret when stderr is a TTY
   (and suppressed by `NO_COLOR=1`). A small warnings framework is
-  wired up: `-Wunused-variable` (included in `-Wall`) warns on named
-  locals that are never read; `-Wshadow` (also in `-Wall`) warns
-  when a local declaration reuses a name already in scope (global,
-  parameter, or outer block); `-Wno-<name>` disables an individual
-  warning; `-Werror` promotes warnings into hard errors. Names
-  starting with `_` are exempt (the "I know this is unused"
-  convention).
+  wired up (all three also rolled into `-Wall`): `-Wunused-variable`
+  warns on named locals that are never read; `-Wshadow` warns when
+  a local declaration reuses a name already in scope (global,
+  parameter, or outer block); `-Wreturn-type` warns when a non-void
+  function falls off the end without ever hitting a `return`
+  (`main` is exempt per the C standard). `-Wno-<name>` disables an
+  individual warning; `-Werror` promotes warnings into hard errors.
+  Names starting with `_` are exempt from the identifier-based
+  warnings.
 
 ---
 

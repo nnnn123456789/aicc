@@ -176,6 +176,7 @@ int main(int argc, char **argv) {
             // Umbrella: enable all warnings aicc knows how to emit.
             warn_unused_variable = 1;
             warn_shadow          = 1;
+            warn_return_type     = 1;
             i++;
         } else if (!strcmp(a, "-Wunused-variable")) {
             warn_unused_variable = 1;
@@ -188,6 +189,12 @@ int main(int argc, char **argv) {
             i++;
         } else if (!strcmp(a, "-Wno-shadow")) {
             warn_shadow = 0;
+            i++;
+        } else if (!strcmp(a, "-Wreturn-type")) {
+            warn_return_type = 1;
+            i++;
+        } else if (!strcmp(a, "-Wno-return-type")) {
+            warn_return_type = 0;
             i++;
         } else if (!strcmp(a, "-Werror")) {
             warn_error = 1;
