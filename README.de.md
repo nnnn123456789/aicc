@@ -196,7 +196,11 @@ int add(a, b)
 
 Die Parameterliste ist nur eine Folge von Bezeichnern; die Typen
 kommen aus den Deklarationen zwischen `)` und `{`. Fehlt ein Name
-in dieser Liste, bleibt das implizite `int`.
+in dieser Liste, bleibt das implizite `int`. Schmale Ganzzahlen
+(`char`, `short`) und `float` als Parameter funktionieren auch —
+die Default-Argument-Promotion beim Aufruf (char/short → int,
+float → double) füllt das Register, und der Callee liest den
+deklarierten schmalen Typ aus demselben Register wieder heraus.
 
 Funktionszeiger funktionieren durchgängig:
 `int (*fp)(int, int) = add; fp(1, 2);`. Auch Arrays aus Funktionszeigern.

@@ -198,7 +198,11 @@ int add(a, b)
 
 La lista de parámetros son sólo identificadores; los tipos
 vienen de las declaraciones entre `)` y `{`. Los nombres
-ausentes de esa lista conservan el `int` implícito.
+ausentes de esa lista conservan el `int` implícito. Los parámetros
+enteros estrechos (`char`, `short`) y `float` también funcionan:
+las promociones por defecto en la llamada (char/short → int,
+float → double) rellenan el registro y el receptor relee el tipo
+estrecho declarado desde el mismo registro.
 
 Los punteros a función funcionan de principio a fin:
 `int (*fp)(int, int) = add; fp(1, 2);`. Los arreglos de punteros a

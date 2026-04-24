@@ -198,7 +198,11 @@ int add(a, b)
 
 La liste de paramètres n'est qu'un enchaînement d'identifiants ;
 les types viennent des déclarations entre `)` et `{`. Les noms
-absents de cette liste gardent le `int` implicite.
+absents de cette liste gardent le `int` implicite. Les paramètres
+entiers étroits (`char`, `short`) et `float` fonctionnent aussi :
+les promotions par défaut à l'appel (char/short → int, float →
+double) remplissent le registre, et l'appelé relit son type étroit
+déclaré depuis ce même registre.
 
 Les pointeurs de fonction fonctionnent de bout en bout :
 `int (*fp)(int, int) = add; fp(1, 2);`. Les tableaux de pointeurs de

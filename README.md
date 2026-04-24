@@ -198,7 +198,11 @@ int add(a, b)
 
 The parameter list is just identifiers and the types come from
 declarations between `)` and `{`; any name missing from that list
-keeps the implicit `int`.
+keeps the implicit `int`. Narrow integer params (`char`, `short`)
+and `float` params all work — default argument promotions at the
+call site (char/short → int, float → double) hand the callee
+whatever it declared, and the callee reads the narrow slot back
+out of the wider register.
 
 Function pointers work end-to-end: `int (*fp)(int, int) = add;
 fp(1, 2);`. Arrays of function pointers are fine too.

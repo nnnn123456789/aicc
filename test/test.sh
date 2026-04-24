@@ -1193,6 +1193,37 @@ long kr_mul(a, b)
 int main() { return (int)kr_mul(6L, 7); }
 '
 
+# K&R with narrow integer params: default argument promotions say
+# the caller passes int-sized, the callee reads the narrow slot
+# from the register. "ABC" bytes = 65 + 66 + 67 = 198.
+assert_raw 198 '
+int kr_sum3(a, b, c)
+    char a;
+    short b;
+    char c;
+{
+    return (int)a + (int)b + (int)c;
+}
+int main() { return kr_sum3(65, 66, 67); }
+'
+
+# K&R with missing declarations: implicit int still works.
+assert_raw 11 '
+int kr_implicit(a, b) int b; { return a + b + 1; }
+int main() { return kr_implicit(4, 6); }
+'
+
+# K&R with float param (promoted to double at call site).
+assert_raw 13 '
+int kr_fd(x, y)
+    double x;
+    double y;
+{
+    return (int)(x + y);
+}
+int main() { return kr_fd(6.25, 7.0); }
+'
+
 # __attribute__((...)) — consumed but otherwise ignored. Catches
 # vendor-header decorations that would otherwise fail to parse.
 assert_raw 72 '
