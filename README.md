@@ -345,7 +345,10 @@ when plugged into `AICC=./stage2/aicc ./test/test.sh`.
   exit the enclosing declaration. On `undefined variable` aicc
   also scans the in-scope bindings for a close match by edit
   distance and adds `did you mean '…'?` when the best candidate is
-  plausibly a typo.
+  plausibly a typo. `-fdiagnostics-format=json` swaps the colored
+  header/caret block for one newline-delimited JSON object per
+  diagnostic, for editor and IDE integrations that prefer structured
+  input.
 - **Diagnostics**: errors include `path:line:col: error: ...` with
   the offending source line echoed and a `^` caret underneath.
   Colour is applied to the header and caret when stderr is a TTY

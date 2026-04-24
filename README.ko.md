@@ -316,7 +316,9 @@ stage3/aicc  ← stage2/aicc
   도는 일부러 거친다 — 블록 내부의 에러는 감싸는 선언을 통째로
   빠져나간다. `undefined variable` 이 나오면 aicc 는 편집
   거리로 현재 스코프의 이름들을 훑어 가깝게 닮은 후보가 있으면
-  `did you mean '…'?` 를 덧붙인다.
+  `did you mean '…'?` 를 덧붙인다. `-fdiagnostics-format=json` 을
+  주면 컬러 헤더/캐럿 블록 대신 한 줄씩 개행 구분된 JSON 객체를
+  뱉는다 — 에디터/IDE 통합용.
 - **진단**: 에러 메시지에 `path:line:col: error: ...` 접두사가 붙고
   문제의 소스 라인과 그 아래 `^` 캐럿을 함께 보여준다. stderr 이
   TTY 일 때 색을 입힌다 (`NO_COLOR=1` 로 끄기 가능). 작은 경고

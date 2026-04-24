@@ -210,6 +210,13 @@ int main(int argc, char **argv) {
         } else if (!strcmp(a, "-Werror")) {
             warn_error = 1;
             i++;
+        } else if (!strcmp(a, "-fdiagnostics-format=json")) {
+            diag_json = 1;
+            i++;
+        } else if (!strcmp(a, "-fdiagnostics-format=text") ||
+                   !strcmp(a, "-fno-diagnostics-format=json")) {
+            diag_json = 0;
+            i++;
         } else if (!strcmp(a, "-M")) {
             dep_mode = 1;  // full deps incl. system
             i++;

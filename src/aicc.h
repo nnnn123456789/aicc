@@ -66,6 +66,11 @@ extern int warn_format;
 extern int warn_error;          // -Werror: promotes warnings to errors
 extern int had_warning;         // 1 if any warning was ever emitted
 
+// -fdiagnostics-format=json: emit one newline-delimited JSON object
+// per diagnostic (to stderr). Useful for editor / IDE integrations
+// that want structured output instead of the colored text block.
+extern int diag_json;
+
 int equal(Token *tok, char *s);
 Token *skip(Token *tok, char *s);
 Token *tokenize(char *input);

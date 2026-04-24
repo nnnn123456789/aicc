@@ -73,6 +73,7 @@ int warn_return_type     = 0;
 int warn_format          = 0;
 int warn_error           = 0;
 int had_warning          = 0;
+int diag_json            = 0;
 
 // Error recovery state — consulted by report_tok when fatal=1 and
 // written by parse() in src/parse.c.
@@ -93,6 +94,34 @@ static void report_tok(Token *tok, int fatal, const char *severity,
     if (tok->loc) {
         ls = line_start(tok->loc, 4096);
         col = (int)(tok->loc - ls) + 1;
+    }
+
+    // JSON path: a single newline-delimited object with no colour, no
+    // source-line/caret. Format the user message first into a scratch
+    // buffer so we can json-escape it.
+    if (diag_json) {
+        char msg[1024];
+        vsnprintf(msg, sizeof(msg), fmt, ap);
+        fprintf(stderr, "{\"kind\":\"%s\"", severity);
+        if (tok->file) fprintf(stderr, ",\"file\":\"%s\"", tok->file);
+        if (tok->line_no) fprintf(stderr, ",\"line\":%d", tok->line_no);
+        if (col) fprintf(stderr, ",\"column\":%d", col);
+        fprintf(stderr, ",\"message\":\"");
+        for (char *p = msg; *p; p++) {
+            if (*p == '"'  || *p == '\\') fprintf(stderr, "\\%c", *p);
+            else if (*p == '\n')          fprintf(stderr, "\\n");
+            else if (*p == '\t')          fprintf(stderr, "\\t");
+            else if ((unsigned char)*p < 0x20) fprintf(stderr, "\\u%04x", *p);
+            else                          fputc(*p, stderr);
+        }
+        fprintf(stderr, "\"}\n");
+        if (fatal) {
+            parse_error_count++;
+            if (parse_in_recovery && parse_error_count < ERROR_LIMIT)
+                longjmp(parse_err_jmp, 1);
+            exit(1);
+        }
+        return;
     }
 
     if (tok->file) {

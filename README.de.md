@@ -341,6 +341,9 @@ zudem die volle Testsuite, wenn sie mit
   Deklaration. Bei `undefined variable` scannt aicc die im Scope
   sichtbaren Bindings per Edit-Distance und hängt `did you mean '…'?`
   an, wenn ein naher Kandidat plausibel ein Tippfehler ist.
+  `-fdiagnostics-format=json` ersetzt den bunten Header/Caret-Block
+  durch ein zeilenweise JSON-Objekt pro Diagnose, passend für
+  Editor-/IDE-Integrationen.
 - **Diagnosen**: Fehler haben das Präfix `path:line:col: error: ...`,
   mit der fehlerhaften Quellzeile und einem `^`-Caret darunter.
   Farbcodes werden gesetzt, wenn stderr ein TTY ist (mit

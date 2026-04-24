@@ -292,7 +292,9 @@ stage3/aicc  ← stage2/aicc
   错误再彻底失败。恢复粒度故意很粗——嵌套语句级别的错误仍然会
   让当前声明整个退出。遇到 `undefined variable` 时,aicc 会按编辑
   距离扫描当前作用域,若有接近的候选就在错误里附上
-  `did you mean '…'?`。
+  `did you mean '…'?`。加 `-fdiagnostics-format=json` 后,诊断
+  不再走带色的头+光标块,而是每条一行换行分隔的 JSON 对象,供
+  编辑器 / IDE 集成消费。
 - **诊断**: 错误信息带 `path:line:col: error: ...` 前缀并回显出错的
   源码行,下面用 `^` 标出位置。当 stderr 是终端时给头和光标上色
   (可以用 `NO_COLOR=1` 关掉)。现在有了一个小的警告框架(以下四

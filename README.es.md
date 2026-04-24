@@ -346,6 +346,9 @@ completa de tests con
   `undefined variable`, aicc recorre los bindings visibles por
   distancia de edición y añade `did you mean '…'?` cuando el
   candidato más cercano parece un typo plausible.
+  `-fdiagnostics-format=json` cambia el bloque coloreado por un
+  objeto JSON por diagnóstico separado por saltos de línea, útil
+  para integraciones de editor / IDE.
 - **Diagnósticos**: los errores llevan prefijo
   `path:line:col: error: ...` con la línea fuente ofensora y un `^`
   debajo. Se pinta con color cuando stderr es un TTY (desactivable

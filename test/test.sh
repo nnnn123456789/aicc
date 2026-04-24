@@ -2093,6 +2093,20 @@ else
 fi
 rm -rf tmp_depdir tmp_dep.txt
 
+# -fdiagnostics-format=json emits structured diagnostics.
+"$AICC" -fdiagnostics-format=json \
+        -e 'int main() { return oops; }' \
+        > /dev/null 2> tmp_json.txt
+if grep -q '"kind":"error"' tmp_json.txt \
+    && grep -q '"message":"undefined variable' tmp_json.txt; then
+    echo "OK (cli): -fdiagnostics-format=json emits JSON"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -fdiagnostics-format=json emits JSON"
+    fail=$((fail+1))
+fi
+rm -f tmp_json.txt
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
