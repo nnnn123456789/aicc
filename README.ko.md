@@ -264,9 +264,6 @@ GCC/clang 의 `__builtin_*` 중 몇 개는 예약 매크로로 등록되어 있�
 있다:
 
 ```
-ctype.h   errno.h   inttypes.h   math.h      stdarg.h     stdatomic.h
-stdbool.h stddef.h  stdint.h     stdio.h     stdlib.h     string.h
-sys/wait.h time.h   unistd.h
 ```
 
 완전한 C99 헤더가 아니라, aicc 자신의 소스와 테스트 헬퍼가 실제
@@ -307,7 +304,11 @@ stage3/aicc  ← stage2/aicc
   내보내고 시스템 `as` 가 Mach-O 의 `__debug_line` 으로 변환).
   `lldb` 에서 C 줄 기준 breakpoint 에는 충분. 변수/타입 정보는
   내보내지 않는다.
-- **에러 복구**: 첫 에러가 곧 종료.
+- **에러 복구**: 파일 스코프 선언마다 setjmp / longjmp 를 걸어
+  에러 뒤에도 다음 `;` / `}` 동기점까지 건너뛰고 계속 진행한다.
+  한 번의 호출에서 최대 20 개까지 에러를 모은 뒤 포기한다. 세밀
+  도는 일부러 거친다 — 블록 내부의 에러는 감싸는 선언을 통째로
+  빠져나간다.
 - **진단**: 에러 메시지에 `path:line:col: error: ...` 접두사가 붙고
   문제의 소스 라인과 그 아래 `^` 캐럿을 함께 보여준다. stderr 이
   TTY 일 때 색을 입힌다 (`NO_COLOR=1` 로 끄기 가능). 작은 경고

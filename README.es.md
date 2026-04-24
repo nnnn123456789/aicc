@@ -286,9 +286,6 @@ lo vuelve a tokenizar) se admiten en el cuerpo del macro.
 libc:
 
 ```
-ctype.h   errno.h   inttypes.h   math.h      stdarg.h     stdatomic.h
-stdbool.h stddef.h  stdint.h     stdio.h     stdlib.h     string.h
-sys/wait.h time.h   unistd.h
 ```
 
 No son cabeceras C99 completas: solo declaran el puñado de funciones
@@ -333,7 +330,12 @@ completa de tests con
   convierte en una tabla `__debug_line` en el Mach-O). Suficiente
   para que `lldb` ponga breakpoints por línea C; sin info de
   variables ni de tipos.
-- **Recuperación de errores**: el primer error es fatal.
+- **Recuperación de errores**: un `setjmp` / `longjmp` alrededor de
+  cada declaración a nivel de fichero permite continuar tras un
+  error. Saltamos al siguiente punto de sincronización (`;` o `}`)
+  y reunimos hasta 20 errores por invocación antes de rendirnos.
+  La granularidad es deliberadamente gruesa: un error dentro de un
+  bloque sigue saliendo de la declaración que lo contiene.
 - **Diagnósticos**: los errores llevan prefijo
   `path:line:col: error: ...` con la línea fuente ofensora y un `^`
   debajo. Se pinta con color cuando stderr es un TTY (desactivable

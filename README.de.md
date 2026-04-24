@@ -282,9 +282,6 @@ erneuter Tokenisierung) unterstützt.
 `include/` enthält verschlankte Prototypen für Code, der libc aufruft:
 
 ```
-ctype.h   errno.h   inttypes.h   math.h      stdarg.h     stdatomic.h
-stdbool.h stddef.h  stdint.h     stdio.h     stdlib.h     string.h
-sys/wait.h time.h   unistd.h
 ```
 
 Das sind keine vollständigen C99-Header — sie deklarieren nur die
@@ -329,7 +326,12 @@ zudem die volle Testsuite, wenn sie mit
   Quellanweisung, die der System-Assembler in eine
   `__debug_line`-Tabelle im Mach-O übersetzt). Genügt für
   `lldb`-Breakpoints nach C-Zeile; keine Variablen-/Typ-Info.
-- **Fehlerbehandlung**: der erste Fehler ist fatal.
+- **Fehlerbehandlung**: `setjmp` / `longjmp` um jede Deklaration auf
+  Dateiebene erlaubt, nach einem Fehler weiterzumachen. Wir springen
+  zum nächsten Sync-Punkt (`;` oder `}`), sammeln bis zu 20 Fehler
+  pro Aufruf und brechen dann ab. Die Granularität ist absichtlich
+  grob — ein Fehler in einem Block beendet weiterhin die äußere
+  Deklaration.
 - **Diagnosen**: Fehler haben das Präfix `path:line:col: error: ...`,
   mit der fehlerhaften Quellzeile und einem `^`-Caret darunter.
   Farbcodes werden gesetzt, wenn stderr ein TTY ist (mit

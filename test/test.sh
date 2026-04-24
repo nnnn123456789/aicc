@@ -2017,6 +2017,22 @@ else
 fi
 rm -f tmp_warn.txt
 
+# Error recovery: two broken top-level constructs should both get
+# reported (not just the first). After each one, parse() skips to
+# the next `;` or `}` and resumes.
+"$AICC" -e 'int f() { return notdefined; } int g() { return stillnotdefined; }' \
+        > /dev/null 2> tmp_errs.txt
+actual=$?
+errcount=$(grep -c "error:" tmp_errs.txt)
+if [ "$actual" != "0" ] && [ "$errcount" -ge 2 ]; then
+    echo "OK (cli): error recovery reports >=2 errors"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): error recovery reports >=2 errors (got $errcount)"
+    fail=$((fail+1))
+fi
+rm -f tmp_errs.txt
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

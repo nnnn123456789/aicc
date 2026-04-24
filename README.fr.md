@@ -288,9 +288,6 @@ deux jetons puis retokenisation) sont tous deux pris en charge.
 la libc :
 
 ```
-ctype.h   errno.h   inttypes.h   math.h      stdarg.h     stdatomic.h
-stdbool.h stddef.h  stdint.h     stdio.h     stdlib.h     string.h
-sys/wait.h time.h   unistd.h
 ```
 
 Ce ne sont pas des en-têtes C99 complets — ils déclarent uniquement
@@ -335,7 +332,12 @@ aussi toute la suite de tests avec
   système transforme en table `__debug_line` dans le Mach-O).
   Suffit pour poser des points d'arrêt `lldb` ; pas d'info
   variables/types.
-- **Récupération d'erreurs** : la première erreur est fatale.
+- **Récupération d'erreurs** : un `setjmp` / `longjmp` entoure
+  chaque déclaration au niveau fichier, ce qui permet de continuer
+  après une erreur. On saute jusqu'au prochain point de sync (`;`
+  ou `}`) et on collecte jusqu'à 20 erreurs par invocation avant
+  d'abandonner. La granularité reste grossière : une erreur
+  imbriquée sort toujours de la déclaration englobante.
 - **Diagnostics** : les erreurs incluent `path:line:col: error: ...`
   avec la ligne source fautive ré-affichée et un `^` en dessous.
   Couleur appliquée quand stderr est un TTY (désactivable avec

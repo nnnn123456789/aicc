@@ -284,9 +284,9 @@ are supported in macro bodies.
 `include/` contains trimmed-down prototypes for code that calls libc:
 
 ```
-ctype.h   errno.h   inttypes.h   math.h      stdarg.h     stdatomic.h
-stdbool.h stddef.h  stdint.h     stdio.h     stdlib.h     string.h
-sys/wait.h time.h   unistd.h
+ctype.h   errno.h   inttypes.h   math.h      setjmp.h     stdarg.h
+stdatomic.h stdbool.h stddef.h   stdint.h    stdio.h      stdlib.h
+string.h  sys/wait.h  time.h     unistd.h
 ```
 
 These are not full C99 headers — they declare only the handful of
@@ -330,7 +330,12 @@ when plugged into `AICC=./stage2/aicc ./test/test.sh`.
   into a `__debug_line` table in the Mach-O). Enough for `lldb` to
   set breakpoints by C source line; variable / type info is not
   emitted.
-- **Error recovery**: the first error is fatal.
+- **Error recovery**: a top-level setjmp / longjmp around each
+  file-scope declaration lets the parser keep going after an error.
+  We skip forward to the next `;` / `}` sync point, resume, and
+  collect up to 20 errors in one invocation before giving up.
+  Recovery is intentionally coarse — nested-block errors still
+  exit the enclosing declaration.
 - **Diagnostics**: errors include `path:line:col: error: ...` with
   the offending source line echoed and a `^` caret underneath.
   Colour is applied to the header and caret when stderr is a TTY

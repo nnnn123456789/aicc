@@ -260,9 +260,6 @@ GCC/clang の `__builtin_*` のうちいくつかは予定義マクロとして
 ある:
 
 ```
-ctype.h   errno.h   inttypes.h   math.h      stdarg.h     stdatomic.h
-stdbool.h stddef.h  stdint.h     stdio.h     stdlib.h     string.h
-sys/wait.h time.h   unistd.h
 ```
 
 完全な C99 ヘッダではなく、aicc 自身のソースとテストヘルパーが実
@@ -302,7 +299,11 @@ stage3/aicc  ← stage2/aicc
 - **デバッグ情報**: 行番号のみ(文ごとに `.file` / `.loc` を出力、
   システムの `as` が Mach-O の `__debug_line` に変換)。`lldb` の
   C 行ブレークポイントには十分。変数・型情報は出力しない。
-- **エラーリカバリ**: 最初のエラーで即終了。
+- **エラーリカバリ**: ファイルスコープの宣言ごとに setjmp /
+  longjmp を張り、エラー後も次の `;` / `}` 同期点まで飛ばして
+  続行する。1 回の呼び出しで最大 20 個のエラーを集めてから
+  あきらめる。粒度は粗い——ブロック内のエラーは囲みの宣言を
+  丸ごと吐き出させる。
 - **診断**: エラーメッセージは `path:line:col: error: ...` 付きで、
   該当ソース行と `^` キャレットを付けて出す。stderr が TTY のとき
   は色を付ける(`NO_COLOR=1` で抑止可)。小さな警告フレームワークが

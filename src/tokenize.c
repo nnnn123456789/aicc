@@ -74,6 +74,14 @@ int warn_format          = 0;
 int warn_error           = 0;
 int had_warning          = 0;
 
+// Error recovery state — consulted by report_tok when fatal=1 and
+// written by parse() in src/parse.c.
+int parse_in_recovery = 0;
+jmp_buf parse_err_jmp;
+int parse_error_count = 0;
+// Stop trying to recover after this many errors in one compilation.
+#define ERROR_LIMIT 20
+
 // Shared core for error_tok / warn_tok. `severity` is either "error"
 // or "warning"; colour is picked to match. If `fatal` is non-zero we
 // exit at the end; otherwise we return. `had_warning` is bumped on
@@ -106,7 +114,15 @@ static void report_tok(Token *tok, int fatal, const char *severity,
         fprintf(stderr, "%.*s\n", n, ls);
         fprintf(stderr, "%*s%s^%s\n", col - 1, "", colour, C_OFF);
     }
-    if (fatal) exit(1);
+    if (fatal) {
+        parse_error_count++;
+        // If parse() installed a recovery target and we haven't hit
+        // the error limit, hop back there so the driver can report
+        // more than one mistake per invocation.
+        if (parse_in_recovery && parse_error_count < ERROR_LIMIT)
+            longjmp(parse_err_jmp, 1);
+        exit(1);
+    }
 }
 
 void warn_tok(Token *tok, char *fmt, ...) {

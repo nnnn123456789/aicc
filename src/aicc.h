@@ -40,10 +40,21 @@ struct Token {
     char *str;   // decoded bytes including trailing NUL
 };
 
+#include <setjmp.h>
+
 void error(char *fmt, ...);
 void error_at(char *loc, char *fmt, ...);
 void error_tok(Token *tok, char *fmt, ...);
 void warn_tok(Token *tok, char *fmt, ...);
+
+// Error recovery: parse() sets parse_in_recovery=1 and installs a
+// jmp_buf via setjmp at the top of its outer loop. An error inside
+// that loop (fatal=1 call to report_tok) then longjmps back instead
+// of exit(1), letting the parser skip to the next top-level sync
+// point and continue collecting errors.
+extern int parse_in_recovery;
+extern jmp_buf parse_err_jmp;
+extern int parse_error_count;
 
 // Warning flags. Configured by main.c via -W… command-line flags and
 // consulted throughout parse / codegen when deciding whether to emit

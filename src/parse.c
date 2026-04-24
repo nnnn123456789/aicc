@@ -2533,10 +2533,48 @@ static int consume_static_assert(Token **rest, Token *tok) {
     return 1;
 }
 
+// Skip tokens until we reach a plausible top-level sync point: the
+// next `;` at brace-depth 0, or the `}` that just closed the
+// outermost brace we entered, whichever comes first. Used by
+// parse() to continue after an error_tok() longjmp so one syntax
+// error doesn't swallow the rest of the file.
+static Token *skip_to_sync(Token *tok) {
+    int depth = 0;
+    while (tok->kind != TK_EOF) {
+        if (equal(tok, "{")) { depth++; tok = tok->next; continue; }
+        if (equal(tok, "}")) {
+            if (depth > 0) {
+                depth--;
+                tok = tok->next;
+                if (depth == 0) return tok;
+                continue;
+            }
+            // An extraneous `}` at the top level — probably the
+            // closer of the enclosing function. Consume it so the
+            // next loop iteration sees the following declaration.
+            return tok->next;
+        }
+        if (equal(tok, ";") && depth == 0) return tok->next;
+        tok = tok->next;
+    }
+    return tok;
+}
+
 Obj *parse(Token *tok) {
     globals = NULL;
+    parse_in_recovery = 1;
+    parse_error_count = 0;
     while (tok->kind != TK_EOF) {
         if (consume_static_assert(&tok, tok)) continue;
+
+        // Install a recovery target. If any error_tok() in the
+        // decl/function body longjmps back here, skip forward to a
+        // sync point and try the next top-level construct.
+        Token *decl_start = tok;
+        if (setjmp(parse_err_jmp)) {
+            tok = skip_to_sync(decl_start);
+            continue;
+        }
 
         VarAttr attr = {0};
         Type *basety = declspec(&tok, tok, &attr);
@@ -2561,5 +2599,8 @@ Obj *parse(Token *tok) {
         else
             tok = global_variable(tok, basety, &attr);
     }
+    parse_in_recovery = 0;
+    if (parse_error_count > 0)
+        exit(1);
     return globals;
 }

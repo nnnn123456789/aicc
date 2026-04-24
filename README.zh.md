@@ -245,9 +245,6 @@ double)把宽值塞进寄存器,被调用方按声明的窄类型从寄存器里
 数调用 libc:
 
 ```
-ctype.h   errno.h   inttypes.h   math.h      stdarg.h     stdatomic.h
-stdbool.h stddef.h  stdint.h     stdio.h     stdlib.h     string.h
-sys/wait.h time.h   unistd.h
 ```
 
 这些都不是完整的 C99 头,只声明了 aicc 自己实际会用到的那部分函
@@ -285,7 +282,10 @@ stage3/aicc  ← stage2/aicc
 - **调试信息**: 只发 DWARF 行号(按语句输出 `.file` / `.loc`,由
   系统 assembler 在 Mach-O 里变成 `__debug_line` 表)。`lldb` 可
   以按 C 行号下断点;但不输出变量/类型信息。
-- **错误恢复**: 遇到首个错误就退出。
+- **错误恢复**: 顶层每个文件作用域声明都被 setjmp / longjmp 包住,
+  出错后跳到下一个 `;` / `}` 同步点继续,单次调用最多收集 20 个
+  错误再彻底失败。恢复粒度故意很粗——嵌套语句级别的错误仍然会
+  让当前声明整个退出。
 - **诊断**: 错误信息带 `path:line:col: error: ...` 前缀并回显出错的
   源码行,下面用 `^` 标出位置。当 stderr 是终端时给头和光标上色
   (可以用 `NO_COLOR=1` 关掉)。现在有了一个小的警告框架(以下四
