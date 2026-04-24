@@ -163,6 +163,7 @@ static int is_keyword(Token *tok) {
     static const char *kw[] = {
         "return", "if", "else", "while", "do", "for",
         "char", "short", "int", "long", "void", "const", "_Bool",
+        "float", "double",
         "signed", "unsigned", "volatile", "restrict", "inline",
         "_Alignas", "_Alignof", "_Noreturn", "_Thread_local", "_Static_assert",
         "_Generic",
@@ -230,14 +231,30 @@ Token *tokenize(char *p) {
             continue;
         }
 
-        if (isdigit((unsigned char)*p)) {
+        if (isdigit((unsigned char)*p) ||
+            (*p == '.' && isdigit((unsigned char)p[1]))) {
             char *q = p;
-            // Accept decimal, 0x<hex>, 0<oct> prefixes. strtol(base=0)
-            // handles all three, then skip an optional L / LL / U suffix.
-            long val = strtol(p, &p, 0);
-            while (*p == 'l' || *p == 'L' || *p == 'u' || *p == 'U') p++;
-            cur = cur->next = new_token(TK_NUM, q, p);
-            cur->val = val;
+            // Peek for a floating-point literal: a decimal point or
+            // an exponent after an integer head marks it as a float.
+            // 0x… hex / 0… oct still go through strtol.
+            char *probe = p;
+            if (*probe != '0' || (probe[1] != 'x' && probe[1] != 'X'))
+                while (isdigit((unsigned char)*probe)) probe++;
+            if (*probe == '.' || *probe == 'e' || *probe == 'E') {
+                double dval = strtod(p, &p);
+                Type *fty = ty_double;
+                if (*p == 'f' || *p == 'F') { fty = ty_float;  p++; }
+                else if (*p == 'l' || *p == 'L') { /* long double */ p++; }
+                cur = cur->next = new_token(TK_NUM, q, p);
+                cur->ty = fty;
+                cur->fval = dval;
+            } else {
+                long val = strtol(p, &p, 0);
+                while (*p == 'l' || *p == 'L' ||
+                       *p == 'u' || *p == 'U') p++;
+                cur = cur->next = new_token(TK_NUM, q, p);
+                cur->val = val;
+            }
             cur->at_bol = at_bol; at_bol = 0; cur->line_no = line_no;
             continue;
         }

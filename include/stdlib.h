@@ -10,6 +10,7 @@ void free(void *p);
 void exit(int code);
 
 long strtol(char *str, char **end, int base);
+double strtod(char *str, char **end);
 int atoi(char *s);
 int mkstemps(char *tmpl, int suffixlen);
 #endif

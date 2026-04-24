@@ -4,6 +4,10 @@
 // Integer-argument registers per the AAPCS64 / Darwin arm64 ABI.
 static const char *argreg[]  = {"x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7"};
 static const char *argreg32[] = {"w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7"};
+// Floating-point arg registers (d0-d7 for doubles, s0-s7 for floats —
+// same physical registers with different views).
+static const char *fargreg[] = {"d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7"};
+static const char *fargreg_s[] = {"s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7"};
 
 // Line-level peephole. Codegen emits through emit(), which buffers
 // the most recent line and, before flushing it, checks whether the
@@ -190,12 +194,15 @@ static void assign_ret_buf_offsets(Node *node, Obj *fn) {
     assign_ret_buf_offsets_list(node->args, fn);
 }
 
-// If x0 holds the address of a scalar, load it. For arrays, structs
-// and functions we keep the address: their "value" is their address.
-// Signed integer types sign-extend on load; unsigned types zero-extend.
+// If x0 holds the address of a scalar, load it into the register
+// that matches its type: d0 for double, s0 for float, x0/w0 for
+// integers (sign- or zero-extending per signedness). Arrays, structs
+// and functions keep the address — their "value" is their address.
 static void load(Type *ty) {
     if (ty->kind == TY_ARRAY || ty->kind == TY_STRUCT || ty->kind == TY_FUNC)
         return;
+    if (ty->kind == TY_FLOAT)  { printf("    ldr s0, [x0]\n"); return; }
+    if (ty->kind == TY_DOUBLE) { printf("    ldr d0, [x0]\n"); return; }
     int u = ty->is_unsigned;
     if (ty->size == 1) {
         if (u) printf("    ldrb w0, [x0]\n");
@@ -235,13 +242,66 @@ static void load_bitfield(Member *m) {
     }
 }
 
-// x0 = value to store, top of stack = destination address.
+// Value to store is in x0 (integers), s0 (float), or d0 (double);
+// the destination address is on top of the stack.
 static void store(Type *ty) {
     printf("    ldr x1, [sp], #16\n");
+    if (ty->kind == TY_FLOAT)  { printf("    str s0, [x1]\n"); return; }
+    if (ty->kind == TY_DOUBLE) { printf("    str d0, [x1]\n"); return; }
     if (ty->size == 1)      printf("    strb w0, [x1]\n");
     else if (ty->size == 2) printf("    strh w0, [x1]\n");
     else if (ty->size == 4) printf("    str w0, [x1]\n");
     else                    printf("    str x0, [x1]\n");
+}
+
+// Push the current float/double value (in s0 / d0) onto the stack.
+static void push_f(void) {
+    printf("    str d0, [sp, #-16]!\n");
+}
+static void pop_f(const char *reg) {
+    printf("    ldr %s, [sp], #16\n", reg);
+}
+
+// Convert the current "expression value" (in x0, s0, or d0 per
+// `from`) to its `to` counterpart in-place so the next step can
+// consume it without caring about the original type.
+static void convert_type(Type *from, Type *to) {
+    if (from == to || from->kind == to->kind) return;
+    // int-kind → float kinds
+    if (is_integer(from) && to->kind == TY_DOUBLE) {
+        const char *op = from->is_unsigned ? "ucvtf" : "scvtf";
+        if (from->size <= 4) printf("    %s d0, w0\n", op);
+        else                 printf("    %s d0, x0\n", op);
+        return;
+    }
+    if (is_integer(from) && to->kind == TY_FLOAT) {
+        const char *op = from->is_unsigned ? "ucvtf" : "scvtf";
+        if (from->size <= 4) printf("    %s s0, w0\n", op);
+        else                 printf("    %s s0, x0\n", op);
+        return;
+    }
+    // float kinds → int-kind
+    if (from->kind == TY_DOUBLE && is_integer(to)) {
+        if (to->size <= 4) printf("    fcvtzs w0, d0\n");
+        else               printf("    fcvtzs x0, d0\n");
+        return;
+    }
+    if (from->kind == TY_FLOAT && is_integer(to)) {
+        if (to->size <= 4) printf("    fcvtzs w0, s0\n");
+        else               printf("    fcvtzs x0, s0\n");
+        return;
+    }
+    // between the two floating kinds
+    if (from->kind == TY_FLOAT  && to->kind == TY_DOUBLE) {
+        printf("    fcvt d0, s0\n");
+        return;
+    }
+    if (from->kind == TY_DOUBLE && to->kind == TY_FLOAT) {
+        printf("    fcvt s0, d0\n");
+        return;
+    }
+    // integer-to-integer widening is handled by the existing load /
+    // sign-extension paths, so no action needed here.
 }
 
 // Anonymous file-local labels like "L..N" (strings, compiler-minted
@@ -300,6 +360,20 @@ static int label_count(void) {
 static void gen_expr(Node *node) {
     switch (node->kind) {
     case ND_NUM:
+        if (node->ty && node->ty->kind == TY_DOUBLE) {
+            // Move the IEEE 754 bit pattern through x1 so we can
+            // materialise any double constant without a .data lookup.
+            union { double d; long l; } u = { .d = node->fval };
+            emit_imm("x1", u.l);
+            printf("    fmov d0, x1\n");
+            return;
+        }
+        if (node->ty && node->ty->kind == TY_FLOAT) {
+            union { float f; int i; } u = { .f = (float)node->fval };
+            emit_imm("x1", (long)(unsigned int)u.i);
+            printf("    fmov s0, w1\n");
+            return;
+        }
         emit_imm("x0", node->val);
         return;
     case ND_NEG:
@@ -330,6 +404,10 @@ static void gen_expr(Node *node) {
         gen_addr(node);
         if (node->member->is_bitfield) load_bitfield(node->member);
         else load(node->ty);
+        return;
+    case ND_CAST:
+        gen_expr(node->lhs);
+        convert_type(node->lhs->ty, node->ty);
         return;
     case ND_LABEL_ADDR:
         // Load the address of a function-local label into x0. The
@@ -500,6 +578,46 @@ static void gen_expr(Node *node) {
         }
 
         int fixed_limit = is_variadic ? nfixed : nargs;
+
+        // Pre-compute per-arg routing. AAPCS64 has independent int
+        // (x0..x7) and float (d0..d7) queues; a struct 9-16 B takes
+        // two int slots. This mapping is computed eagerly so the pop
+        // loop can pull each arg into the register it actually owns.
+        enum ArgKind { AK_INT, AK_FLT, AK_STRUCT2 };
+        enum ArgKind akind[32];
+        int aslot[32];
+        Type *aty[32];
+        int arg_count = 0;
+        int int_slots = 0, flt_slots = 0;
+        for (Node *a = node->args; a; a = a->next) {
+            aty[arg_count] = a->ty;
+            if (arg_count < fixed_limit) {
+                if (is_flonum(a->ty)) {
+                    akind[arg_count] = AK_FLT;
+                    aslot[arg_count] = flt_slots++;
+                } else if (a->ty && a->ty->kind == TY_STRUCT &&
+                           a->ty->size > 8 && a->ty->size <= 16) {
+                    akind[arg_count] = AK_STRUCT2;
+                    aslot[arg_count] = int_slots;
+                    int_slots += 2;
+                } else {
+                    akind[arg_count] = AK_INT;
+                    aslot[arg_count] = int_slots++;
+                }
+            } else {
+                // Variadic on Darwin: all args go on the stack in
+                // 8-byte slots, so we only need the AK_INT vs
+                // AK_STRUCT2 distinction for the push-shape. Mark
+                // floats as AK_INT here too — push_f / push both
+                // write 8 bytes into the same kind of slot.
+                akind[arg_count] = a->ty && a->ty->kind == TY_STRUCT &&
+                                   a->ty->size > 8 && a->ty->size <= 16
+                                       ? AK_STRUCT2 : AK_INT;
+                aslot[arg_count] = arg_count - nfixed;
+            }
+            arg_count++;
+        }
+
         int pushed = 0;
         int i = 0;
 
@@ -516,37 +634,36 @@ static void gen_expr(Node *node) {
             int is_struct_arg = a->ty && a->ty->kind == TY_STRUCT;
             // Large struct args (> 16 B) go through a caller-side
             // buffer: memcpy the struct, and treat the buffer's
-            // address as an ordinary pointer-sized argument. This
-            // mirrors AAPCS64's aggregate-by-reference path.
+            // address as an ordinary pointer-sized argument.
             if (is_struct_arg && a->ty->size > 16) {
                 printf("    sub x1, x29, #%d\n", a->ret_buf_offset);
                 copy_struct_bytes_x0_to_x1(a->ty->size);
                 printf("    sub x0, x29, #%d\n", a->ret_buf_offset);
-                is_struct_arg = 0;       // fall through to pointer-arg path
+                is_struct_arg = 0;
             }
             if (i < fixed_limit) {
-                if (is_struct_arg) {
-                    // x0 holds &struct. Load one or two 8-byte words and
-                    // push them low-first so the pop-into-argreg below
-                    // fills argreg[slot], argreg[slot+1] correctly.
-                    if (a->ty->size > 8) {
-                        printf("    ldr x1, [x0, #8]\n");
-                        printf("    ldr x0, [x0]\n");
-                        push();                                // low
-                        printf("    str x1, [sp, #-16]!\n");   // high
-                        pushed += 2;
-                    } else {
-                        printf("    ldr x0, [x0]\n");
-                        push();
-                        pushed++;
-                    }
+                if (akind[i] == AK_FLT) {
+                    push_f();
+                    pushed++;
+                } else if (akind[i] == AK_STRUCT2) {
+                    printf("    ldr x1, [x0, #8]\n");
+                    printf("    ldr x0, [x0]\n");
+                    push();                                // low
+                    printf("    str x1, [sp, #-16]!\n");   // high
+                    pushed += 2;
+                } else if (is_struct_arg) {
+                    // struct size ≤ 8: a single-slot int arg whose
+                    // value is the single 8-byte word.
+                    printf("    ldr x0, [x0]\n");
+                    push();
+                    pushed++;
                 } else {
                     push();
                     pushed++;
                 }
             } else {
-                // Variadic slot. Split a struct across consecutive
-                // 8-byte slots the same way.
+                // Variadic slot. For floats on Darwin, the value is
+                // in d0; spill it as 8 bytes. Structs still split.
                 if (is_struct_arg) {
                     printf("    ldr x9, [x0]\n");
                     printf("    str x9, [x10, #%d]\n", (i - nfixed) * 8);
@@ -554,14 +671,30 @@ static void gen_expr(Node *node) {
                         printf("    ldr x9, [x0, #8]\n");
                         printf("    str x9, [x10, #%d]\n", (i - nfixed + 1) * 8);
                     }
+                } else if (is_flonum(a->ty)) {
+                    printf("    str d0, [x10, #%d]\n", (i - nfixed) * 8);
                 } else {
                     printf("    str x0, [x10, #%d]\n", (i - nfixed) * 8);
                 }
             }
         }
 
-        int n_fixed_to_pop = pushed - (is_direct ? 0 : 1);
-        for (int k = n_fixed_to_pop - 1; k >= 0; k--) pop(argreg[k]);
+        // Pop fixed args off the stack, in reverse order, into the
+        // register each was routed to.
+        for (int k = arg_count > fixed_limit ? fixed_limit - 1
+                                              : arg_count - 1;
+             k >= 0; k--) {
+            if (akind[k] == AK_FLT) {
+                const char **regs = aty[k]->kind == TY_DOUBLE
+                                        ? fargreg : fargreg_s;
+                pop_f(regs[aslot[k]]);
+            } else if (akind[k] == AK_STRUCT2) {
+                pop(argreg[aslot[k] + 1]);
+                pop(argreg[aslot[k]]);
+            } else {
+                pop(argreg[aslot[k]]);
+            }
+        }
 
         // Large-struct return: AAPCS64 routes the destination through
         // x8 (the "indirect result location"). Point it at the scratch
@@ -602,6 +735,54 @@ static void gen_expr(Node *node) {
     }
     default:
         break;
+    }
+
+    // Floating-point binary op: both operands are promoted to the
+    // result type before fadd/fsub/fmul/fdiv. Comparisons emit fcmp
+    // and cset. Only homogeneous float↔float binary ops are handled
+    // here; mixing integer and float is the user's job today via
+    // an explicit cast — heterogeneous auto-promotion inside binary
+    // ops is not wired in yet.
+    if (node->ty && is_flonum(node->ty)) {
+        gen_expr(node->rhs);
+        convert_type(node->rhs->ty, node->ty);
+        push_f();
+        gen_expr(node->lhs);
+        convert_type(node->lhs->ty, node->ty);
+        const char *dreg = node->ty->kind == TY_DOUBLE ? "d" : "s";
+        pop_f(node->ty->kind == TY_DOUBLE ? "d1" : "s1");
+        switch (node->kind) {
+        case ND_ADD: printf("    fadd %s0, %s0, %s1\n", dreg, dreg, dreg); return;
+        case ND_SUB: printf("    fsub %s0, %s0, %s1\n", dreg, dreg, dreg); return;
+        case ND_MUL: printf("    fmul %s0, %s0, %s1\n", dreg, dreg, dreg); return;
+        case ND_DIV: printf("    fdiv %s0, %s0, %s1\n", dreg, dreg, dreg); return;
+        default: break;
+        }
+        error_tok(node->tok, "invalid float binary op");
+    }
+    // Comparisons between two floats always return int. Detect those
+    // by inspecting the operand types (not the result type).
+    if (node->lhs && node->rhs &&
+        (is_flonum(node->lhs->ty) || is_flonum(node->rhs->ty))) {
+        Type *cmp_ty = node->lhs->ty->kind == TY_DOUBLE ||
+                       node->rhs->ty->kind == TY_DOUBLE
+                           ? ty_double : ty_float;
+        gen_expr(node->rhs);
+        convert_type(node->rhs->ty, cmp_ty);
+        push_f();
+        gen_expr(node->lhs);
+        convert_type(node->lhs->ty, cmp_ty);
+        const char *dreg = cmp_ty->kind == TY_DOUBLE ? "d" : "s";
+        pop_f(cmp_ty->kind == TY_DOUBLE ? "d1" : "s1");
+        printf("    fcmp %s0, %s1\n", dreg, dreg);
+        switch (node->kind) {
+        case ND_EQ: printf("    cset x0, eq\n"); return;
+        case ND_NE: printf("    cset x0, ne\n"); return;
+        case ND_LT: printf("    cset x0, mi\n"); return;
+        case ND_LE: printf("    cset x0, ls\n"); return;
+        default: break;
+        }
+        error_tok(node->tok, "invalid float compare");
     }
 
     gen_expr(node->rhs);
@@ -936,37 +1117,44 @@ static void emit_text(Obj *prog) {
         if (returns_big_struct)
             printf("    str x8, [x29, #-%d]\n", fn->ret_ptr_offset);
 
-        int i = 0;
+        // AAPCS64 uses independent x0..x7 and d0..d7 queues, so we
+        // count int and float arg slots separately.
+        int int_i = 0, flt_i = 0;
         for (Obj *p = fn->params; p; p = p->next) {
-            if (p->ty->kind == TY_STRUCT) {
-                // A struct param arrives differently depending on size:
-                //   ≤8 B: bytes in argreg[i].
-                //   9-16 B: two consecutive argregs (low, high).
-                //   >16 B: argreg[i] is a pointer to the caller's
-                //          buffer; memcpy the bytes into our local
-                //          slot so the rest of codegen sees a normal
-                //          local struct at p->offset.
+            if (is_flonum(p->ty)) {
+                if (p->ty->kind == TY_DOUBLE)
+                    printf("    str %s, [x29, #-%d]\n",
+                           fargreg[flt_i], p->offset);
+                else
+                    printf("    str %s, [x29, #-%d]\n",
+                           fargreg_s[flt_i], p->offset);
+                flt_i++;
+            } else if (p->ty->kind == TY_STRUCT) {
                 if (p->ty->size > 16) {
-                    printf("    mov x0, %s\n", argreg[i]);
+                    printf("    mov x0, %s\n", argreg[int_i]);
                     printf("    sub x1, x29, #%d\n", p->offset);
                     copy_struct_bytes_x0_to_x1(p->ty->size);
                 } else {
-                    emit_store_local(argreg[i], p->offset, 0, 0, 0);
+                    emit_store_local(argreg[int_i], p->offset, 0, 0, 0);
                     if (p->ty->size > 8) {
-                        i++;
-                        emit_store_local(argreg[i], p->offset - 8, 0, 0, 0);
+                        int_i++;
+                        emit_store_local(argreg[int_i], p->offset - 8, 0, 0, 0);
                     }
                 }
+                int_i++;
             } else if (p->ty->size == 1) {
-                emit_store_local(argreg32[i], p->offset, 1, 0, 0);
+                emit_store_local(argreg32[int_i], p->offset, 1, 0, 0);
+                int_i++;
             } else if (p->ty->size == 2) {
-                emit_store_local(argreg32[i], p->offset, 0, 1, 0);
+                emit_store_local(argreg32[int_i], p->offset, 0, 1, 0);
+                int_i++;
             } else if (p->ty->size == 4) {
-                emit_store_local(argreg32[i], p->offset, 0, 0, 1);
+                emit_store_local(argreg32[int_i], p->offset, 0, 0, 1);
+                int_i++;
             } else {
-                emit_store_local(argreg[i],  p->offset, 0, 0, 0);
+                emit_store_local(argreg[int_i], p->offset, 0, 0, 0);
+                int_i++;
             }
-            i++;
         }
 
         gen_stmt(fn->body);

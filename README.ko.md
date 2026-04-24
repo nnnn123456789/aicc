@@ -58,7 +58,7 @@ cc -o foo foo.o
 
 | 분류 | 상세 |
 |---|---|
-| 스칼라 | `void`, `char`(1 바이트), `_Bool`(1), `short`(2), `int`(4), `long`(8). `<stdbool.h>` 가 `bool`/`true`/`false` 를 제공한다. |
+| 스칼라 | `void`, `char`(1 바이트), `_Bool`(1), `short`(2), `int`(4), `long`(8), `float`(4), `double`(8; `long double` 도 같은 타입으로 매핑). `<stdbool.h>` 가 `bool`/`true`/`false` 를 제공한다. `3.14`, `1e6` 은 기본 `double`, `f`/`F` 접미사로 `float`. |
 | 파생형 | 포인터, 배열(다차원), 함수 포인터 |
 | 집합형 | `struct` 와 `union` (태그, 전방 선언, `struct Cell { struct Cell *next; }` 같은 재귀 가능. 익명 중첩 `struct { ... };` / `union { ... };` 도 지원되며 내부 필드를 외부 집합에서 직접 접근할 수 있다. 비트필드 `int x:3;` 도 지원하며, 읽기는 shift + 부호확장, 쓰기는 저장 단위에 대한 read-modify-write. 말미의 플렉시블 배열 `T xs[];` 는 `sizeof` 에 0 바이트를 더한다) |
 | 이름형 | `typedef`, `enum` |
@@ -239,7 +239,6 @@ stage3/aicc  ← stage2/aicc
 
 ## aicc 가 **하지 않는 것**
 
-- **타입**: `float` / `double` 없음.
 - **저장/링키지**: 초기화자 있는 `extern` 불가. 함수 스코프
   static 배열의 지정 초기화자 불가(위치 지정은 가능).
 - **함수**: `inline` 없음, 중첩 함수 없음. (모든 크기의 구조체가

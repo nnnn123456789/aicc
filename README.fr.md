@@ -60,7 +60,7 @@ Un « `-` » en position de `<file>` lit depuis l'entrée standard.
 
 | Catégorie | Détails |
 |---|---|
-| Scalaires | `void`, `char` (1 octet), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` fournit `bool`/`true`/`false`. |
+| Scalaires | `void`, `char` (1 octet), `_Bool` (1), `short` (2), `int` (4), `long` (8), `float` (4), `double` (8 ; `long double` y est mappé aussi). `<stdbool.h>` fournit `bool`/`true`/`false`. `3.14`, `1e6` → `double` par défaut, suffixe `f`/`F` pour `float`. |
 | Dérivés | pointeurs, tableaux (multi-dimensionnels), pointeurs de fonction |
 | Agrégats | `struct` et `union` (avec étiquettes, déclarations avant, récursion du type `struct Cell { struct Cell *next; }`, `struct { ... };` / `union { ... };` anonymes imbriqués dont les membres sont accessibles directement sur l'agrégat extérieur, champs de bits `int x:3;` — lecture par décalage + extension de signe, écriture par lecture-modification-écriture de l'unité de stockage, et tableau flexible `T xs[];` en queue de struct qui contribue 0 octet à `sizeof`) |
 | Nommés | `typedef`, `enum` |
@@ -258,7 +258,6 @@ aussi toute la suite de 305 tests avec
 
 ## Ce que aicc **ne fait pas**
 
-- **Types** : pas de `float` / `double`.
 - **Stockage / liaison** : pas de `extern` avec initialiseur ; pas
   de tableaux statiques locaux avec initialiseurs désignés
   (positionnels OK).

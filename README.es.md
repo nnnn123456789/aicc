@@ -60,7 +60,7 @@ Un «`-`» en lugar de `<file>` lee desde la entrada estándar.
 
 | Categoría | Detalles |
 |---|---|
-| Escalares | `void`, `char` (1 byte), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` provee `bool`/`true`/`false`. |
+| Escalares | `void`, `char` (1 byte), `_Bool` (1), `short` (2), `int` (4), `long` (8), `float` (4), `double` (8; `long double` también se mapea aquí). `<stdbool.h>` provee `bool`/`true`/`false`. `3.14`, `1e6` son `double` por defecto; sufijo `f`/`F` los hace `float`. |
 | Derivados | punteros, arreglos (multidimensionales), punteros a función |
 | Agregados | `struct` y `union` (con etiquetas, declaraciones adelantadas, recursión tipo `struct Cell { struct Cell *next; }`, `struct { ... };` / `union { ... };` anidados anónimos cuyos miembros se alcanzan directamente en el agregado exterior, campos de bits `int x:3;` — lectura vía desplazamiento + extensión de signo, escritura vía read-modify-write de la unidad de almacenamiento, y miembros de arreglo flexible `T xs[];` al final de un struct que aportan 0 bytes a `sizeof`) |
 | Con nombre | `typedef`, `enum` |
@@ -258,7 +258,6 @@ completa de 305 tests con
 
 ## Lo que aicc **no** hace
 
-- **Tipos**: sin `float` / `double`.
 - **Almacenamiento / enlace**: sin `extern` con inicializador; sin
   arreglos estáticos locales con inicializadores designados (los
   posicionales sí).

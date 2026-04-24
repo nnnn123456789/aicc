@@ -1,14 +1,16 @@
 #include "aicc.h"
 
-static Type ty_void_inst   = {.kind = TY_VOID,  .size = 1, .align = 1};
-static Type ty_char_inst   = {.kind = TY_CHAR,  .size = 1, .align = 1};
-static Type ty_short_inst  = {.kind = TY_SHORT, .size = 2, .align = 2};
-static Type ty_int_inst    = {.kind = TY_INT,   .size = 4, .align = 4};
-static Type ty_long_inst   = {.kind = TY_LONG,  .size = 8, .align = 8};
-static Type ty_uchar_inst  = {.kind = TY_CHAR,  .size = 1, .align = 1, .is_unsigned = 1};
-static Type ty_ushort_inst = {.kind = TY_SHORT, .size = 2, .align = 2, .is_unsigned = 1};
-static Type ty_uint_inst   = {.kind = TY_INT,   .size = 4, .align = 4, .is_unsigned = 1};
-static Type ty_ulong_inst  = {.kind = TY_LONG,  .size = 8, .align = 8, .is_unsigned = 1};
+static Type ty_void_inst   = {.kind = TY_VOID,   .size = 1, .align = 1};
+static Type ty_char_inst   = {.kind = TY_CHAR,   .size = 1, .align = 1};
+static Type ty_short_inst  = {.kind = TY_SHORT,  .size = 2, .align = 2};
+static Type ty_int_inst    = {.kind = TY_INT,    .size = 4, .align = 4};
+static Type ty_long_inst   = {.kind = TY_LONG,   .size = 8, .align = 8};
+static Type ty_uchar_inst  = {.kind = TY_CHAR,   .size = 1, .align = 1, .is_unsigned = 1};
+static Type ty_ushort_inst = {.kind = TY_SHORT,  .size = 2, .align = 2, .is_unsigned = 1};
+static Type ty_uint_inst   = {.kind = TY_INT,    .size = 4, .align = 4, .is_unsigned = 1};
+static Type ty_ulong_inst  = {.kind = TY_LONG,   .size = 8, .align = 8, .is_unsigned = 1};
+static Type ty_float_inst  = {.kind = TY_FLOAT,  .size = 4, .align = 4};
+static Type ty_double_inst = {.kind = TY_DOUBLE, .size = 8, .align = 8};
 Type *ty_void   = &ty_void_inst;
 Type *ty_char   = &ty_char_inst;
 Type *ty_short  = &ty_short_inst;
@@ -18,11 +20,19 @@ Type *ty_uchar  = &ty_uchar_inst;
 Type *ty_ushort = &ty_ushort_inst;
 Type *ty_uint   = &ty_uint_inst;
 Type *ty_ulong  = &ty_ulong_inst;
+Type *ty_float  = &ty_float_inst;
+Type *ty_double = &ty_double_inst;
 
 int is_integer(Type *ty) {
     TypeKind k = ty->kind;
     return k == TY_CHAR || k == TY_SHORT || k == TY_INT || k == TY_LONG;
 }
+
+int is_flonum(Type *ty) {
+    return ty->kind == TY_FLOAT || ty->kind == TY_DOUBLE;
+}
+
+int is_numeric(Type *ty) { return is_integer(ty) || is_flonum(ty); }
 
 Type *copy_type(Type *ty) {
     Type *ret = calloc(1, sizeof(Type));
@@ -79,6 +89,18 @@ void add_type(Node *node) {
     case ND_BITAND:
     case ND_BITOR:
     case ND_BITXOR:
+        // Floating-point promotion: a double anywhere drags the
+        // result to double; otherwise, if a float appears, result
+        // is float. Integer-only operands still fall through to the
+        // usual arithmetic conversions below.
+        if (is_flonum(node->lhs->ty) || is_flonum(node->rhs->ty)) {
+            if (node->lhs->ty->kind == TY_DOUBLE ||
+                node->rhs->ty->kind == TY_DOUBLE)
+                node->ty = ty_double;
+            else
+                node->ty = ty_float;
+            return;
+        }
         // Arithmetic between two integers promotes the result to the
         // wider operand's type so `int + long` yields long. Non-integer
         // operands (e.g. ptr + int already scaled) keep the lhs type.
@@ -119,8 +141,12 @@ void add_type(Node *node) {
     case ND_LE:
     case ND_LOGAND:
     case ND_LOGOR:
-    case ND_NUM:
         node->ty = ty_int;
+        return;
+    case ND_NUM:
+        // Literal tokens carry their own type (set by the tokenizer
+        // for floating-point literals); leave it alone if so.
+        if (!node->ty) node->ty = ty_int;
         return;
     case ND_VAR:
         node->ty = node->var->ty;
@@ -151,6 +177,9 @@ void add_type(Node *node) {
         return;
     case ND_VA_START:
         node->ty = ty_void;
+        return;
+    case ND_CAST:
+        // ty was set in parse.c to the target type; nothing to do.
         return;
     case ND_LABEL_ADDR:
         node->ty = pointer_to(ty_void);

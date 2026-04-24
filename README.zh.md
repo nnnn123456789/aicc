@@ -57,7 +57,7 @@ cc -o foo foo.o
 
 | 类别 | 具体 |
 |---|---|
-| 标量 | `void`、`char`(1 字节)、`_Bool`(1)、`short`(2)、`int`(4)、`long`(8)。`<stdbool.h>` 提供 `bool`/`true`/`false`。 |
+| 标量 | `void`、`char`(1 字节)、`_Bool`(1)、`short`(2)、`int`(4)、`long`(8)、`float`(4)、`double`(8;`long double` 也映射到这里)。`<stdbool.h>` 提供 `bool`/`true`/`false`。`3.14`、`1e6` 这样的浮点字面量默认是 `double`,加 `f`/`F` 后缀则是 `float`。 |
 | 派生类型 | 指针、数组(多维)、函数指针 |
 | 聚合类型 | `struct` 与 `union`(带 tag、前向声明,支持 `struct Cell { struct Cell *next; }` 这类递归定义;允许匿名嵌套的 `struct { ... };` / `union { ... };`,其成员可直接在外层聚合上访问;位域 `int x:3;`——读取走移位+符号扩展,写入走对包含存储单元的 read-modify-write;尾部柔性数组 `T xs[];`,对 `sizeof` 贡献 0 字节) |
 | 具名类型 | `typedef`、`enum` |
@@ -140,6 +140,10 @@ Darwin arm64 ABI 通过 `x0`–`x7` 传递。变参调用(例如 `printf`)
 返回时把目标缓冲区的地址通过 `x8` 给被调方,被调方在 `ret` 前直
 接写进去。
 
+`float`/`double` 参数走独立的 `d0`–`d7` 队列(单精度用同一批寄存器
+的 `s0`–`s7` 视图),整数队列和浮点队列独立推进,`double` 返回值在
+`d0` 里。
+
 也支持 K&R 老式函数定义:
 
 ```c
@@ -221,7 +225,6 @@ stage3/aicc  ← stage2/aicc
 
 ## aicc **不支持**什么
 
-- **类型**: 无 `float` / `double`。
 - **存储类 / 链接**: `extern` 不支持带初始化器;函数级静态数组不
   支持指定初始化器(位置初始化可用)。
 - **函数**: 无 `inline`,无嵌套函数。(任意大小结构体都可以按值传

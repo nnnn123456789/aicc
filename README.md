@@ -59,7 +59,7 @@ A trailing "`-`" for `<file>` reads from stdin.
 
 | Category | Specifics |
 |---|---|
-| Scalars | `void`, `char` (1 byte), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` provides `bool`/`true`/`false`. |
+| Scalars | `void`, `char` (1 byte), `_Bool` (1), `short` (2), `int` (4), `long` (8), `float` (4), `double` (8; `long double` also maps here). `<stdbool.h>` provides `bool`/`true`/`false`. Float constants like `3.14` or `1e6` parse to `double`, with `f`/`F` suffix for `float`. |
 | Derived | pointers, arrays (multi-dimensional), function pointers |
 | Aggregates | `struct` and `union` (with tags, forward declarations, recursion like `struct Cell { struct Cell *next; }`, anonymous nested `struct { ... };` / `union { ... };` whose members are reachable directly on the outer aggregate, bit-fields `int x:3;` — read via shift/sign-extend, written via a read-modify-write of the containing storage unit, and flexible array members `T xs[];` at the tail of a struct that contribute 0 bytes to `sizeof`) |
 | Named | `typedef`, `enum` |
@@ -149,6 +149,11 @@ take the hidden-pointer path — the caller memcpys the argument into
 a caller-side buffer and passes its address as an ordinary pointer,
 and for returns it hands the destination buffer to the callee in
 `x8`, which the callee writes to directly before `ret`.
+
+Float/double arguments ride in the separate `d0`–`d7` queue
+(single-precision uses the `s0`–`s7` view of the same registers);
+integer and float queues advance independently, and doubles come
+back in `d0`.
 
 K&R old-style function definitions are accepted too:
 
@@ -244,7 +249,6 @@ test suite when plugged into `AICC=./stage2/aicc ./test/test.sh`.
 
 ## What aicc does **not** do
 
-- **Types**: no `float`/`double`.
 - **Storage / linkage**: no `extern` with initialiser, no `static`
   local arrays with designated initialisers (positional works).
 - **Functions**: no `inline`, no nested functions. (Structs of any

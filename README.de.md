@@ -60,7 +60,7 @@ Ein „`-`" anstelle von `<file>` liest von stdin.
 
 | Kategorie | Einzelheiten |
 |---|---|
-| Skalare | `void`, `char` (1 Byte), `_Bool` (1), `short` (2), `int` (4), `long` (8). `<stdbool.h>` liefert `bool`/`true`/`false`. |
+| Skalare | `void`, `char` (1 Byte), `_Bool` (1), `short` (2), `int` (4), `long` (8), `float` (4), `double` (8; `long double` wird darauf abgebildet). `<stdbool.h>` liefert `bool`/`true`/`false`. `3.14`, `1e6` sind standardmäßig `double`, mit `f`/`F`-Suffix `float`. |
 | Abgeleitet | Zeiger, Arrays (mehrdimensional), Funktionszeiger |
 | Aggregate | `struct` und `union` (mit Tags, Vorwärtsdeklarationen, Rekursion wie `struct Cell { struct Cell *next; }`, anonym verschachtelte `struct { ... };` / `union { ... };`, deren Felder direkt am äußeren Aggregat erreichbar sind, Bitfelder `int x:3;` — gelesen per Shift + Vorzeichenerweiterung, geschrieben per Read-Modify-Write der Speichereinheit, und Flexible-Array-Members `T xs[];` am Ende eines Structs, die 0 Bytes zu `sizeof` beitragen) |
 | Benannt | `typedef`, `enum` |
@@ -255,7 +255,6 @@ zudem die volle 305-Fälle-Testsuite, wenn sie mit
 
 ## Was aicc **nicht** kann
 
-- **Typen**: kein `float` / `double`.
 - **Speicher / Linkage**: kein `extern` mit Initialisierer; keine
   funktionslokalen statischen Arrays mit benannten Initialisierern
   (positionell geht).

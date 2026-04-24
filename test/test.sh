@@ -1063,6 +1063,32 @@ int f(int x) { return x + 1; }
 int main() { return f(4); }
 '
 
+# float / double: arithmetic uses fadd/fsub/fmul/fdiv on d0/d1;
+# function args ride in d0-d7 (separate queue from x0-x7); return
+# is in d0. Casts between int and double go through scvtf/fcvtzs.
+assert_raw 9 '
+double f_add(double a, double b) { return a + b; }
+double f_mul(double a, double b) { return a * b; }
+int main() { return (int)f_add(f_mul(1.5, 4.0), 3.0); }  // 6 + 3 = 9
+'
+assert_raw 34 '
+double sqr(double x) { return x * x; }
+int main() { return (int)(sqr(5.0) + sqr(3.0)); }    // 25 + 9 = 34
+'
+assert_raw 42 '
+int main() {
+    double d = 42.5;
+    return (int)d;     // truncation via fcvtzs
+}
+'
+assert_raw 10 '
+int main() {
+    int i = 5;
+    double d = (double)i + 5.0;   // int-to-double via scvtf
+    return (int)d;
+}
+'
+
 # unsigned semantics: zero-extending loads, udiv / urem, lsr for
 # right shift on unsigned, unsigned comparisons (lo/ls).
 assert_raw 1 '

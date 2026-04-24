@@ -295,12 +295,12 @@ static Node *new_var_node(Obj *var, Token *tok) {
     return node;
 }
 
-// Integer + integer, pointer + integer (scaled by element size), integer + pointer.
+// numeric + numeric, pointer + integer (scaled by element size), integer + pointer.
 static Node *new_add(Node *lhs, Node *rhs, Token *tok) {
     add_type(lhs);
     add_type(rhs);
 
-    if (is_integer(lhs->ty) && is_integer(rhs->ty))
+    if (is_numeric(lhs->ty) && is_numeric(rhs->ty))
         return new_binary(ND_ADD, lhs, rhs, tok);
 
     if (lhs->ty->base && rhs->ty->base)
@@ -316,12 +316,12 @@ static Node *new_add(Node *lhs, Node *rhs, Token *tok) {
     return new_binary(ND_ADD, lhs, rhs, tok);
 }
 
-// Integer - integer, pointer - integer (scaled), pointer - pointer (byte distance / elem size).
+// numeric - numeric, pointer - integer (scaled), pointer - pointer (byte distance / elem size).
 static Node *new_sub(Node *lhs, Node *rhs, Token *tok) {
     add_type(lhs);
     add_type(rhs);
 
-    if (is_integer(lhs->ty) && is_integer(rhs->ty))
+    if (is_numeric(lhs->ty) && is_numeric(rhs->ty))
         return new_binary(ND_SUB, lhs, rhs, tok);
 
     if (lhs->ty->base && is_integer(rhs->ty)) {
@@ -571,6 +571,7 @@ static Node *stmt(Token **rest, Token *tok) {
 static int is_typename(Token *tok) {
     if (equal(tok, "char") || equal(tok, "short") || equal(tok, "int") ||
         equal(tok, "long") || equal(tok, "void") || equal(tok, "const") ||
+        equal(tok, "float") || equal(tok, "double") ||
         equal(tok, "_Bool") || equal(tok, "volatile") ||
         equal(tok, "restrict") || equal(tok, "inline") ||
         equal(tok, "_Noreturn") || equal(tok, "_Thread_local") ||
@@ -675,6 +676,17 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
     if (equal(tok, "void")) {
         *rest = tok->next;
         return ty_void;
+    }
+    if (equal(tok, "float")) {
+        *rest = tok->next;
+        return ty_float;
+    }
+    if (equal(tok, "double") ||
+        (equal(tok, "long") && equal(tok->next, "double"))) {
+        // aicc maps `long double` to `double` — arm64 Darwin does
+        // the same in practice.
+        *rest = equal(tok, "long") ? tok->next->next : tok->next;
+        return ty_double;
     }
     if (equal(tok, "struct"))
         return struct_union_decl(rest, tok->next, 0);
@@ -1627,12 +1639,20 @@ static Node *unary(Token **rest, Token *tok) {
         tok = skip(tok, ")");
         if (equal(tok, "{"))
             return compound_literal(rest, tok, ty);
+        Token *start = tok;
         Node *inner = unary(rest, tok);
         add_type(inner);
-        // A cast node shares the child's evaluation but adopts the new
-        // target type. Our codegen is width-aware via type->size at
-        // load/store sites, so no explicit conversion code is needed
-        // for pointer / sign-extending int widening here.
+        // Integer / pointer casts are free — our load/store paths
+        // are width-aware through ty->size, and the unsigned flag
+        // falls out of the target type. Float / int conversions
+        // need real instructions (scvtf / fcvtzs / fcvt), so wrap
+        // those in an ND_CAST node that gen_expr turns into the
+        // right convert_type() call.
+        if (is_flonum(ty) || is_flonum(inner->ty)) {
+            Node *cast = new_unary(ND_CAST, inner, start);
+            cast->ty = ty;
+            return cast;
+        }
         inner->ty = ty;
         return inner;
     }
@@ -1883,7 +1903,14 @@ static Node *primary(Token **rest, Token *tok) {
     }
 
     if (tok->kind == TK_NUM) {
-        Node *node = new_num(tok->val, tok);
+        Node *node;
+        if (tok->ty && is_flonum(tok->ty)) {
+            node = new_node(ND_NUM, tok);
+            node->fval = tok->fval;
+            node->ty = tok->ty;
+        } else {
+            node = new_num(tok->val, tok);
+        }
         *rest = tok->next;
         return node;
     }

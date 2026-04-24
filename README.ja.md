@@ -58,7 +58,7 @@ cc -o foo foo.o
 
 | 分類 | 詳細 |
 |---|---|
-| スカラー | `void`、`char`(1 バイト)、`_Bool`(1)、`short`(2)、`int`(4)、`long`(8)。`<stdbool.h>` が `bool`/`true`/`false` を提供する。 |
+| スカラー | `void`、`char`(1 バイト)、`_Bool`(1)、`short`(2)、`int`(4)、`long`(8)、`float`(4)、`double`(8;`long double` もここに写像)。`<stdbool.h>` が `bool`/`true`/`false` を提供する。`3.14`、`1e6` は既定で `double`、`f`/`F` サフィックスで `float`。 |
 | 派生型 | ポインタ、配列(多次元)、関数ポインタ |
 | 集合型 | `struct` と `union`(タグ付き、前方宣言、`struct Cell { struct Cell *next; }` のような再帰定義も可。匿名の入れ子 `struct { ... };` / `union { ... };` に対応し、そのメンバは外側の集合から直接アクセスできる。ビットフィールド `int x:3;` にも対応し、読み出しはシフト+符号拡張、書き込みは格納ユニットの read-modify-write。末尾フレキシブル配列 `T xs[];` は `sizeof` に 0 バイトを加える) |
 | 名前付き | `typedef`、`enum` |
@@ -236,7 +236,6 @@ stage3/aicc  ← stage2/aicc
 
 ## aicc が**やらない**こと
 
-- **型**: `float` / `double` なし。
 - **記憶 / リンケージ**: 初期化子付き `extern` は不可。関数スコー
   プ static 配列の指定初期化子は不可(位置指定なら可)。
 - **関数**: `inline` なし、入れ子関数なし。(任意サイズの構造体は

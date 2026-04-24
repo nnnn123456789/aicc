@@ -27,13 +27,15 @@ struct Token {
     TokenKind kind;
     Token *next;
     long val;
+    double fval;   // TK_NUM when kind is a floating literal
     char *loc;
     int len;
     char at_bol;   // 1 if this token is the first on its line
     int line_no;   // 1-based line number in `file`
     char *file;    // source file path for error/include resolution
 
-    // TK_STR
+    // TK_STR, and TK_NUM carries the literal's declared type here
+    // (ty_float / ty_double for floating literals).
     Type *ty;
     char *str;   // decoded bytes including trailing NUL
 };
@@ -98,6 +100,7 @@ typedef enum {
     ND_LABEL_ADDR, // &&label     (labels-as-values)
     ND_FUNCALL,   // function call
     ND_MEMBER,    // . / -> member access
+    ND_CAST,      // explicit C-style cast
     ND_VA_START,
     ND_VA_ARG,
     ND_VAR,
@@ -185,7 +188,8 @@ struct Node {
     Member *member;
 
     Obj *var;    // ND_VAR
-    long val;    // ND_NUM
+    long val;    // ND_NUM (integer)
+    double fval; // ND_NUM when ty is ty_float/ty_double
 };
 
 Obj *parse(Token *tok);
@@ -198,6 +202,8 @@ typedef enum {
     TY_SHORT,
     TY_INT,
     TY_LONG,
+    TY_FLOAT,
+    TY_DOUBLE,
     TY_PTR,
     TY_FUNC,
     TY_ARRAY,
@@ -244,12 +250,16 @@ extern Type *ty_uchar;
 extern Type *ty_ushort;
 extern Type *ty_uint;
 extern Type *ty_ulong;
+extern Type *ty_float;
+extern Type *ty_double;
 // (ty_short / ty_int / ty_long are declared below.)
 extern Type *ty_short;
 extern Type *ty_int;
 extern Type *ty_long;
 
 int is_integer(Type *ty);
+int is_flonum(Type *ty);
+int is_numeric(Type *ty);
 Type *copy_type(Type *ty);
 Type *pointer_to(Type *base);
 Type *func_type(Type *return_ty);
