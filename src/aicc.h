@@ -51,6 +51,7 @@ void warn_tok(Token *tok, char *fmt, ...);
 extern int warn_unused_variable;
 extern int warn_shadow;
 extern int warn_return_type;
+extern int warn_format;
 extern int warn_error;          // -Werror: promotes warnings to errors
 extern int had_warning;         // 1 if any warning was ever emitted
 

@@ -70,6 +70,7 @@ static int line_length(char *start) {
 int warn_unused_variable = 0;
 int warn_shadow          = 0;
 int warn_return_type     = 0;
+int warn_format          = 0;
 int warn_error           = 0;
 int had_warning          = 0;
 

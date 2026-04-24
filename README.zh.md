@@ -288,13 +288,15 @@ stage3/aicc  ← stage2/aicc
 - **错误恢复**: 遇到首个错误就退出。
 - **诊断**: 错误信息带 `path:line:col: error: ...` 前缀并回显出错的
   源码行,下面用 `^` 标出位置。当 stderr 是终端时给头和光标上色
-  (可以用 `NO_COLOR=1` 关掉)。现在有了一个小的警告框架(以下三
+  (可以用 `NO_COLOR=1` 关掉)。现在有了一个小的警告框架(以下四
   个都包含在 `-Wall` 里):`-Wunused-variable` 对从未读过的具名
   局部变量报警告;`-Wshadow` 对遮蔽(全局、参数、外层局部)的
   局部声明报警告;`-Wreturn-type` 对非 void 函数未显式 return 就
-  落出函数体报警告(`main` 按 C 标准豁免)。`-Wno-<name>` 单独
-  关掉某个警告;`-Werror` 把警告升级为硬错误。以 `_` 开头的名字
-  对基于标识符的警告豁免。
+  落出函数体报警告(`main` 按 C 标准豁免);`-Wformat` 会数
+  printf 家族(`printf` / `fprintf` / `sprintf` / `snprintf` /
+  `dprintf`)字面量格式串里的 `%…` 转换说明符,可变实参数量不对
+  时报警告。`-Wno-<name>` 单独关掉某个警告;`-Werror` 把警告升级
+  为硬错误。以 `_` 开头的名字对基于标识符的警告豁免。
 
 ---
 

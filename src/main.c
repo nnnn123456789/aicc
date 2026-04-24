@@ -177,6 +177,7 @@ int main(int argc, char **argv) {
             warn_unused_variable = 1;
             warn_shadow          = 1;
             warn_return_type     = 1;
+            warn_format          = 1;
             i++;
         } else if (!strcmp(a, "-Wunused-variable")) {
             warn_unused_variable = 1;
@@ -195,6 +196,12 @@ int main(int argc, char **argv) {
             i++;
         } else if (!strcmp(a, "-Wno-return-type")) {
             warn_return_type = 0;
+            i++;
+        } else if (!strcmp(a, "-Wformat")) {
+            warn_format = 1;
+            i++;
+        } else if (!strcmp(a, "-Wno-format")) {
+            warn_format = 0;
             i++;
         } else if (!strcmp(a, "-Werror")) {
             warn_error = 1;

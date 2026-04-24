@@ -1882,15 +1882,48 @@ static Node *postfix(Token **rest, Token *tok) {
 }
 
 // Call `fn` with a comma-separated argument list. tok points at "(".
+// -Wformat helper: walk a printf format string and count conversion
+// specifiers, skipping `%%`. Width/precision/flags/length-modifiers
+// between `%` and the conversion letter are tolerated.
+static int count_format_specifiers(const char *s) {
+    int n = 0;
+    for (int i = 0; s[i]; i++) {
+        if (s[i] != '%') continue;
+        if (s[i+1] == '%') { i++; continue; }
+        // Skip flags, width, precision, length modifiers until we
+        // hit a terminating conversion letter. For an ill-formed
+        // spec ending at NUL we still stop counting at that point.
+        int j = i + 1;
+        while (s[j] && !strchr("diouxXeEfgGaApncsS%", s[j])) j++;
+        if (s[j]) n++;
+        i = j;
+    }
+    return n;
+}
+
+// Per-function `format argument index` table used by -Wformat.
+// Returns -1 if the callee isn't a recognised printf-family function.
+static int format_arg_index(const char *name) {
+    if (!name) return -1;
+    if (!strcmp(name, "printf"))   return 0;
+    if (!strcmp(name, "fprintf"))  return 1;
+    if (!strcmp(name, "dprintf"))  return 1;
+    if (!strcmp(name, "sprintf"))  return 1;
+    if (!strcmp(name, "snprintf")) return 2;
+    return -1;
+}
+
 static Node *funcall(Node *fn, Token **rest, Token *tok) {
     Token *start = tok;
     tok = tok->next;  // skip '('
 
     Node head = {0};
     Node *cur = &head;
+    int nargs = 0;
     while (!equal(tok, ")")) {
         if (cur != &head) tok = skip(tok, ",");
         cur = cur->next = assign(&tok, tok);
+        nargs++;
     }
 
     *rest = skip(tok, ")");
@@ -1898,6 +1931,32 @@ static Node *funcall(Node *fn, Token **rest, Token *tok) {
     Node *node = new_node(ND_FUNCALL, start);
     node->lhs = fn;
     node->args = head.next;
+
+    // -Wformat: if this is a printf-family call with a literal format
+    // string, count `%…` specifiers and check they match the number
+    // of variadic arguments supplied.
+    if (warn_format && fn->kind == ND_VAR && fn->var) {
+        int fidx = format_arg_index(fn->var->name);
+        if (fidx >= 0 && fidx < nargs) {
+            Node *fmt_node = head.next;
+            for (int i = 0; i < fidx; i++) fmt_node = fmt_node->next;
+            if (fmt_node && fmt_node->kind == ND_VAR &&
+                fmt_node->var && fmt_node->var->init_data &&
+                fmt_node->var->ty && fmt_node->var->ty->kind == TY_ARRAY &&
+                fmt_node->var->ty->base &&
+                fmt_node->var->ty->base->kind == TY_CHAR) {
+                int want = count_format_specifiers(fmt_node->var->init_data);
+                int have = nargs - (fidx + 1);
+                if (want != have) {
+                    warn_tok(start,
+                             "format string expects %d argument%s but %d %s supplied",
+                             want, (want == 1) ? "" : "s",
+                             have, (have == 1) ? "was" : "were");
+                }
+            }
+        }
+    }
+
     return node;
 }
 

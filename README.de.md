@@ -334,15 +334,17 @@ zudem die volle Testsuite, wenn sie mit
   mit der fehlerhaften Quellzeile und einem `^`-Caret darunter.
   Farbcodes werden gesetzt, wenn stderr ein TTY ist (mit
   `NO_COLOR=1` unterdrückbar). Ein kleines Warn-Framework ist
-  verdrahtet (alle drei sind auch in `-Wall` gebündelt):
+  verdrahtet (alle vier sind auch in `-Wall` gebündelt):
   `-Wunused-variable` warnt bei benannten Locals, die nie gelesen
   werden; `-Wshadow` warnt, wenn eine lokale Deklaration einen
-  bereits sichtbaren Namen wiederverwendet (Global, Parameter,
-  äußerer Block); `-Wreturn-type` warnt, wenn eine Nicht-`void`-
-  Funktion ohne `return` durchläuft (`main` ist per C-Standard
-  ausgenommen). `-Wno-<name>` schaltet einzelne Warnungen ab;
-  `-Werror` befördert Warnungen zu harten Fehlern. Namen, die mit
-  `_` beginnen, sind ausgenommen.
+  bereits sichtbaren Namen wiederverwendet; `-Wreturn-type` warnt,
+  wenn eine Nicht-`void`-Funktion ohne `return` durchläuft (`main`
+  ist ausgenommen); `-Wformat` zählt `%…`-Konversionen im
+  literalen Formatstring der `printf`/`fprintf`/`sprintf`/
+  `snprintf`/`dprintf`-Aufrufe und warnt, wenn die Anzahl der
+  variadischen Argumente nicht übereinstimmt. `-Wno-<name>`
+  schaltet einzelne Warnungen ab; `-Werror` befördert Warnungen zu
+  harten Fehlern. Namen, die mit `_` beginnen, sind ausgenommen.
 
 ---
 

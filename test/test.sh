@@ -1961,6 +1961,62 @@ else
 fi
 rm -f tmp_warn.txt
 
+# -Wformat: printf with literal format, wrong argument count.
+if "$AICC" -Wformat \
+       -e '#include <stdio.h>
+int main() { printf("%d %d\n", 1); return 0; }' \
+       > /dev/null 2> tmp_warn.txt \
+    && grep -q "format string expects" tmp_warn.txt; then
+    echo "OK (cli): -Wformat catches missing arg"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -Wformat catches missing arg"
+    fail=$((fail+1))
+fi
+rm -f tmp_warn.txt
+
+# -Wformat: too many args also warns.
+if "$AICC" -Wformat \
+       -e '#include <stdio.h>
+int main() { printf("%d\n", 1, 2); return 0; }' \
+       > /dev/null 2> tmp_warn.txt \
+    && grep -q "format string expects" tmp_warn.txt; then
+    echo "OK (cli): -Wformat catches extra arg"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -Wformat catches extra arg"
+    fail=$((fail+1))
+fi
+rm -f tmp_warn.txt
+
+# -Wformat: %% literal is not counted.
+if "$AICC" -Wformat \
+       -e '#include <stdio.h>
+int main() { printf("%% done\n"); return 0; }' \
+       > /dev/null 2> tmp_warn.txt \
+    && ! grep -q "format string" tmp_warn.txt; then
+    echo "OK (cli): -Wformat ignores %% literal"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -Wformat ignores %% literal"
+    fail=$((fail+1))
+fi
+rm -f tmp_warn.txt
+
+# -Wformat: correct count is silent.
+if "$AICC" -Wformat \
+       -e '#include <stdio.h>
+int main() { printf("%s=%d\n", "x", 42); return 0; }' \
+       > /dev/null 2> tmp_warn.txt \
+    && ! grep -q "format string" tmp_warn.txt; then
+    echo "OK (cli): -Wformat silent on match"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -Wformat silent on match"
+    fail=$((fail+1))
+fi
+rm -f tmp_warn.txt
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

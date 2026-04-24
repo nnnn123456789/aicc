@@ -340,15 +340,17 @@ aussi toute la suite de tests avec
   avec la ligne source fautive ré-affichée et un `^` en dessous.
   Couleur appliquée quand stderr est un TTY (désactivable avec
   `NO_COLOR=1`). Un petit framework d'avertissements existe (les
-  trois sont aussi regroupés dans `-Wall`) : `-Wunused-variable`
+  quatre sont aussi regroupés dans `-Wall`) : `-Wunused-variable`
   prévient des locaux jamais lus ; `-Wshadow` prévient quand une
-  déclaration locale réutilise un nom déjà visible (global,
-  paramètre, bloc extérieur) ; `-Wreturn-type` prévient quand une
-  fonction non-`void` retombe en fin de bloc sans jamais
-  rencontrer de `return` (`main` est exempté par le standard C).
-  `-Wno-<nom>` désactive un avertissement précis ; `-Werror`
-  promeut les avertissements en erreurs dures. Les noms qui
-  commencent par `_` sont exemptés.
+  déclaration locale réutilise un nom déjà visible ; `-Wreturn-type`
+  prévient quand une fonction non-`void` retombe en fin de bloc
+  sans jamais rencontrer de `return` (`main` exempté) ; `-Wformat`
+  compte les `%…` dans la chaîne de format littérale des appels
+  `printf` / `fprintf` / `sprintf` / `snprintf` / `dprintf` et
+  prévient quand le nombre d'arguments variadiques fournis ne
+  correspond pas. `-Wno-<nom>` désactive un avertissement précis ;
+  `-Werror` promeut les avertissements en erreurs dures. Les noms
+  qui commencent par `_` sont exemptés.
 
 ---
 
