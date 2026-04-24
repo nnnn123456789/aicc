@@ -121,6 +121,24 @@ static Obj *new_lvar(char *name, Type *ty) {
     v->name_tok = ty->name;
     v->next = locals;
     locals = v;
+
+    // -Wshadow: if a binding for this name already exists (outer
+    // block, function parameter, or global), warn. Anonymous names
+    // (empty string — used by compiler-synthesised scratch locals)
+    // and leading-underscore names are exempt.
+    if (warn_shadow && ty->name && name && name[0] && name[0] != '_') {
+        int nlen = (int)strlen(name);
+        for (VarScope *s = var_scope; s; s = s->next) {
+            if (!s->name) continue;
+            if ((int)strlen(s->name) != nlen) continue;
+            if (memcmp(s->name, name, nlen) != 0) continue;
+            warn_tok(ty->name,
+                     "declaration of '%s' shadows a previous declaration",
+                     name);
+            break;
+        }
+    }
+
     push_var_scope(name, v);
     return v;
 }

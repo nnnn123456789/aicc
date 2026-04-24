@@ -289,9 +289,10 @@ stage3/aicc  ← stage2/aicc
 - **诊断**: 错误信息带 `path:line:col: error: ...` 前缀并回显出错的
   源码行,下面用 `^` 标出位置。当 stderr 是终端时给头和光标上色
   (可以用 `NO_COLOR=1` 关掉)。现在有了一个小的警告框架:
-  `-Wunused-variable`(`-Wall` 包含它)会对从未读过的具名局部变量
-  报警告;`-Wno-unused-variable` 可关掉;`-Werror` 把警告升级为硬
-  错误。以 `_` 开头的名字被豁免(约定是"我知道它没用")。
+  `-Wunused-variable`(`-Wall` 包含它)对从未读过的具名局部变量
+  报警告;`-Wshadow`(也在 `-Wall`)对遮蔽(全局、参数、外层局部)
+  的局部声明报警告;`-Wno-<name>` 可单独关闭某个警告;`-Werror`
+  把警告升级为硬错误。以 `_` 开头的名字被豁免(约定是"我知道")。
 
 ---
 

@@ -175,12 +175,19 @@ int main(int argc, char **argv) {
         } else if (!strcmp(a, "-Wall")) {
             // Umbrella: enable all warnings aicc knows how to emit.
             warn_unused_variable = 1;
+            warn_shadow          = 1;
             i++;
         } else if (!strcmp(a, "-Wunused-variable")) {
             warn_unused_variable = 1;
             i++;
         } else if (!strcmp(a, "-Wno-unused-variable")) {
             warn_unused_variable = 0;
+            i++;
+        } else if (!strcmp(a, "-Wshadow")) {
+            warn_shadow = 1;
+            i++;
+        } else if (!strcmp(a, "-Wno-shadow")) {
+            warn_shadow = 0;
             i++;
         } else if (!strcmp(a, "-Werror")) {
             warn_error = 1;

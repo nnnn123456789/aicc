@@ -336,9 +336,12 @@ when plugged into `AICC=./stage2/aicc ./test/test.sh`.
   Colour is applied to the header and caret when stderr is a TTY
   (and suppressed by `NO_COLOR=1`). A small warnings framework is
   wired up: `-Wunused-variable` (included in `-Wall`) warns on named
-  locals that are never read; `-Wno-unused-variable` disables it;
-  `-Werror` promotes warnings into hard errors. Names starting with
-  `_` are exempt (the "I know this is unused" convention).
+  locals that are never read; `-Wshadow` (also in `-Wall`) warns
+  when a local declaration reuses a name already in scope (global,
+  parameter, or outer block); `-Wno-<name>` disables an individual
+  warning; `-Werror` promotes warnings into hard errors. Names
+  starting with `_` are exempt (the "I know this is unused"
+  convention).
 
 ---
 

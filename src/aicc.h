@@ -49,6 +49,7 @@ void warn_tok(Token *tok, char *fmt, ...);
 // consulted throughout parse / codegen when deciding whether to emit
 // a given diagnostic.
 extern int warn_unused_variable;
+extern int warn_shadow;
 extern int warn_error;          // -Werror: promotes warnings to errors
 extern int had_warning;         // 1 if any warning was ever emitted
 

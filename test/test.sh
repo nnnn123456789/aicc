@@ -1883,6 +1883,45 @@ else
 fi
 rm -f tmp_warn.txt
 
+# -Wshadow: a local shadowing a global or outer-scope binding warns.
+if "$AICC" -Wshadow \
+       -e 'int x = 1; int main() { int x = 2; return x; }' \
+       > /dev/null 2> tmp_warn.txt \
+    && grep -q "shadows" tmp_warn.txt; then
+    echo "OK (cli): -Wshadow catches global shadow"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -Wshadow catches global shadow"
+    fail=$((fail+1))
+fi
+rm -f tmp_warn.txt
+
+# -Wshadow: a local inside a block shadowing an outer local warns.
+if "$AICC" -Wshadow \
+       -e 'int main() { int a = 1; { int a = 2; return a; } }' \
+       > /dev/null 2> tmp_warn.txt \
+    && grep -q "shadows" tmp_warn.txt; then
+    echo "OK (cli): -Wshadow catches block-inner shadow"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -Wshadow catches block-inner shadow"
+    fail=$((fail+1))
+fi
+rm -f tmp_warn.txt
+
+# -Wshadow: no warning when names are distinct.
+if "$AICC" -Wshadow \
+       -e 'int x = 1; int main() { int y = 2; return y; }' \
+       > /dev/null 2> tmp_warn.txt \
+    && ! grep -q warning tmp_warn.txt; then
+    echo "OK (cli): -Wshadow silent when no shadow"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -Wshadow silent when no shadow"
+    fail=$((fail+1))
+fi
+rm -f tmp_warn.txt
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

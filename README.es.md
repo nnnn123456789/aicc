@@ -339,9 +339,11 @@ completa de tests con
   debajo. Se pinta con color cuando stderr es un TTY (desactivable
   con `NO_COLOR=1`). Hay un pequeño framework de advertencias:
   `-Wunused-variable` (incluido en `-Wall`) avisa sobre locales con
-  nombre que nunca se leen; `-Wno-unused-variable` lo apaga;
-  `-Werror` convierte las advertencias en errores duros. Los nombres
-  que empiezan por `_` quedan exentos (convención «ya lo sé»).
+  nombre que nunca se leen; `-Wshadow` (también en `-Wall`) avisa
+  cuando una declaración local reutiliza un nombre ya visible
+  (global, parámetro o bloque exterior); `-Wno-<nombre>` apaga un
+  aviso concreto; `-Werror` convierte las advertencias en errores
+  duros. Los nombres que empiezan por `_` quedan exentos.
 
 ---
 

@@ -335,9 +335,12 @@ zudem die volle Testsuite, wenn sie mit
   Farbcodes werden gesetzt, wenn stderr ein TTY ist (mit
   `NO_COLOR=1` unterdrückbar). Ein kleines Warn-Framework ist
   verdrahtet: `-Wunused-variable` (in `-Wall` enthalten) warnt bei
-  benannten Locals, die nie gelesen werden; `-Wno-unused-variable`
-  schaltet es aus; `-Werror` befördert Warnungen zu harten Fehlern.
-  Namen, die mit `_` beginnen, sind ausgenommen („weiß ich"-Konvention).
+  benannten Locals, die nie gelesen werden; `-Wshadow` (auch in
+  `-Wall`) warnt, wenn eine lokale Deklaration einen bereits
+  sichtbaren Namen wiederverwendet (Global, Parameter, äußerer
+  Block); `-Wno-<name>` schaltet einzelne Warnungen ab; `-Werror`
+  befördert Warnungen zu harten Fehlern. Namen, die mit `_` beginnen,
+  sind ausgenommen.
 
 ---
 
