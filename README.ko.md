@@ -193,9 +193,20 @@ LP64 크기 매크로 `__SIZEOF_INT__`, `__SIZEOF_LONG__`,
 `__SIZEOF_SHORT__`, `__SIZEOF_POINTER__`, `__SIZEOF_SIZE_T__`,
 `__SIZEOF_PTRDIFF_T__`, `__LP64__`.
 
-`_Pragma("...")` 는 파싱 후 버린다(`#pragma` 와 동일). 커맨드
-라인의 `-D name[=val]` / `-U name` 은 전처리 시작 전에 매크로
-테이블에 올라간다 — cc/gcc 와 동일한 관행.
+`_Pragma("...")` 는 파싱 후 버린다(`#pragma` 와 동일).
+`#pragma once` 는 반영된다 — 경로를 기억해서 같은 파일의 이후
+`#include` 는 건너뛴다. `#include_next` 는 받아서 `#include` 로
+취급한다. `#line N "file"` 은 이후 토큰의 줄 번호 / 파일 경로를
+바꾼다 (`__LINE__` / `__FILE__` 과 진단 메시지에 반영).
+
+`__has_include(<foo.h>)` 는 실제 `#include` 와 동일한 탐색 경로로
+찾아서 `1` / `0` 을 반환한다. `__has_feature(...)` /
+`__has_builtin(...)` / `__has_attribute(...)` 는 항상 `0` — 호환
+shim 이 portable 경로로 떨어지게 하기 위함. C99 `__func__` 은
+둘러싼 함수의 이름을 담은 익명 문자열 리터럴로 확장된다.
+
+커맨드라인의 `-D name[=val]` / `-U name` 은 전처리 시작 전에
+매크로 테이블에 올라간다 — cc/gcc 와 동일한 관행.
 
 매크로 본체에서 `#인자`(인자의 소스 텍스트를 C 문자열 리터럴로
 변환)와 `a ## b`(두 토큰의 텍스트를 이어 붙인 뒤 다시 토큰화)

@@ -516,6 +516,24 @@ static Token *new_str_token(char *s, Token *like) {
 // expansion site produces the next integer.
 static long counter_val;
 
+// Per-preprocess state for `#line N "file"` and `__BASE_FILE__`.
+// `line_delta` is added to every subsequent token's line_no until
+// another `#line` resets it; `line_file` (when non-NULL) overrides
+// the reported path.
+static int   line_delta;
+static char *line_file;
+static char *base_file_path;
+
+void aicc_set_base_file(const char *path) {
+    base_file_path = strdup(path ? path : "<stdin>");
+}
+
+// Depth tracking for __INCLUDE_LEVEL__ and for #pragma once dedup.
+static int  include_level;
+#define MAX_PRAGMA_ONCE 256
+static char *pragma_once_paths[MAX_PRAGMA_ONCE];
+static int   pragma_once_count;
+
 static Token *expand_builtin(Token *tok) {
     if (tok->kind != TK_IDENT) return NULL;
     if (tok->len == 8 && !memcmp(tok->loc, "__FILE__", 8))
@@ -524,6 +542,10 @@ static Token *expand_builtin(Token *tok) {
         return new_num_token(tok->line_no, tok);
     if (tok->len == 11 && !memcmp(tok->loc, "__COUNTER__", 11))
         return new_num_token(counter_val++, tok);
+    if (tok->len == 13 && !memcmp(tok->loc, "__BASE_FILE__", 13))
+        return new_str_token(base_file_path ? base_file_path : "<unknown>", tok);
+    if (tok->len == 17 && !memcmp(tok->loc, "__INCLUDE_LEVEL__", 17))
+        return new_num_token(include_level, tok);
     return NULL;
 }
 
@@ -662,6 +684,9 @@ static long pp_primary(Token **tok) {
 
 // Replace `defined X` and `defined(X)` in the line's tokens with a
 // single TK_NUM 0/1 token. Return the rewritten head.
+// Fold `defined X` / `defined(X)` / `__has_include(...)` /
+// `__has_feature(...)` / `__has_builtin(...)` into a TK_NUM before
+// macro expansion. Everything else passes through unchanged.
 static Token *fold_defined(Token *tok) {
     Token head = {0};
     Token *cur = &head;
@@ -690,6 +715,75 @@ static Token *fold_defined(Token *tok) {
             n->len = name->len;
             n->file = name->file;
             n->line_no = name->line_no;
+            cur = cur->next = n;
+            continue;
+        }
+        // __has_include(<header>) or __has_include("header"). Returns
+        // 1 iff the filename can be located through the same search
+        // rules as a real #include (system paths for <>, relative to
+        // the current file for "").
+        if (tok->kind == TK_IDENT && tok->len == 13 &&
+            !memcmp(tok->loc, "__has_include", 13) &&
+            equal(tok->next, "(")) {
+            Token *at = tok;
+            Token *a = tok->next->next;
+            int val = 0;
+            if (a->kind == TK_STR) {
+                char *path = a->str;
+                if (path[0] != '/' && at->file) {
+                    char *slash = strrchr(at->file, '/');
+                    if (slash) {
+                        int dlen = slash - at->file + 1;
+                        char *buf = calloc(dlen + strlen(path) + 1, 1);
+                        memcpy(buf, at->file, dlen);
+                        strcat(buf, path);
+                        path = buf;
+                    }
+                }
+                val = file_exists(path);
+                tok = a->next;
+            } else if (equal(a, "<")) {
+                Token *s = a->next, *e = s;
+                while (!equal(e, ">")) e = e->next;
+                int flen = e->loc - s->loc;
+                char *fname = calloc(flen + 1, 1);
+                memcpy(fname, s->loc, flen);
+                char *p = search_sys_header(fname);
+                val = p != NULL;
+                tok = e->next;
+            }
+            if (!equal(tok, ")")) error_tok(tok, "expected ')'");
+            tok = tok->next;
+            Token *n = calloc(1, sizeof(Token));
+            n->kind = TK_NUM; n->val = val;
+            n->loc = at->loc; n->len = at->len;
+            n->file = at->file; n->line_no = at->line_no;
+            cur = cur->next = n;
+            continue;
+        }
+        // __has_feature(x) / __has_builtin(x) / __has_attribute(x):
+        // aicc doesn't implement any features/builtins beyond what
+        // the rest of the code already advertises, so report 0 for
+        // all queries. Feature-sniffing compat shims will fall back
+        // to portable code paths.
+        if (tok->kind == TK_IDENT &&
+            ((tok->len == 13 && !memcmp(tok->loc, "__has_feature", 13)) ||
+             (tok->len == 13 && !memcmp(tok->loc, "__has_builtin", 13)) ||
+             (tok->len == 15 && !memcmp(tok->loc, "__has_attribute", 15))) &&
+            equal(tok->next, "(")) {
+            Token *at = tok;
+            tok = tok->next->next;         // past `(`
+            int depth = 1;
+            while (depth > 0 && tok->kind != TK_EOF) {
+                if (equal(tok, "(")) depth++;
+                else if (equal(tok, ")")) { depth--; if (!depth) break; }
+                tok = tok->next;
+            }
+            if (equal(tok, ")")) tok = tok->next;
+            Token *n = calloc(1, sizeof(Token));
+            n->kind = TK_NUM; n->val = 0;
+            n->loc = at->loc; n->len = at->len;
+            n->file = at->file; n->line_no = at->line_no;
             cur = cur->next = n;
             continue;
         }
@@ -763,11 +857,20 @@ Token *preprocess(Token *tok) {
     Token *cur = &head;
 
     while (tok && tok->kind != TK_EOF) {
+        // Apply any pending `#line` remap before anyone inspects
+        // tok->line_no / tok->file (including __LINE__/__FILE__
+        // expansion and the downstream emit path).
+        if (line_delta) tok->line_no += line_delta;
+        if (line_file)  tok->file = line_file;
         // Preprocessor directive
         if (tok->at_bol && equal(tok, "#")) {
             Token *directive = tok->next;
 
-            if (equal(directive, "include")) {
+            // aicc approximates #include_next as #include — we don't
+            // track the current header's index in the search path,
+            // which is enough for typical header-shim compat uses.
+            if (equal(directive, "include") ||
+                equal(directive, "include_next")) {
                 Token *arg = directive->next;
                 char *path = NULL;
 
@@ -807,8 +910,20 @@ Token *preprocess(Token *tok) {
                     error_tok(arg, "expected \"filename\" or <filename> after #include");
                 }
 
-                Token *included = preprocess(tokenize_file(path));
+                // Skip already-seen `#pragma once` files.
+                int skip_include = 0;
+                for (int i = 0; i < pragma_once_count; i++) {
+                    if (!strcmp(pragma_once_paths[i], path)) {
+                        skip_include = 1;
+                        break;
+                    }
+                }
                 while (tok->kind != TK_EOF && !tok->at_bol) tok = tok->next;
+                if (skip_include) continue;
+
+                include_level++;
+                Token *included = preprocess(tokenize_file(path));
+                include_level--;
 
                 while (included && included->kind != TK_EOF) {
                     cur = cur->next = included;
@@ -947,8 +1062,40 @@ Token *preprocess(Token *tok) {
             }
 
             if (equal(directive, "pragma")) {
-                // Ignored; just skip the directive line.
+                // `#pragma once` marks the containing file so it
+                // only expands once per translation unit. Everything
+                // else is still accepted and ignored.
+                Token *a = directive->next;
+                if (a && a->kind == TK_IDENT &&
+                    a->len == 4 && !memcmp(a->loc, "once", 4) &&
+                    tok->file) {
+                    if (pragma_once_count < MAX_PRAGMA_ONCE)
+                        pragma_once_paths[pragma_once_count++] =
+                            strdup(tok->file);
+                }
                 tok = skip_to_next_line(directive->next);
+                continue;
+            }
+
+            if (equal(directive, "line")) {
+                // #line N [ "file" ] — remap the reported line (and
+                // optionally the file) for subsequent tokens in this
+                // translation unit.
+                Token *a = directive->next;
+                if (a->kind != TK_NUM)
+                    error_tok(a, "#line: expected line number");
+                int new_line = (int)a->val;
+                Token *after = a->next;
+                if (after && after->kind == TK_STR) {
+                    line_file = strdup(after->str);
+                    after = after->next;
+                }
+                // Skip to end-of-line; the NEXT token's original
+                // line_no becomes the anchor for `line_delta`.
+                Token *eol = skip_to_next_line(after);
+                if (eol && eol->kind != TK_EOF)
+                    line_delta = new_line - eol->line_no;
+                tok = eol;
                 continue;
             }
 

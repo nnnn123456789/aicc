@@ -2,6 +2,7 @@
 
 // Locals accumulated while parsing the current function body.
 static Obj *locals;
+static char *current_func_name;   // for C99 __func__ inside a body
 // Globals accumulated across the whole translation unit.
 static Obj *globals;
 
@@ -1878,6 +1879,17 @@ static Node *primary(Token **rest, Token *tok) {
             return node;
         }
 
+        // C99 `__func__` — expands to an anonymous string literal
+        // holding the enclosing function's name.
+        if (tok->len == 8 && !memcmp(tok->loc, "__func__", 8) &&
+            current_func_name) {
+            char *s = strdup(current_func_name);
+            Type *cty = array_of(ty_char, strlen(s) + 1);
+            Obj *v = new_string_literal(s, cty);
+            *rest = tok->next;
+            return new_var_node(v, tok);
+        }
+
         Obj *var = find_var(tok);
         if (!var) {
             // For a not-yet-declared callable name, conjure an implicit
@@ -2020,11 +2032,17 @@ static Token *function(Token *tok, Type *basety, VarAttr *attr) {
     create_param_lvars(ty->params);
     fn->params = locals;
 
+    // Hand the current function name to primary() so `__func__`
+    // inside the body expands to a fresh string literal.
+    current_func_name = fn->name;
+
     tok = skip(tok, "{");
     fn->body = compound_stmt(&tok, tok);
     fn->locals = locals;
     assign_lvar_offsets(fn);
     resolve_goto_labels();
+
+    current_func_name = NULL;
 
     var_scope = saved_scope;
     return tok;

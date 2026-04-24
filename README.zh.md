@@ -183,9 +183,19 @@ int add(a, b)
 `__SIZEOF_POINTER__`、`__SIZEOF_SIZE_T__`、`__SIZEOF_PTRDIFF_T__`、
 `__LP64__`。
 
-`_Pragma("...")` 解析后丢弃(等价于 `#pragma`)。命令行
-`-D name[=val]` 与 `-U name` 在预处理开始前写入宏表,覆盖同名内建
-宏,行为与 cc/gcc 一致。
+`_Pragma("...")` 解析后丢弃(等价于 `#pragma`)。`#pragma once`
+生效——已记录路径的文件第二次被 `#include` 会跳过。`#include_next`
+接受并当作 `#include` 处理。`#line N "file"` 会把后续 token 的行号
+/ 文件路径替换掉(影响 `__LINE__`/`__FILE__` 和诊断)。
+
+`__has_include(<foo.h>)` / `__has_include("foo.h")` 走和 `#include`
+一样的搜索路径,返回 1 或 0。`__has_feature(...)` / `__has_builtin(...)`
+/ `__has_attribute(...)` 永远返回 0,这样靠它们探测的兼容代码会走
+可移植分支。C99 预定义标识符 `__func__` 展开为匿名字符串字面量,
+内容是当前所在函数的名字。
+
+命令行 `-D name[=val]` 与 `-U name` 在预处理开始前写入宏表,覆盖
+同名内建宏,行为与 cc/gcc 一致。
 
 宏体里 `#参数`(把实参的源码文本字符串化)和 `a ## b`(把两个 token
 的文本直接拼接再重新词法分析)都已支持。

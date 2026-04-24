@@ -205,6 +205,19 @@ tags `__APPLE__`, `__aarch64__`, `__arm64__`, `__AICC__`,
 and `__LP64__`.
 
 `_Pragma("...")` is parsed and ignored (equivalent to `#pragma`).
+`#pragma once` is honored — the containing path is remembered, and
+later `#include`s of the same file are skipped. `#include_next` is
+accepted and treated as `#include`. `#line N "file"` remaps the
+line/file for subsequent tokens (affects `__LINE__` / `__FILE__`
+and diagnostics).
+
+`__has_include(<foo.h>)` / `__has_include("foo.h")` routes through
+the same search path as a real `#include` and returns `1` or `0`.
+`__has_feature(...)` / `__has_builtin(...)` / `__has_attribute(...)`
+always return `0` so compat shims that branch on them fall back to
+the portable path. C99's predefined identifier `__func__` expands
+to the enclosing function's name as an anonymous string literal.
+
 Command-line `-D name[=val]` and `-U name` layer onto the macro
 table before preprocessing starts, matching cc/gcc conventions.
 

@@ -136,9 +136,15 @@ int main(int argc, char **argv) {
     }
 
     Token *tok;
-    if (inline_src && !input_path) tok = tokenize(strdup(inline_src));
-    else if (input_path && !inline_src) tok = tokenize_file((char *)input_path);
-    else usage();
+    if (inline_src && !input_path) {
+        tok = tokenize(strdup(inline_src));
+        aicc_set_base_file("<inline>");
+    } else if (input_path && !inline_src) {
+        tok = tokenize_file((char *)input_path);
+        aicc_set_base_file(input_path);
+    } else {
+        usage();
+    }
 
     // In -c mode, codegen is redirected to a scratch .s file and the
     // system assembler turns it into the final .o. If no -o was

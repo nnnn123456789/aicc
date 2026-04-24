@@ -56,6 +56,7 @@ void add_sys_include_path(const char *path);
 void init_predefined_macros(void);
 void add_macro_from_string(const char *name, const char *body_src);
 void undef_macro(const char *name);
+void aicc_set_base_file(const char *path);
 
 // ------------------------------------------------------------------ parser
 

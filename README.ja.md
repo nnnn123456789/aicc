@@ -191,9 +191,20 @@ int add(a, b)
 `__SIZEOF_SHORT__`、`__SIZEOF_POINTER__`、`__SIZEOF_SIZE_T__`、
 `__SIZEOF_PTRDIFF_T__`、`__LP64__`。
 
-`_Pragma("...")` は解析のうえで捨てる(`#pragma` と同じ)。コマンド
-ライン `-D name[=val]` / `-U name` はプリプロセッサが動き出す前に
-マクロ表に書き込まれる — cc/gcc の規約と同じ。
+`_Pragma("...")` は解析のうえで捨てる(`#pragma` と同じ)。
+`#pragma once` は効く——パスを記憶し、同じファイルの再度の
+`#include` はスキップする。`#include_next` は受理して `#include`
+として扱う。`#line N "file"` は以後のトークンの行番号 / ファイル
+パスを書き換える(`__LINE__` / `__FILE__` と診断に効く)。
+
+`__has_include(<foo.h>)` は本物の `#include` と同じ探索パスを通っ
+て `1` / `0` を返す。`__has_feature(...)` / `__has_builtin(...)` /
+`__has_attribute(...)` は常に `0`。互換シムを portable 経路に
+落とすため。C99 の `__func__` は現在関数名の匿名文字列リテラル
+として展開。
+
+コマンドライン `-D name[=val]` / `-U name` はプリプロセッサが動き
+出す前にマクロ表に書き込まれる — cc/gcc の規約と同じ。
 
 マクロ本体では `#引数`(引数のソーステキストを C 文字列リテラルに
 する)と `a ## b`(二つのトークンのテキストを連結して再字句解析

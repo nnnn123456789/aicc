@@ -207,9 +207,22 @@ Plattform-Tags `__APPLE__`, `__aarch64__`, `__arm64__`, `__AICC__`,
 `__SIZEOF_LONG__`, `__SIZEOF_SHORT__`, `__SIZEOF_POINTER__`,
 `__SIZEOF_SIZE_T__`, `__SIZEOF_PTRDIFF_T__`, `__LP64__`.
 
-`_Pragma("...")` wird geparst und verworfen (wie `#pragma`). Die
-Kommandozeilenflags `-D name[=val]` und `-U name` greifen in die
-Makrotabelle vor dem Preprocessing — passt zur cc/gcc-Konvention.
+`_Pragma("...")` wird geparst und verworfen (wie `#pragma`).
+`#pragma once` wird beachtet — der Pfad wird gemerkt und spätere
+`#include`s derselben Datei übersprungen. `#include_next` wird
+akzeptiert und wie `#include` behandelt. `#line N "file"` bildet
+Zeile/Pfad der Folge-Tokens um (wirkt auf `__LINE__` / `__FILE__`
+und auf Diagnosen).
+
+`__has_include(<foo.h>)` nutzt dieselben Suchpfade wie ein echtes
+`#include` und liefert `1` oder `0`. `__has_feature(...)` /
+`__has_builtin(...)` / `__has_attribute(...)` liefern immer `0`,
+damit Kompat-Shims auf den portablen Pfad zurückfallen. C99's
+`__func__` expandiert zum Namen der umgebenden Funktion als
+anonymes Stringliteral.
+
+Die Kommandozeilenflags `-D name[=val]` und `-U name` greifen in
+die Makrotabelle vor dem Preprocessing — passt zur cc/gcc-Konvention.
 
 Im Makrokörper sind sowohl `#param` (Stringifizierung des
 Argumenttextes zu einem C-Stringliteral) als auch `a ## b`

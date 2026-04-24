@@ -210,8 +210,21 @@ LP64 `__SIZEOF_INT__`, `__SIZEOF_LONG__`, `__SIZEOF_SHORT__`,
 `__SIZEOF_POINTER__`, `__SIZEOF_SIZE_T__`, `__SIZEOF_PTRDIFF_T__`,
 `__LP64__`.
 
-`_Pragma("...")` est analysé puis ignoré (comme `#pragma`). Les
-options `-D name[=val]` et `-U name` de la ligne de commande
+`_Pragma("...")` est analysé puis ignoré (comme `#pragma`).
+`#pragma once` est pris en compte — le chemin du fichier est noté
+et les `#include` ultérieurs du même fichier sont sautés.
+`#include_next` est accepté et traité comme `#include`. `#line N
+"file"` renumérote la ligne / renomme le fichier pour les tokens
+suivants (affecte `__LINE__` / `__FILE__` et les diagnostics).
+
+`__has_include(<foo.h>)` utilise les mêmes chemins de recherche
+que `#include` et renvoie `1` ou `0`. `__has_feature(...)` /
+`__has_builtin(...)` / `__has_attribute(...)` renvoient toujours
+`0`, ce qui fait retomber les shims de compatibilité sur leur
+chemin portable. L'identifiant C99 `__func__` s'étend en un
+littéral chaîne anonyme contenant le nom de la fonction englobante.
+
+Les options `-D name[=val]` et `-U name` de la ligne de commande
 s'appliquent à la table des macros avant le prétraitement, ce qui
 colle aux conventions cc/gcc.
 

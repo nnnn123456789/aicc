@@ -1007,6 +1007,44 @@ else
 fi
 rm -f tmp_c.c tmp_c.o tmp_c_prog
 
+# #line N "file" remaps subsequent __LINE__ / __FILE__. The token
+# immediately after the directive reports as line N.
+assert_raw 1 '
+int strcmp(char *, char *);
+int main() {
+#line 999 "fake.c"
+    return (__LINE__ == 999) && (strcmp(__FILE__, "fake.c") == 0);
+}
+'
+
+# __has_include(...) routes through the real include-path search.
+assert_raw 1 '
+#if __has_include(<stdio.h>) && !__has_include(<nonexistent_xyz.h>)
+int main() { return 1; }
+#else
+int main() { return 0; }
+#endif
+'
+
+# __has_feature / __has_builtin / __has_attribute always 0 so
+# compat shims that branch on them pick the portable path.
+assert_raw 0 '
+#if __has_builtin(__builtin_totally_fake) || __has_feature(cxx_exceptions)
+int main() { return 1; }
+#else
+int main() { return 0; }
+#endif
+'
+
+# __func__ expands to the enclosing function's name as a string.
+assert_raw 5 '
+int strcmp(char *, char *);
+int help() { return strcmp(__func__, "help") == 0; }
+int main() {
+    return help() + 4;     // 1 + 4 = 5
+}
+'
+
 # __COUNTER__ yields a fresh integer per expansion.
 assert_raw 3 '
 int main() { return __COUNTER__ + __COUNTER__ + __COUNTER__; }  // 0+1+2

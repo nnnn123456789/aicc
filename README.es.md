@@ -210,6 +210,19 @@ etiquetas de plataforma `__APPLE__`, `__aarch64__`, `__arm64__`,
 `__LP64__`.
 
 `_Pragma("...")` se analiza y se descarta (equivale a `#pragma`).
+`#pragma once` sí surte efecto — la ruta se recuerda y los
+siguientes `#include` del mismo archivo se saltan. `#include_next`
+se acepta y se trata como `#include`. `#line N "file"` remapea la
+línea/ruta de los tokens posteriores (afecta a `__LINE__` /
+`__FILE__` y a los diagnósticos).
+
+`__has_include(<foo.h>)` usa las mismas rutas de búsqueda que un
+`#include` real y devuelve `1` o `0`. `__has_feature(...)` /
+`__has_builtin(...)` / `__has_attribute(...)` devuelven siempre
+`0` para que los shims de compatibilidad caigan en el camino
+portable. El identificador C99 `__func__` se expande al nombre
+de la función envolvente como un literal de cadena anónimo.
+
 Los flags `-D name[=val]` y `-U name` de la línea de comandos se
 aplican a la tabla de macros antes del preprocesado, siguiendo
 las convenciones de cc/gcc.
