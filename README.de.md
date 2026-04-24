@@ -331,7 +331,9 @@ zudem die volle Testsuite, wenn sie mit
   zum nächsten Sync-Punkt (`;` oder `}`), sammeln bis zu 20 Fehler
   pro Aufruf und brechen dann ab. Die Granularität ist absichtlich
   grob — ein Fehler in einem Block beendet weiterhin die äußere
-  Deklaration.
+  Deklaration. Bei `undefined variable` scannt aicc die im Scope
+  sichtbaren Bindings per Edit-Distance und hängt `did you mean '…'?`
+  an, wenn ein naher Kandidat plausibel ein Tippfehler ist.
 - **Diagnosen**: Fehler haben das Präfix `path:line:col: error: ...`,
   mit der fehlerhaften Quellzeile und einem `^`-Caret darunter.
   Farbcodes werden gesetzt, wenn stderr ein TTY ist (mit

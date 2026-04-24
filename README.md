@@ -335,7 +335,10 @@ when plugged into `AICC=./stage2/aicc ./test/test.sh`.
   We skip forward to the next `;` / `}` sync point, resume, and
   collect up to 20 errors in one invocation before giving up.
   Recovery is intentionally coarse — nested-block errors still
-  exit the enclosing declaration.
+  exit the enclosing declaration. On `undefined variable` aicc
+  also scans the in-scope bindings for a close match by edit
+  distance and adds `did you mean '…'?` when the best candidate is
+  plausibly a typo.
 - **Diagnostics**: errors include `path:line:col: error: ...` with
   the offending source line echoed and a `^` caret underneath.
   Colour is applied to the header and caret when stderr is a TTY

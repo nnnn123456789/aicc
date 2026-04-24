@@ -337,7 +337,10 @@ aussi toute la suite de tests avec
   après une erreur. On saute jusqu'au prochain point de sync (`;`
   ou `}`) et on collecte jusqu'à 20 erreurs par invocation avant
   d'abandonner. La granularité reste grossière : une erreur
-  imbriquée sort toujours de la déclaration englobante.
+  imbriquée sort toujours de la déclaration englobante. Sur
+  `undefined variable`, aicc scanne les bindings en scope par
+  distance d'édition et ajoute `did you mean '…'?` quand un
+  candidat proche ressemble à une faute de frappe.
 - **Diagnostics** : les erreurs incluent `path:line:col: error: ...`
   avec la ligne source fautive ré-affichée et un `^` en dessous.
   Couleur appliquée quand stderr est un TTY (désactivable avec

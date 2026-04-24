@@ -2033,6 +2033,30 @@ else
 fi
 rm -f tmp_errs.txt
 
+# did-you-mean: close typo suggests the in-scope name.
+"$AICC" -e 'int main() { int counter = 0; return countr; }' \
+        > /dev/null 2> tmp_errs.txt
+if grep -q "did you mean 'counter'" tmp_errs.txt; then
+    echo "OK (cli): did-you-mean suggests counter"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): did-you-mean suggests counter"
+    fail=$((fail+1))
+fi
+rm -f tmp_errs.txt
+
+# did-you-mean: far-away name does not trigger a bogus suggestion.
+"$AICC" -e 'int main() { int counter = 0; return something_totally_different; }' \
+        > /dev/null 2> tmp_errs.txt
+if ! grep -q "did you mean" tmp_errs.txt; then
+    echo "OK (cli): did-you-mean silent on wildly different names"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): did-you-mean silent on wildly different names"
+    fail=$((fail+1))
+fi
+rm -f tmp_errs.txt
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

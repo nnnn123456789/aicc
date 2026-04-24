@@ -107,6 +107,53 @@ static Obj *find_var(Token *tok) {
     return NULL;
 }
 
+// Classic Levenshtein edit distance via a rolling 1-D buffer.
+// Bounded so runaway misspellings don't blow through memory.
+static int edit_distance(const char *a, int alen,
+                         const char *b, int blen) {
+    if (alen > 64 || blen > 64) return 99;
+    int prev[66], cur[66];
+    for (int j = 0; j <= blen; j++) prev[j] = j;
+    for (int i = 1; i <= alen; i++) {
+        cur[0] = i;
+        for (int j = 1; j <= blen; j++) {
+            int sub = prev[j-1] + (a[i-1] == b[j-1] ? 0 : 1);
+            int del = prev[j] + 1;
+            int ins = cur[j-1] + 1;
+            int m = sub < del ? sub : del;
+            if (ins < m) m = ins;
+            cur[j] = m;
+        }
+        for (int j = 0; j <= blen; j++) prev[j] = cur[j];
+    }
+    return prev[blen];
+}
+
+// did-you-mean helper: scan every binding currently in scope and
+// return the closest name to `tok` by edit distance. Returns NULL
+// when the closest candidate is still too different to be a likely
+// typo (threshold is proportional to the token length — a 3-letter
+// token allows 1 edit, an 8-letter token allows 2, and so on).
+static const char *find_similar_name(Token *tok) {
+    int tlen = tok->len;
+    if (tlen < 2) return NULL;
+    int best = 99;
+    const char *best_name = NULL;
+    for (VarScope *s = var_scope; s; s = s->next) {
+        if (!s->name || !s->name[0]) continue;
+        int slen = (int)strlen(s->name);
+        // Skip names that differ wildly in length — the distance
+        // will just be the length diff.
+        if (slen > tlen + 3 || slen + 3 < tlen) continue;
+        int d = edit_distance(s->name, slen, tok->loc, tlen);
+        if (d < best) { best = d; best_name = s->name; }
+    }
+    // Threshold: 1 edit for short names, 2 for longer, 3 for 9+.
+    int threshold = tlen <= 4 ? 1 : tlen <= 8 ? 2 : 3;
+    if (best <= threshold) return best_name;
+    return NULL;
+}
+
 static Obj *new_var(char *name, Type *ty) {
     Obj *v = calloc(1, sizeof(Obj));
     v->name = name;
@@ -2077,7 +2124,17 @@ static Node *primary(Token **rest, Token *tok) {
                 var = new_gvar(get_ident(tok), fty);
                 var->is_function = 1;
             } else {
-                error_tok(tok, "undefined variable '%.*s'", tok->len, tok->loc);
+                // did-you-mean: walk var_scope looking for the
+                // closest name by edit distance; suggest it if the
+                // distance is small enough to plausibly be a typo.
+                const char *suggestion = find_similar_name(tok);
+                if (suggestion)
+                    error_tok(tok,
+                              "undefined variable '%.*s'; did you mean '%s'?",
+                              tok->len, tok->loc, suggestion);
+                else
+                    error_tok(tok, "undefined variable '%.*s'",
+                              tok->len, tok->loc);
             }
         }
         var->is_used = 1;

@@ -335,7 +335,10 @@ completa de tests con
   error. Saltamos al siguiente punto de sincronización (`;` o `}`)
   y reunimos hasta 20 errores por invocación antes de rendirnos.
   La granularidad es deliberadamente gruesa: un error dentro de un
-  bloque sigue saliendo de la declaración que lo contiene.
+  bloque sigue saliendo de la declaración que lo contiene. Ante
+  `undefined variable`, aicc recorre los bindings visibles por
+  distancia de edición y añade `did you mean '…'?` cuando el
+  candidato más cercano parece un typo plausible.
 - **Diagnósticos**: los errores llevan prefijo
   `path:line:col: error: ...` con la línea fuente ofensora y un `^`
   debajo. Se pinta con color cuando stderr es un TTY (desactivable
