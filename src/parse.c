@@ -1140,7 +1140,8 @@ static Node *declaration(Token **rest, Token *tok) {
                 tok = tok->next;
                 if (ty->kind == TY_ARRAY && ty->array_len == 0) {
                     int n;
-                    if (tok->kind == TK_STR && ty->base->kind == TY_CHAR) {
+                    if (tok->kind == TK_STR &&
+                        ty->base->kind == tok->ty->base->kind) {
                         n = tok->ty->array_len;
                     } else {
                         n = count_brace_elems(tok);
@@ -1291,11 +1292,15 @@ static Node *declaration(Token **rest, Token *tok) {
             error_tok(tok, "brace initializer on unsupported type");
         }
 
-        // `= "literal"` on a char array, or `= L"literal"` on an
-        // int (wchar_t) array — copy the elements into the array.
+        // `= "literal"` on a char array, `= L"…"` / `= U"…"` on an
+        // int-sized array, or `= u"…"` on a short-sized array — copy
+        // elements into the array element-by-element. Elements may
+        // be 1, 2, or 4 bytes wide and are stored little-endian in
+        // the literal buffer.
         if (equal(tok, "=") && tok->next->kind == TK_STR &&
             ty->kind == TY_ARRAY &&
-            (ty->base->kind == TY_CHAR || ty->base->kind == TY_INT) &&
+            (ty->base->kind == TY_CHAR || ty->base->kind == TY_SHORT ||
+             ty->base->kind == TY_INT) &&
             tok->next->ty->base->kind == ty->base->kind) {
             Token *str = tok->next;
             int n = str->ty->array_len;
@@ -1306,24 +1311,29 @@ static Node *declaration(Token **rest, Token *tok) {
             Obj *var = new_lvar(get_ident(ty->name), ty);
             Token *t = ty->name;
             int elem = ty->base->size;
-            for (int k = 0; k < ty->array_len; k++) {
+            int k = 0;
+            while (k < ty->array_len) {
                 Node *elem_node = new_unary(
                     ND_DEREF,
                     new_add(new_var_node(var, t), new_num(k, t), t),
                     t);
                 long c = 0;
                 if (k < n) {
-                    if (elem == 1)
+                    if (elem == 1) {
                         c = (unsigned char)str->str[k];
-                    else
-                        // 4-byte little-endian wide char.
+                    } else if (elem == 2) {
+                        c = (unsigned char)str->str[k * 2]
+                          | ((unsigned char)str->str[k * 2 + 1] << 8);
+                    } else {
                         c = (unsigned char)str->str[k * 4]
                           | ((unsigned char)str->str[k * 4 + 1] << 8)
                           | ((unsigned char)str->str[k * 4 + 2] << 16)
                           | ((unsigned char)str->str[k * 4 + 3] << 24);
+                    }
                 }
                 Node *as = new_binary(ND_ASSIGN, elem_node, new_num(c, t), t);
                 cur = cur->next = new_unary(ND_EXPR_STMT, as, t);
+                k++;
             }
             tok = str->next;
             continue;
@@ -2148,13 +2158,17 @@ static Member *find_member_opt(Type *ty, Token *tok) {
 // Fill a region of var's storage starting at `offset` with the value of
 // the initializer at *tok, according to `ty`. Advances *rest.
 static void gvar_init(Token **rest, Token *tok, Obj *var, Type *ty, int offset) {
-    // `char x[N] = "string"` — byte copy (+ NUL up to N).
-    if (ty->kind == TY_ARRAY && ty->base->kind == TY_CHAR &&
-        tok->kind == TK_STR) {
+    // Array-from-string initialiser — copies element bytes directly
+    // out of the literal buffer. Handles narrow `char x[] = "…"`,
+    // wide `wchar_t x[] = L"…"`, and the u/U prefixes once their base
+    // type matches.
+    if (ty->kind == TY_ARRAY && tok->kind == TK_STR &&
+        ty->base->kind == tok->ty->base->kind) {
         Token *str = tok;
         int n = str->ty->array_len;
-        for (int i = 0; i < ty->array_len && i < n; i++)
-            var->init_data[offset + i] = str->str[i];
+        int elem = ty->base->size;
+        int copy = ty->array_len < n ? ty->array_len : n;
+        memcpy(var->init_data + offset, str->str, copy * elem);
         *rest = str->next;
         return;
     }
@@ -2331,7 +2345,8 @@ static Token *global_variable(Token *tok, Type *basety, VarAttr *attr) {
         // Deduce array length if declared as `T x[] = ...`.
         if (ty->kind == TY_ARRAY && ty->array_len == 0) {
             int n;
-            if (tok->kind == TK_STR && ty->base->kind == TY_CHAR) {
+            if (tok->kind == TK_STR &&
+                ty->base->kind == tok->ty->base->kind) {
                 n = tok->ty->array_len;
             } else {
                 n = count_brace_elems(tok);

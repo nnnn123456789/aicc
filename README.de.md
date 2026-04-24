@@ -103,9 +103,13 @@ optionalem `L`/`U`-Suffix (Suffix erkannt, aber nicht differenziert).
 Zeichenliterale `'a'` inklusive der gebräuchlichen Escapes
 (`\a \b \t \n \v \f \r \0 \\ \' \"`). Stringliterale `"hello\n"`
 werden zu anonymen Globals. Benachbarte Stringliterale werden bereits
-beim Tokenisieren zusammengefügt (`"ab" "cd"` → `"abcd"`). Wide
-Varianten `L'c'` / `L"…"` sind unterstützt — `wchar_t` ist `int`
-(4 Byte), L-Strings belegen einen Codepoint pro 4-Byte-Slot.
+beim Tokenisieren zusammengefügt (`"ab" "cd"` → `"abcd"`). Wide-
+und Unicode-Varianten werden alle unterstützt: `L"…"` / `wchar_t`
+liegt auf `int` (4 Byte), `U"…"` / `char32_t` auf `unsigned int`,
+`u"…"` / `char16_t` auf `unsigned short` (2 Byte), und `u8"…"`
+bleibt schmal. Jeder Codepoint liegt little-endian in einem Slot
+der passenden Breite. Die Zeichenformen `L'c'`, `U'c'`, `u'c'`,
+`u8'c'` werten ebenso zum entsprechenden Codepoint aus.
 
 ### Anweisungen
 

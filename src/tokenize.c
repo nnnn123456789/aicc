@@ -315,13 +315,27 @@ Token *tokenize(char *p) {
             continue;
         }
 
-        // Wide character / string literal `L'c'` / `L"…"`. In aicc
-        // wchar_t is `int` (4 bytes); L-strings are emitted as an
-        // array of int with each code point sitting in a 4-byte
-        // little-endian slot.
-        int wide = 0;
-        if (*p == 'L' && (p[1] == '\'' || p[1] == '"')) {
-            wide = 1;
+        // Wide / UTF character & string literals.
+        //   L'c' / L"…"    wchar_t  (int, 4 bytes)
+        //   U'c' / U"…"    char32_t (unsigned int, 4 bytes)
+        //   u'c' / u"…"    char16_t (unsigned short, 2 bytes)
+        //   u8'c' / u8"…"  UTF-8    (char, 1 byte — C23 for the char form)
+        // Each code point sits in a little-endian slot of the element
+        // size; `ustr_elem` controls both alloc and per-char store width,
+        // `ustr_ty` is the array element type on the resulting TK_STR.
+        int ustr_elem = 1;
+        Type *ustr_ty = ty_char;
+        if ((*p == 'L' || *p == 'U') && (p[1] == '\'' || p[1] == '"')) {
+            ustr_elem = 4;
+            ustr_ty = (*p == 'L') ? ty_int : ty_uint;
+            p++;
+        } else if (*p == 'u' && p[1] == '8' &&
+                   (p[2] == '\'' || p[2] == '"')) {
+            // u8 — narrow UTF-8
+            p += 2;
+        } else if (*p == 'u' && (p[1] == '\'' || p[1] == '"')) {
+            ustr_elem = 2;
+            ustr_ty = ty_ushort;
             p++;
         }
 
@@ -367,11 +381,11 @@ Token *tokenize(char *p) {
                 q++; len++;
             }
 
-            // For wide strings we allocate (len+1)*4 bytes and
-            // stash each decoded character as a 4-byte LE word;
-            // the trailing 4-byte zero is already zeroed by
-            // calloc.
-            int elem = wide ? 4 : 1;
+            // For wide / UTF strings we allocate (len+1)*elem bytes and
+            // stash each decoded character as a LE word in the first
+            // byte of its slot; the trailing zero element is already
+            // zeroed by calloc.
+            int elem = ustr_elem;
             char *buf = calloc(1, (len + 1) * elem);
             int i = 0;
             for (char *r = start; r != q;) {
@@ -402,7 +416,7 @@ Token *tokenize(char *p) {
             }
 
             cur = cur->next = new_token(TK_STR, p, q + 1);
-            cur->ty  = array_of(wide ? ty_int : ty_char, len + 1);
+            cur->ty  = array_of(ustr_ty, len + 1);
             cur->str = buf;
             cur->at_bol = at_bol; at_bol = 0; cur->line_no = line_no;
             p = q + 1;

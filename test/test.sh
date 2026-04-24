@@ -1074,6 +1074,34 @@ assert_raw 12 '
 int main() { return sizeof(L"hi"); }   // 3 wide chars * 4 bytes
 '
 
+# UTF-8 / UTF-16 / UTF-32 prefixes: u8 narrow, u → 2-byte elements
+# (char16_t / unsigned short), U → 4-byte elements (char32_t /
+# unsigned int).
+assert_raw 3 '
+int main() { return sizeof(u8"hi"); }
+'
+assert_raw 6 '
+int main() { return sizeof(u"hi"); }
+'
+assert_raw 12 '
+int main() { return sizeof(U"hi"); }
+'
+assert_raw 209 '
+int main() {
+    unsigned short s[] = u"hi";
+    return s[0] + s[1];
+}
+'
+assert_raw 209 '
+int main() {
+    unsigned int s[] = U"hi";
+    return s[0] + s[1];
+}
+'
+assert_raw 104 '
+int main() { return u8"hi"[0]; }
+'
+
 # Compiler-builtin macros: parse and return sensible values so
 # feature-detecting code doesn't fall over.
 assert_raw 42 '

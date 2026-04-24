@@ -104,8 +104,12 @@ makes them `float`. Character literals `'a'` including the common
 escapes (`\a \b \t \n \v \f \r \0 \\ \' \"`). String literals
 `"hello\n"` become anonymous globals. Adjacent string literals are
 concatenated at tokenisation time (`"ab" "cd"` → `"abcd"`). Wide
-variants `L'c'` / `L"…"` are supported — `wchar_t` is `int` (4
-bytes) and L-strings are encoded one code point per 4-byte slot.
+and Unicode-prefixed variants are all supported — `L"…"` /
+`wchar_t` map to `int` (4 bytes), `U"…"` / `char32_t` to
+`unsigned int`, `u"…"` / `char16_t` to `unsigned short` (2 bytes),
+and `u8"…"` stays narrow. Each code point sits little-endian in a
+slot of the appropriate width. The character forms `L'c'`, `U'c'`,
+`u'c'`, `u8'c'` likewise evaluate to the corresponding code point.
 
 ### Statements
 
