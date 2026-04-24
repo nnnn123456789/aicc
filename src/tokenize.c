@@ -263,17 +263,44 @@ Token *tokenize(char *p) {
             (*p == '.' && isdigit((unsigned char)p[1]))) {
             char *q = p;
 
-            // GCC-style binary literal: 0b / 0B prefix.
-            if (*p == '0' && (p[1] == 'b' || p[1] == 'B') &&
-                (p[2] == '0' || p[2] == '1')) {
-                p += 2;
-                long val = 0;
-                while (*p == '0' || *p == '1') {
-                    val = val * 2 + (*p - '0');
-                    p++;
+            // Collect the number span into a scratch buffer with C23
+            // digit separators (apostrophes between digits) stripped,
+            // so strtol / strtod see a plain literal. alnum picks up
+            // prefix letters (0x / 0b), suffixes (l/L/u/U/f/F), and
+            // exponent marks (e/E/p/P). `+` / `-` are kept only when
+            // they follow an exponent mark.
+            char scratch[128];
+            int si = 0;
+            char *src = p;
+            while (*src) {
+                char c = *src;
+                int is_num_char = isalnum((unsigned char)c) || c == '.';
+                int is_exp_sign = (c == '+' || c == '-') && si > 0 &&
+                    (scratch[si-1] == 'e' || scratch[si-1] == 'E' ||
+                     scratch[si-1] == 'p' || scratch[si-1] == 'P');
+                if (is_num_char || is_exp_sign) {
+                    if (si < 127) scratch[si++] = c;
+                    src++;
+                } else if (c == '\'' && si > 0 &&
+                           isalnum((unsigned char)src[1])) {
+                    src++;  // C23 digit separator — skip
+                } else {
+                    break;
                 }
-                while (*p == 'l' || *p == 'L' ||
-                       *p == 'u' || *p == 'U') p++;
+            }
+            scratch[si] = 0;
+            p = src;
+
+            // GCC-style binary literal: 0b / 0B prefix.
+            if (si > 2 && scratch[0] == '0' &&
+                (scratch[1] == 'b' || scratch[1] == 'B') &&
+                (scratch[2] == '0' || scratch[2] == '1')) {
+                long val = 0;
+                int i = 2;
+                while (scratch[i] == '0' || scratch[i] == '1') {
+                    val = val * 2 + (scratch[i] - '0');
+                    i++;
+                }
                 cur = cur->next = new_token(TK_NUM, q, p);
                 cur->val = val;
                 cur->at_bol = at_bol; at_bol = 0; cur->line_no = line_no;
@@ -284,8 +311,9 @@ Token *tokenize(char *p) {
             // or `e`/`E` exponent after digits. Hex form: `.` or
             // `p`/`P` exponent after `0x…`. Integer 0x… / 0… still
             // goes through strtol.
-            char *probe = p;
-            int hex = (*probe == '0' && (probe[1] == 'x' || probe[1] == 'X'));
+            char *probe = scratch;
+            int hex = (scratch[0] == '0' &&
+                       (scratch[1] == 'x' || scratch[1] == 'X'));
             if (hex) {
                 probe += 2;
                 while (isxdigit((unsigned char)*probe)) probe++;
@@ -297,17 +325,16 @@ Token *tokenize(char *p) {
             else     is_float = (*probe == '.' || *probe == 'e' || *probe == 'E');
 
             if (is_float) {
-                double dval = strtod(p, &p);    // handles 0x…p… too
+                char *end;
+                double dval = strtod(scratch, &end);
                 Type *fty = ty_double;
-                if (*p == 'f' || *p == 'F') { fty = ty_float;  p++; }
-                else if (*p == 'l' || *p == 'L') { /* long double */ p++; }
+                if (*end == 'f' || *end == 'F') fty = ty_float;
                 cur = cur->next = new_token(TK_NUM, q, p);
                 cur->ty = fty;
                 cur->fval = dval;
             } else {
-                long val = strtol(p, &p, 0);
-                while (*p == 'l' || *p == 'L' ||
-                       *p == 'u' || *p == 'U') p++;
+                char *end;
+                long val = strtol(scratch, &end, 0);
                 cur = cur->next = new_token(TK_NUM, q, p);
                 cur->val = val;
             }

@@ -99,7 +99,10 @@ Entiers en décimal, `0x…` hexadécimal, `0…` octal, et `0b…`
 binaire à la GCC, avec suffixes `L` / `U` optionnels (acceptés mais
 non différenciés). Littéraux flottants en décimal (`3.14`, `1e6`)
 et en hexadécimal-avec-exposant (`0x1.8p+2`) ; suffixe `f`/`F`
-pour `float`. Littéraux de caractère `'a'` y compris les
+pour `float`. Les séparateurs de chiffres C23 sont acceptés dans
+tous les littéraux numériques — `1'000'000`, `0xff'ff'ff`,
+`0b1010'1010`, `1'500.0e-3` — les apostrophes sont éliminées à
+la tokenisation. Littéraux de caractère `'a'` y compris les
 échappements courants
 (`\a \b \t \n \v \f \r \0 \\ \' \"`). Les littéraux chaîne
 `"hello\n"` deviennent des globales anonymes. Les littéraux chaîne

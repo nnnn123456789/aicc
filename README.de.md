@@ -100,6 +100,9 @@ Binär `0b…`, mit zusätzlich Fließkommaliterale in Dezimal
 (`3.14`, `1e6`) und hexadezimal-mit-Exponent (`0x1.8p+2`);
 `f`/`F` macht sie zu `float`. Ganzzahlliterale akzeptieren
 optionalem `L`/`U`-Suffix (Suffix erkannt, aber nicht differenziert).
+C23-Ziffern­trenner sind in allen numerischen Literalen erlaubt —
+`1'000'000`, `0xff'ff'ff`, `0b1010'1010`, `1'500.0e-3` — die
+Hochkommas werden beim Tokenisieren verworfen.
 Zeichenliterale `'a'` inklusive der gebräuchlichen Escapes
 (`\a \b \t \n \v \f \r \0 \\ \' \"`). Stringliterale `"hello\n"`
 werden zu anonymen Globals. Benachbarte Stringliterale werden bereits

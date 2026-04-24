@@ -100,7 +100,9 @@ Integer literals in decimal, `0x…` hex, `0…` octal, and GCC-style
 `0b…` binary, with optional `L`/`U` suffixes (accepted but not
 differentiated). Floating-point literals in decimal (`3.14`,
 `1e6`) and hexadecimal-with-exponent (`0x1.8p+2`) forms; `f`/`F`
-makes them `float`. Character literals `'a'` including the common
+makes them `float`. C23 digit separators are accepted in every
+numeric literal — `1'000'000`, `0xff'ff'ff`, `0b1010'1010`,
+`1'500.0e-3` — the apostrophes are stripped at tokenisation. Character literals `'a'` including the common
 escapes (`\a \b \t \n \v \f \r \0 \\ \' \"`). String literals
 `"hello\n"` become anonymous globals. Adjacent string literals are
 concatenated at tokenisation time (`"ab" "cd"` → `"abcd"`). Wide

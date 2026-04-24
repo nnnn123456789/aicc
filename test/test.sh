@@ -1210,6 +1210,18 @@ int f(int x) { return x + 1; }
 int main() { return f(4); }
 '
 
+# C23 digit separators: apostrophes between digits are skipped in
+# decimal, hex, binary, and floating-point literals.
+assert 123 'return 1'"'"'23;'
+assert 255 'return 0xff'"'"'ff - 0xff'"'"'00;'
+assert 10 'return 0b1010'"'"'1010 - 0b1010'"'"'0000;'
+assert_raw 40 '
+int main() { int x = 1'"'"'000'"'"'000; return x / 25000; }
+'
+assert_raw 3 '
+int main() { return (int)(1'"'"'500.0e-3 + 1.5); }
+'
+
 # GCC-style binary literal, hex float, range designator in array
 # initializer all parse together.
 assert_raw 25 '

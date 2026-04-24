@@ -100,7 +100,11 @@ Literales enteros en decimal, `0x…` hex, `0…` octal y `0b…`
 binario (extensión GCC); literales de punto flotante en decimal
 (`3.14`, `1e6`) y hexadecimal-con-exponente (`0x1.8p+2`); el
 sufijo `f`/`F` los hace `float`. Los enteros aceptan sufijos
-`L`/`U` opcionales (aceptados pero sin diferenciación). Literales de
+`L`/`U` opcionales (aceptados pero sin diferenciación). Los
+separadores de dígitos de C23 se aceptan en todos los literales
+numéricos — `1'000'000`, `0xff'ff'ff`, `0b1010'1010`,
+`1'500.0e-3` — las comillas simples se descartan en la
+tokenización. Literales de
 carácter `'a'` con los escapes comunes (`\a \b \t \n \v \f \r \0 \\ \' \"`).
 Los literales de cadena `"hello\n"` pasan a ser globales anónimos.
 Los literales de cadena adyacentes se concatenan en el análisis léxico
