@@ -1224,6 +1224,41 @@ int kr_fd(x, y)
 int main() { return kr_fd(6.25, 7.0); }
 '
 
+# Complex declarators — pointer-to-array, pointer-to-fn-returning-
+# pointer, function returning pointer.
+assert_raw 6 '
+int main() {
+    int arr[3] = {1, 2, 3};
+    int (*p)[3] = &arr;
+    return (*p)[0] + (*p)[1] + (*p)[2];
+}
+'
+assert_raw 42 '
+int forty_two() { return 42; }
+int *next;          // just to shift scope
+int main() {
+    int (*fp)();    // pointer to function returning int
+    fp = forty_two;
+    return fp();
+}
+'
+assert_raw 55 '
+int *ret_ptr(int *p) { return p + 1; }
+int main() {
+    int buf[3] = {10, 55, 99};
+    int *(*fp)(int *) = ret_ptr;
+    return *fp(buf);
+}
+'
+assert_raw 7 '
+int vals[3] = {3, 4, 7};
+int (*pick())[3] { return &vals; }
+int main() {
+    int (*p)[3] = pick();
+    return (*p)[2];
+}
+'
+
 # __attribute__((...)) — consumed but otherwise ignored. Catches
 # vendor-header decorations that would otherwise fail to parse.
 assert_raw 72 '

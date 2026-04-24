@@ -2049,8 +2049,20 @@ static void create_param_lvars(Type *params) {
 
 // Lookahead: after consuming the declspec, decide whether the rest of
 // the declaration is a function definition or a global variable decl.
+// We only care about the *identifier's* trailing `(` — any chain of
+// `*` prefixes and `(` / `*` inside grouping parens in front of the
+// identifier just carry us closer to it. Legitimate forms this catches:
+//
+//   name(                        plain function
+//   *name(                       prefix-pointer (name is still the ident)
+//   (*name)(                     pointer-to-function — NOT a fn def
+//                                (ident's following char is `)` here)
+//   (*name())[3]                 function returning pointer to array
+//
+// The predicate is conservative: any declarator whose identifier is
+// immediately followed by `(` is treated as a function definition.
 static int is_function(Token *tok) {
-    while (equal(tok, "*")) tok = tok->next;
+    while (equal(tok, "*") || equal(tok, "(")) tok = tok->next;
     if (tok->kind != TK_IDENT) return 0;
     return equal(tok->next, "(");
 }

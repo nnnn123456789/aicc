@@ -206,7 +206,10 @@ estrecho declarado desde el mismo registro.
 
 Los punteros a función funcionan de principio a fin:
 `int (*fp)(int, int) = add; fp(1, 2);`. Los arreglos de punteros a
-función también.
+función también. Los declaradores complejos se componen:
+`int (*p)[3]` (puntero a arreglo), `int *(*fp)(int *)` (puntero a
+función que devuelve un puntero) e incluso `int (*pick())[3]`
+(función que devuelve puntero a arreglo) — todos parsean y corren.
 
 ### Preprocesador
 

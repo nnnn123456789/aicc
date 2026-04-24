@@ -205,7 +205,11 @@ whatever it declared, and the callee reads the narrow slot back
 out of the wider register.
 
 Function pointers work end-to-end: `int (*fp)(int, int) = add;
-fp(1, 2);`. Arrays of function pointers are fine too.
+fp(1, 2);`. Arrays of function pointers are fine too. Complex
+declarators compose: `int (*p)[3]` (pointer to array), `int
+*(*fp)(int *)` (pointer to function returning pointer), and even
+`int (*pick())[3]` (function returning pointer to array) all
+parse and run.
 
 ### Preprocessor
 

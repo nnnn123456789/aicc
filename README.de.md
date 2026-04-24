@@ -204,6 +204,10 @@ deklarierten schmalen Typ aus demselben Register wieder heraus.
 
 Funktionszeiger funktionieren durchgängig:
 `int (*fp)(int, int) = add; fp(1, 2);`. Auch Arrays aus Funktionszeigern.
+Komplexe Declarators lassen sich schachteln: `int (*p)[3]`
+(Zeiger auf Array), `int *(*fp)(int *)` (Zeiger auf Funktion, die
+einen Zeiger zurückgibt), sogar `int (*pick())[3]` (Funktion, die
+einen Zeiger auf Array zurückgibt) — alle parsen und laufen.
 
 ### Präprozessor
 

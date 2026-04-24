@@ -204,7 +204,11 @@ les promotions par défaut à l'appel (char/short → int, float →
 double) remplissent le registre, et l'appelé relit son type étroit
 déclaré depuis ce même registre.
 
-Les pointeurs de fonction fonctionnent de bout en bout :
+Les pointeurs de fonction fonctionnent de bout en bout et les
+déclarateurs complexes se composent (`int (*p)[3]`, `int
+*(*fp)(int *)`, `int (*pick())[3]` — pointeur sur tableau,
+pointeur sur fonction renvoyant un pointeur, fonction renvoyant
+un pointeur sur tableau — tous analysent et s'exécutent) :
 `int (*fp)(int, int) = add; fp(1, 2);`. Les tableaux de pointeurs de
 fonction aussi.
 
