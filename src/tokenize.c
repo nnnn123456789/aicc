@@ -67,14 +67,16 @@ static int line_length(char *start) {
     return n;
 }
 
-void error_tok(Token *tok, char *fmt, ...) {
-    va_list ap;
-    va_start(ap, fmt);
+int warn_unused_variable = 0;
+int warn_error           = 0;
+int had_warning          = 0;
 
-    // Compute the column by walking back to the start of the token's
-    // line. For tokens that came from an include (so they don't live
-    // in current_input), we still use tok->loc — the pointed-to buffer
-    // is kept alive by the parser.
+// Shared core for error_tok / warn_tok. `severity` is either "error"
+// or "warning"; colour is picked to match. If `fatal` is non-zero we
+// exit at the end; otherwise we return. `had_warning` is bumped on
+// every warning so the driver can honour -Werror at the end.
+static void report_tok(Token *tok, int fatal, const char *severity,
+                       const char *colour, char *fmt, va_list ap) {
     int col = 0;
     char *ls = NULL;
     if (tok->loc) {
@@ -92,18 +94,35 @@ void error_tok(Token *tok, char *fmt, ...) {
         else
             fprintf(stderr, "%s%s:%s ", C_BOLD, tok->file, C_OFF);
     }
-    fprintf(stderr, "%serror:%s ", C_RED, C_OFF);
+    fprintf(stderr, "%s%s:%s ", colour, severity, C_OFF);
     vfprintf(stderr, fmt, ap);
     fprintf(stderr, "\n");
 
-    // Source line + caret. Skip if we can't reliably read the buffer
-    // (e.g. tok->loc is NULL or the line looks broken).
     if (ls && col > 0) {
         int n = line_length(ls);
         fprintf(stderr, "%.*s\n", n, ls);
-        fprintf(stderr, "%*s%s^%s\n", col - 1, "", C_RED, C_OFF);
+        fprintf(stderr, "%*s%s^%s\n", col - 1, "", colour, C_OFF);
     }
-    exit(1);
+    if (fatal) exit(1);
+}
+
+void warn_tok(Token *tok, char *fmt, ...) {
+    had_warning = 1;
+    va_list ap;
+    va_start(ap, fmt);
+    // -Werror promotes every warning into a hard error that exits.
+    if (warn_error)
+        report_tok(tok, 1, "error", C_RED, fmt, ap);
+    else
+        report_tok(tok, 0, "warning", C_CYAN, fmt, ap);
+    va_end(ap);
+}
+
+void error_tok(Token *tok, char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    report_tok(tok, 1, "error", C_RED, fmt, ap);
+    va_end(ap);
 }
 
 int equal(Token *tok, char *s) {

@@ -1833,6 +1833,56 @@ else
 fi
 rm -rf tmp_incdir tmp_cli.s tmp_cli
 
+# -Wunused-variable: a named local never referenced emits a warning
+# (non-fatal). -Werror upgrades that warning to an error.
+if "$AICC" -Wunused-variable -e 'int main() { int unused = 5; return 0; }' \
+       > /dev/null 2> tmp_warn.txt \
+    && grep -q "unused variable 'unused'" tmp_warn.txt; then
+    echo "OK (cli): -Wunused-variable emits warning"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -Wunused-variable emits warning"
+    fail=$((fail+1))
+fi
+rm -f tmp_warn.txt
+
+# -Wunused-variable + -Werror = hard error (non-zero exit).
+if "$AICC" -Wunused-variable -Werror \
+       -e 'int main() { int x = 5; return 0; }' \
+       > /dev/null 2>/dev/null; then
+    echo "FAIL (cli): -Werror did not fail on unused variable"
+    fail=$((fail+1))
+else
+    echo "OK (cli): -Werror promotes to hard failure"
+    pass=$((pass+1))
+fi
+
+# Used variable is silent under -Wunused-variable.
+if "$AICC" -Wunused-variable \
+       -e 'int main() { int a = 5; return a; }' \
+       > /dev/null 2> tmp_warn.txt \
+    && ! grep -q warning tmp_warn.txt; then
+    echo "OK (cli): -Wunused-variable silent on used"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -Wunused-variable silent on used"
+    fail=$((fail+1))
+fi
+rm -f tmp_warn.txt
+
+# Leading-underscore convention opts the local out of the warning.
+if "$AICC" -Wunused-variable \
+       -e 'int main() { int _tmp = 99; return 0; }' \
+       > /dev/null 2> tmp_warn.txt \
+    && ! grep -q warning tmp_warn.txt; then
+    echo "OK (cli): -Wunused-variable skips _prefixed names"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -Wunused-variable skips _prefixed names"
+    fail=$((fail+1))
+fi
+rm -f tmp_warn.txt
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

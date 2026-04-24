@@ -333,8 +333,11 @@ zudem die volle Testsuite, wenn sie mit
 - **Diagnosen**: Fehler haben das Präfix `path:line:col: error: ...`,
   mit der fehlerhaften Quellzeile und einem `^`-Caret darunter.
   Farbcodes werden gesetzt, wenn stderr ein TTY ist (mit
-  `NO_COLOR=1` unterdrückbar). Weiterhin kein `-Werror` und kein
-  Warnungs-Framework.
+  `NO_COLOR=1` unterdrückbar). Ein kleines Warn-Framework ist
+  verdrahtet: `-Wunused-variable` (in `-Wall` enthalten) warnt bei
+  benannten Locals, die nie gelesen werden; `-Wno-unused-variable`
+  schaltet es aus; `-Werror` befördert Warnungen zu harten Fehlern.
+  Namen, die mit `_` beginnen, sind ausgenommen („weiß ich"-Konvention).
 
 ---
 

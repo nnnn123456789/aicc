@@ -334,8 +334,11 @@ when plugged into `AICC=./stage2/aicc ./test/test.sh`.
 - **Diagnostics**: errors include `path:line:col: error: ...` with
   the offending source line echoed and a `^` caret underneath.
   Colour is applied to the header and caret when stderr is a TTY
-  (and suppressed by `NO_COLOR=1`). There is still no `-Werror`
-  and no warnings framework.
+  (and suppressed by `NO_COLOR=1`). A small warnings framework is
+  wired up: `-Wunused-variable` (included in `-Wall`) warns on named
+  locals that are never read; `-Wno-unused-variable` disables it;
+  `-Werror` promotes warnings into hard errors. Names starting with
+  `_` are exempt (the "I know this is unused" convention).
 
 ---
 

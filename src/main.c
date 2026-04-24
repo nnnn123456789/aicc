@@ -172,7 +172,20 @@ int main(int argc, char **argv) {
             // Accepted and ignored — aicc tracks C11 semantics
             // regardless of the requested flavour.
             i++;
-        } else if (!strncmp(a, "-W", 2) ||   // -Wall / -Werror / -Wno-unused
+        } else if (!strcmp(a, "-Wall")) {
+            // Umbrella: enable all warnings aicc knows how to emit.
+            warn_unused_variable = 1;
+            i++;
+        } else if (!strcmp(a, "-Wunused-variable")) {
+            warn_unused_variable = 1;
+            i++;
+        } else if (!strcmp(a, "-Wno-unused-variable")) {
+            warn_unused_variable = 0;
+            i++;
+        } else if (!strcmp(a, "-Werror")) {
+            warn_error = 1;
+            i++;
+        } else if (!strncmp(a, "-W", 2) ||   // all other -W… stay Makefile-noise
                    !strncmp(a, "-f", 2) ||   // -fno-common / -fomit-frame-pointer
                    !strncmp(a, "-O", 2) ||   // -O0 / -O2 / -Os
                    !strcmp(a, "-g")    ||

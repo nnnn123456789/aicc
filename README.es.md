@@ -337,8 +337,11 @@ completa de tests con
 - **Diagnósticos**: los errores llevan prefijo
   `path:line:col: error: ...` con la línea fuente ofensora y un `^`
   debajo. Se pinta con color cuando stderr es un TTY (desactivable
-  con `NO_COLOR=1`). Sigue sin haber `-Werror` ni framework de
-  advertencias.
+  con `NO_COLOR=1`). Hay un pequeño framework de advertencias:
+  `-Wunused-variable` (incluido en `-Wall`) avisa sobre locales con
+  nombre que nunca se leen; `-Wno-unused-variable` lo apaga;
+  `-Werror` convierte las advertencias en errores duros. Los nombres
+  que empiezan por `_` quedan exentos (convención «ya lo sé»).
 
 ---
 

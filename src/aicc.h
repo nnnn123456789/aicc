@@ -43,6 +43,14 @@ struct Token {
 void error(char *fmt, ...);
 void error_at(char *loc, char *fmt, ...);
 void error_tok(Token *tok, char *fmt, ...);
+void warn_tok(Token *tok, char *fmt, ...);
+
+// Warning flags. Configured by main.c via -W… command-line flags and
+// consulted throughout parse / codegen when deciding whether to emit
+// a given diagnostic.
+extern int warn_unused_variable;
+extern int warn_error;          // -Werror: promotes warnings to errors
+extern int had_warning;         // 1 if any warning was ever emitted
 
 int equal(Token *tok, char *s);
 Token *skip(Token *tok, char *s);
@@ -124,10 +132,15 @@ struct Obj {
     Obj *next;
     char *name;
     Type *ty;
+    Token *name_tok;    // declarator's identifier token; used for
+                         // diagnostics (warnings, etc.). May be NULL
+                         // for compiler-synthesised anon/statics.
     int is_local;     // local var vs global var
+    int is_used;      // referenced somewhere in the body
 
     // local var
     int offset;
+    int is_param;     // 1 iff this local came from a function parameter
 
     // global var / function
     int is_function;

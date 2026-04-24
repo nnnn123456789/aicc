@@ -118,6 +118,7 @@ static Obj *new_var(char *name, Type *ty) {
 static Obj *new_lvar(char *name, Type *ty) {
     Obj *v = new_var(name, ty);
     v->is_local = 1;
+    v->name_tok = ty->name;
     v->next = locals;
     locals = v;
     push_var_scope(name, v);
@@ -1996,6 +1997,7 @@ static Node *primary(Token **rest, Token *tok) {
                 error_tok(tok, "undefined variable '%.*s'", tok->len, tok->loc);
             }
         }
+        var->is_used = 1;
         Token *ident = tok;
         *rest = tok->next;
         return new_var_node(var, ident);
@@ -2044,7 +2046,9 @@ static void create_param_lvars(Type *params) {
     if (!params) return;
     create_param_lvars(params->next);
     char *name = params->name ? get_ident(params->name) : new_unique_name();
-    new_lvar(name, params);
+    Obj *p = new_lvar(name, params);
+    p->is_param = 1;
+    p->name_tok = params->name;
 }
 
 // Lookahead: after consuming the declspec, decide whether the rest of
@@ -2147,6 +2151,21 @@ static Token *function(Token *tok, Type *basety, VarAttr *attr) {
     fn->locals = locals;
     assign_lvar_offsets(fn);
     resolve_goto_labels();
+
+    // -Wunused-variable: warn about named locals that were never
+    // referenced. Skip parameters (those live for the call even if
+    // ignored), compiler-synthesised anonymous locals (no name_tok),
+    // and names that start with '_' (the long-standing "I know this
+    // is unused" convention).
+    if (warn_unused_variable) {
+        for (Obj *v = fn->locals; v; v = v->next) {
+            if (v->is_used) continue;
+            if (v->is_param) continue;
+            if (!v->name_tok) continue;
+            if (v->name && v->name[0] == '_') continue;
+            warn_tok(v->name_tok, "unused variable '%s'", v->name);
+        }
+    }
 
     current_func_name = NULL;
 
