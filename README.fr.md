@@ -314,7 +314,8 @@ aussi toute la suite de 305 tests avec
 - **Récupération d'erreurs** : la première erreur est fatale.
 - **Diagnostics** : les erreurs incluent `path:line:col: error: ...`
   avec la ligne source fautive ré-affichée et un `^` en dessous.
-  Pas de `-Werror` et pas d'avertissements.
+  Couleur appliquée quand stderr est un TTY (désactivable avec
+  `NO_COLOR=1`). Pas de `-Werror` et pas d'avertissements.
 
 ---
 

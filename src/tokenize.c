@@ -1,5 +1,22 @@
 #include "aicc.h"
 #include <errno.h>
+#include <unistd.h>
+
+// ANSI colour escapes, suppressed when stderr isn't a TTY or the
+// NO_COLOR env var is set (see https://no-color.org). Used by the
+// error / note output below to highlight severity and location.
+static int want_color(void) {
+    static int cached = -1;
+    if (cached == -1) {
+        char *no = getenv("NO_COLOR");
+        cached = (no && *no) ? 0 : isatty(2);
+    }
+    return cached;
+}
+#define C_RED   (want_color() ? "\033[31;1m" : "")
+#define C_CYAN  (want_color() ? "\033[36;1m" : "")
+#define C_BOLD  (want_color() ? "\033[1m"     : "")
+#define C_OFF   (want_color() ? "\033[0m"     : "")
 
 static char *current_input;
 
@@ -67,13 +84,15 @@ void error_tok(Token *tok, char *fmt, ...) {
 
     if (tok->file) {
         if (tok->line_no && col)
-            fprintf(stderr, "%s:%d:%d: ", tok->file, tok->line_no, col);
+            fprintf(stderr, "%s%s:%d:%d:%s ",
+                    C_BOLD, tok->file, tok->line_no, col, C_OFF);
         else if (tok->line_no)
-            fprintf(stderr, "%s:%d: ", tok->file, tok->line_no);
+            fprintf(stderr, "%s%s:%d:%s ",
+                    C_BOLD, tok->file, tok->line_no, C_OFF);
         else
-            fprintf(stderr, "%s: ", tok->file);
+            fprintf(stderr, "%s%s:%s ", C_BOLD, tok->file, C_OFF);
     }
-    fprintf(stderr, "error: ");
+    fprintf(stderr, "%serror:%s ", C_RED, C_OFF);
     vfprintf(stderr, fmt, ap);
     fprintf(stderr, "\n");
 
@@ -82,7 +101,7 @@ void error_tok(Token *tok, char *fmt, ...) {
     if (ls && col > 0) {
         int n = line_length(ls);
         fprintf(stderr, "%.*s\n", n, ls);
-        fprintf(stderr, "%*s^\n", col - 1, "");
+        fprintf(stderr, "%*s%s^%s\n", col - 1, "", C_RED, C_OFF);
     }
     exit(1);
 }

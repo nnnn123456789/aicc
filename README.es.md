@@ -313,7 +313,9 @@ completa de 305 tests con
 - **Recuperación de errores**: el primer error es fatal.
 - **Diagnósticos**: los errores llevan prefijo
   `path:line:col: error: ...` con la línea fuente ofensora y un `^`
-  debajo. Sigue sin haber `-Werror` ni framework de advertencias.
+  debajo. Se pinta con color cuando stderr es un TTY (desactivable
+  con `NO_COLOR=1`). Sigue sin haber `-Werror` ni framework de
+  advertencias.
 
 ---
 

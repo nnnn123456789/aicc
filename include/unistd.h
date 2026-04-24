@@ -10,5 +10,6 @@ int   execlp(char *file, char *arg0, ...);
 int   close(int fd);
 int   unlink(char *path);
 int   _exit(int status);
+int   isatty(int fd);
 
 #endif

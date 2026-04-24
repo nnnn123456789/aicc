@@ -307,8 +307,10 @@ zudem die volle 305-Fälle-Testsuite, wenn sie mit
   `lldb`-Breakpoints nach C-Zeile; keine Variablen-/Typ-Info.
 - **Fehlerbehandlung**: der erste Fehler ist fatal.
 - **Diagnosen**: Fehler haben das Präfix `path:line:col: error: ...`,
-  mit der fehlerhaften Quellzeile und einem `^`-Caret darunter. Es
-  gibt weiterhin kein `-Werror` und kein Warnungs-Framework.
+  mit der fehlerhaften Quellzeile und einem `^`-Caret darunter.
+  Farbcodes werden gesetzt, wenn stderr ein TTY ist (mit
+  `NO_COLOR=1` unterdrückbar). Weiterhin kein `-Werror` und kein
+  Warnungs-Framework.
 
 ---
 

@@ -13,4 +13,5 @@ long strtol(char *str, char **end, int base);
 double strtod(char *str, char **end);
 int atoi(char *s);
 int mkstemps(char *tmpl, int suffixlen);
+char *getenv(char *name);
 #endif

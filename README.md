@@ -307,8 +307,10 @@ test suite when plugged into `AICC=./stage2/aicc ./test/test.sh`.
   emitted.
 - **Error recovery**: the first error is fatal.
 - **Diagnostics**: errors include `path:line:col: error: ...` with
-  the offending source line echoed and a `^` caret underneath. There
-  is still no `-Werror` and no warnings framework.
+  the offending source line echoed and a `^` caret underneath.
+  Colour is applied to the header and caret when stderr is a TTY
+  (and suppressed by `NO_COLOR=1`). There is still no `-Werror`
+  and no warnings framework.
 
 ---
 
