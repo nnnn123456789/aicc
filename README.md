@@ -81,7 +81,7 @@ A trailing "`-`" for `<file>` reads from stdin.
 | Derived | pointers, arrays (multi-dimensional), function pointers |
 | Aggregates | `struct` and `union` (with tags, forward declarations, recursion like `struct Cell { struct Cell *next; }`, anonymous nested `struct { ... };` / `union { ... };` whose members are reachable directly on the outer aggregate, bit-fields `int x:3;` — read via shift/sign-extend, written via a read-modify-write of the containing storage unit, and flexible array members `T xs[];` at the tail of a struct that contribute 0 bytes to `sizeof`) |
 | Named | `typedef`, `enum` |
-| Qualifiers | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas` (accepted, no behavioural effect); `signed` / `unsigned` with full unsigned semantics — zero-extending loads, `udiv`/`urem`, `lsr` for right shift, and `lo`/`ls`/`hi`/`hs` comparisons, widened with C's usual arithmetic conversions |
+| Qualifiers | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `_Atomic` / `_Atomic(T)` (all accepted, no behavioural effect — aicc is single-threaded so atomics degrade to plain ops); `signed` / `unsigned` with full unsigned semantics — zero-extending loads, `udiv`/`urem`, `lsr` for right shift, and `lo`/`ls`/`hi`/`hs` comparisons, widened with C's usual arithmetic conversions |
 | Storage classes | `static` (file- and function-scope), `extern` |
 | Type specifier combinations | `long long`, `short int`, `int const`, etc. (order-insensitive) |
 
@@ -262,8 +262,9 @@ are supported in macro bodies.
 `include/` contains trimmed-down prototypes for code that calls libc:
 
 ```
-ctype.h   errno.h   inttypes.h   math.h    stdarg.h   stdbool.h
-stddef.h  stdint.h  stdio.h      stdlib.h   string.h    sys/wait.h  time.h  unistd.h
+ctype.h   errno.h   inttypes.h   math.h      stdarg.h     stdatomic.h
+stdbool.h stddef.h  stdint.h     stdio.h     stdlib.h     string.h
+sys/wait.h time.h   unistd.h
 ```
 
 These are not full C99 headers — they declare only the handful of

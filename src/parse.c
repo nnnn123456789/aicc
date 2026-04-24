@@ -577,6 +577,7 @@ static int is_typename(Token *tok) {
         equal(tok, "restrict") || equal(tok, "inline") ||
         equal(tok, "_Noreturn") || equal(tok, "_Thread_local") ||
         equal(tok, "_Alignas") || equal(tok, "typeof") ||
+        equal(tok, "__typeof__") || equal(tok, "_Atomic") ||
         equal(tok, "signed") || equal(tok, "unsigned") ||
         equal(tok, "struct") || equal(tok, "union") || equal(tok, "enum") ||
         equal(tok, "typedef") || equal(tok, "static") || equal(tok, "extern"))
@@ -640,6 +641,18 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
             tok = tok->next;
             continue;
         }
+        if (equal(tok, "_Atomic")) {
+            // `_Atomic` with no parens is a bare qualifier: ignore.
+            // `_Atomic(T)` is a type specifier: parse T and return it.
+            if (equal(tok->next, "(")) {
+                Token *lp = tok->next;
+                Type *ty = typename(&tok, lp->next);
+                *rest = skip(tok, ")");
+                return ty;
+            }
+            tok = tok->next;
+            continue;
+        }
         if (equal(tok, "_Alignas")) {
             tok = skip(tok->next, "(");
             // Either a type-name or a constant integer expression;
@@ -661,7 +674,7 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
         *rest = tok->next;
         return td;
     }
-    if (equal(tok, "typeof")) {
+    if (equal(tok, "typeof") || equal(tok, "__typeof__")) {
         Token *lp = skip(tok->next, "(");
         Type *ty;
         if (is_typename(lp)) {
@@ -702,7 +715,7 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
            equal(tok, "int")  || equal(tok, "long") ||
            equal(tok, "_Bool") ||
            equal(tok, "const") || equal(tok, "volatile") ||
-           equal(tok, "restrict") ||
+           equal(tok, "restrict") || equal(tok, "_Atomic") ||
            equal(tok, "signed") || equal(tok, "unsigned")) {
         if      (equal(tok, "char"))  counter += SPEC_CHAR;
         else if (equal(tok, "short")) counter += SPEC_SHORT;
@@ -1008,7 +1021,7 @@ static Type *declarator(Token **rest, Token *tok, Type *ty) {
         tok = tok->next;
         // Pointer-type qualifiers after `*` are accepted and ignored.
         while (equal(tok, "const") || equal(tok, "volatile") ||
-               equal(tok, "restrict"))
+               equal(tok, "restrict") || equal(tok, "_Atomic"))
             tok = tok->next;
     }
     tok = skip_attribute(tok);
@@ -1041,7 +1054,7 @@ static Type *abstract_declarator(Token **rest, Token *tok, Type *ty) {
         tok = tok->next;
         // Pointer-type qualifiers after `*` are accepted and ignored.
         while (equal(tok, "const") || equal(tok, "volatile") ||
-               equal(tok, "restrict"))
+               equal(tok, "restrict") || equal(tok, "_Atomic"))
             tok = tok->next;
     }
 
@@ -1065,7 +1078,7 @@ static Type *maybe_named_declarator(Token **rest, Token *tok, Type *ty) {
         tok = tok->next;
         // Pointer-type qualifiers after `*` are accepted and ignored.
         while (equal(tok, "const") || equal(tok, "volatile") ||
-               equal(tok, "restrict"))
+               equal(tok, "restrict") || equal(tok, "_Atomic"))
             tok = tok->next;
     }
 

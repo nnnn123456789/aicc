@@ -79,7 +79,7 @@ Un «`-`» en lugar de `<file>` lee desde la entrada estándar.
 | Derivados | punteros, arreglos (multidimensionales), punteros a función |
 | Agregados | `struct` y `union` (con etiquetas, declaraciones adelantadas, recursión tipo `struct Cell { struct Cell *next; }`, `struct { ... };` / `union { ... };` anidados anónimos cuyos miembros se alcanzan directamente en el agregado exterior, campos de bits `int x:3;` — lectura vía desplazamiento + extensión de signo, escritura vía read-modify-write de la unidad de almacenamiento, y miembros de arreglo flexible `T xs[];` al final de un struct que aportan 0 bytes a `sizeof`) |
 | Con nombre | `typedef`, `enum` |
-| Cualificadores | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas` (aceptados, sin efecto); `signed` / `unsigned` con semántica unsigned completa — cargas con extensión a cero, `udiv`/`urem`, `lsr` para el desplazamiento a la derecha, comparaciones `lo`/`ls`/`hi`/`hs`, ensanchadas según las conversiones aritméticas usuales de C |
+| Cualificadores | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `_Atomic` / `_Atomic(T)` (todos aceptados, sin efecto — aicc es monohilo y los atómicos degeneran en operaciones ordinarias); `signed` / `unsigned` con semántica unsigned completa — cargas con extensión a cero, `udiv`/`urem`, `lsr` para el desplazamiento a la derecha, comparaciones `lo`/`ls`/`hi`/`hs`, ensanchadas según las conversiones aritméticas usuales de C |
 | Clases de almacenamiento | `static` (alcance de archivo y de función), `extern` |
 | Combinaciones de especificadores | `long long`, `short int`, `int const`, etc. (orden indiferente) |
 
@@ -264,8 +264,9 @@ lo vuelve a tokenizar) se admiten en el cuerpo del macro.
 libc:
 
 ```
-ctype.h   errno.h   inttypes.h   math.h    stdarg.h   stdbool.h
-stddef.h  stdint.h  stdio.h      stdlib.h   string.h    sys/wait.h  time.h  unistd.h
+ctype.h   errno.h   inttypes.h   math.h      stdarg.h     stdatomic.h
+stdbool.h stddef.h  stdint.h     stdio.h     stdlib.h     string.h
+sys/wait.h time.h   unistd.h
 ```
 
 No son cabeceras C99 completas: solo declaran el puñado de funciones

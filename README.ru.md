@@ -78,7 +78,7 @@ aicc можно было вклинить в существующий скрип
 | Производные | указатели, массивы (многомерные), указатели на функции |
 | Агрегаты | `struct` и `union` (с тегами, предварительными объявлениями, рекурсией вроде `struct Cell { struct Cell *next; }`; анонимные вложенные `struct { ... };` / `union { ... };`, чьи поля доступны напрямую на внешнем агрегате; битовые поля `int x:3;` — чтение через сдвиг + знаковое расширение, запись через read-modify-write хранящей ячейки; гибкий массив в хвосте `T xs[];`, вносящий 0 байт в `sizeof`) |
 | Именованные | `typedef`, `enum` |
-| Квалификаторы | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas` (принимаются, без эффекта); `signed` / `unsigned` с полной беззнаковой семантикой — zero-extending загрузка, `udiv`/`urem`, `lsr` для правого сдвига, сравнения `lo`/`ls`/`hi`/`hs`, расширяются по обычным арифметическим преобразованиям C |
+| Квалификаторы | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `_Atomic` / `_Atomic(T)` (всё принимается, без эффекта — aicc однопоточный, атомарные операции вырождаются в обычные); `signed` / `unsigned` с полной беззнаковой семантикой — zero-extending загрузка, `udiv`/`urem`, `lsr` для правого сдвига, сравнения `lo`/`ls`/`hi`/`hs`, расширяются по обычным арифметическим преобразованиям C |
 | Классы памяти | `static` (файл и функция), `extern` |
 | Комбинации спецификаторов | `long long`, `short int`, `int const` и т. д. (порядок не важен) |
 
@@ -260,8 +260,9 @@ int add(a, b)
 В `include/` лежат урезанные прототипы для кода, вызывающего libc:
 
 ```
-ctype.h   errno.h   inttypes.h   math.h    stdarg.h   stdbool.h
-stddef.h  stdint.h  stdio.h      stdlib.h   string.h    sys/wait.h  time.h  unistd.h
+ctype.h   errno.h   inttypes.h   math.h      stdarg.h     stdatomic.h
+stdbool.h stddef.h  stdint.h     stdio.h     stdlib.h     string.h
+sys/wait.h time.h   unistd.h
 ```
 
 Это не полные C99-заголовки — объявлено только то, что реально

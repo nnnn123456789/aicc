@@ -824,6 +824,28 @@ int main() {
 }
 '
 
+# _Atomic qualifier + <stdatomic.h>
+assert 42 '_Atomic int x = 42; return x;'
+assert 7 '_Atomic(int) x = 7; return x;'
+assert 5 'int x = 3; _Atomic int *p = &x; *p = 5; return x;'
+assert_raw 30 '
+#include <stdatomic.h>
+int main() {
+    atomic_int counter = 10;
+    atomic_store(&counter, 20);
+    atomic_fetch_add(&counter, 10);
+    return atomic_load(&counter);
+}
+'
+assert_raw 1 '
+#include <stdatomic.h>
+int main() {
+    atomic_int x = 5;
+    int expected = 5;
+    return atomic_compare_exchange_strong(&x, &expected, 99);
+}
+'
+
 # union
 assert 4 'union U { int i; char c; }; return sizeof(union U);'
 assert 8 'union U { int i; long l; char c; }; return sizeof(union U);'

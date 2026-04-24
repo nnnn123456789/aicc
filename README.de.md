@@ -78,7 +78,7 @@ Ein „`-`" anstelle von `<file>` liest von stdin.
 | Abgeleitet | Zeiger, Arrays (mehrdimensional), Funktionszeiger |
 | Aggregate | `struct` und `union` (mit Tags, Vorwärtsdeklarationen, Rekursion wie `struct Cell { struct Cell *next; }`, anonym verschachtelte `struct { ... };` / `union { ... };`, deren Felder direkt am äußeren Aggregat erreichbar sind, Bitfelder `int x:3;` — gelesen per Shift + Vorzeichenerweiterung, geschrieben per Read-Modify-Write der Speichereinheit, und Flexible-Array-Members `T xs[];` am Ende eines Structs, die 0 Bytes zu `sizeof` beitragen) |
 | Benannt | `typedef`, `enum` |
-| Qualifizierer | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas` (akzeptiert, ohne Wirkung); `signed` / `unsigned` mit voller Unsigned-Semantik — zero-extending Loads, `udiv`/`urem`, `lsr` beim Rechts-Shift, Vergleiche per `lo`/`ls`/`hi`/`hs`, gewidmet laut C's usual arithmetic conversions |
+| Qualifizierer | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `_Atomic` / `_Atomic(T)` (alle akzeptiert, ohne Wirkung — aicc ist single-threaded, Atomics werden zu normalen Operationen); `signed` / `unsigned` mit voller Unsigned-Semantik — zero-extending Loads, `udiv`/`urem`, `lsr` beim Rechts-Shift, Vergleiche per `lo`/`ls`/`hi`/`hs`, gewidmet laut C's usual arithmetic conversions |
 | Speicherklassen | `static` (Datei- und Funktionsbereich), `extern` |
 | Kombinationen | `long long`, `short int`, `int const` usw. (reihenfolgeunabhängig) |
 
@@ -260,8 +260,9 @@ erneuter Tokenisierung) unterstützt.
 `include/` enthält verschlankte Prototypen für Code, der libc aufruft:
 
 ```
-ctype.h   errno.h   inttypes.h   math.h    stdarg.h   stdbool.h
-stddef.h  stdint.h  stdio.h      stdlib.h   string.h    sys/wait.h  time.h  unistd.h
+ctype.h   errno.h   inttypes.h   math.h      stdarg.h     stdatomic.h
+stdbool.h stddef.h  stdint.h     stdio.h     stdlib.h     string.h
+sys/wait.h time.h   unistd.h
 ```
 
 Das sind keine vollständigen C99-Header — sie deklarieren nur die

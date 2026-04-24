@@ -105,7 +105,7 @@ stdout (مفيد لمراقبة توسيع الماكرو).
 | المشتقة | مؤشرات، مصفوفات (متعددة الأبعاد)، مؤشرات دوال |
 | التجميعية | `struct` و`union` (مع وسوم، وتصريحات أمامية، ورُجوعية من نوع `struct Cell { struct Cell *next; }`، و`struct { ... };` / `union { ... };` مجهولة ومتداخلة يُوصَل إلى أعضائها مباشرةً من التجميعة الخارجية، وحقول البت `int x:3;` — تُقرأ بإزاحة مع توسعة الإشارة، وتُكتب عبر قراءة-تعديل-كتابة لوحدة التخزين، ومصفوفة ذيلية مرنة `T xs[];` تُساهم بـ 0 بايت في `sizeof`) |
 | المسماة | `typedef`، `enum` |
-| المُحدِّدات | `const`، `volatile`، `restrict`، `inline`، `_Noreturn`، `_Thread_local`، `_Alignas` (تُقبَل بلا أثر سلوكي)؛ `signed` / `unsigned` بدلالة unsigned كاملة — تحميل بتمديد الصفر، `udiv`/`urem`، `lsr` للإزاحة اليمنى، مقارنات `lo`/`ls`/`hi`/`hs`، وتُوسَّع وفق التحويلات الحسابية المعتادة في C |
+| المُحدِّدات | `const`، `volatile`، `restrict`، `inline`، `_Noreturn`، `_Thread_local`، `_Alignas`، `_Atomic` / `_Atomic(T)` (جميعها تُقبَل بلا أثر سلوكي — aicc أحادي الخيط فتتحوّل الذرّيّات إلى قراءة/كتابة عادية)؛ `signed` / `unsigned` بدلالة unsigned كاملة — تحميل بتمديد الصفر، `udiv`/`urem`، `lsr` للإزاحة اليمنى، مقارنات `lo`/`ls`/`hi`/`hs`، وتُوسَّع وفق التحويلات الحسابية المعتادة في C |
 | أصناف التخزين | `static` (على مستوى الملف والدالة)، `extern` |
 | تراكيب المحددات | `long long`، `short int`، `int const` … (الترتيب غير مهم) |
 
@@ -281,8 +281,9 @@ C: حسابيّات، مقارنات، `&&`/`||`/`!`، عمليات بتّية،
 </div>
 
 ```
-ctype.h   errno.h   inttypes.h   math.h    stdarg.h   stdbool.h
-stddef.h  stdint.h  stdio.h      stdlib.h   string.h    sys/wait.h  time.h  unistd.h
+ctype.h   errno.h   inttypes.h   math.h      stdarg.h     stdatomic.h
+stdbool.h stddef.h  stdint.h     stdio.h     stdlib.h     string.h
+sys/wait.h time.h   unistd.h
 ```
 
 <div dir="rtl">
