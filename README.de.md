@@ -90,7 +90,10 @@ Ternär `?:`, `sizeof(expr)` und `sizeof(typ)`, `typeof(expr)` und `typeof(typ)`
 
 ### Literale
 
-Ganzzahlliterale in Dezimal, `0x…` Hex und `0…` Oktal, mit
+Ganzzahlliterale in Dezimal, `0x…` Hex, `0…` Oktal und GCC-
+Binär `0b…`, mit zusätzlich Fließkommaliterale in Dezimal
+(`3.14`, `1e6`) und hexadezimal-mit-Exponent (`0x1.8p+2`);
+`f`/`F` macht sie zu `float`. Ganzzahlliterale akzeptieren
 optionalem `L`/`U`-Suffix (Suffix erkannt, aber nicht differenziert).
 Zeichenliterale `'a'` inklusive der gebräuchlichen Escapes
 (`\a \b \t \n \v \f \r \0 \\ \' \"`). Stringliterale `"hello\n"`

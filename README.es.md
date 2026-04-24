@@ -91,7 +91,10 @@ para desreferencia, pre/post `++` y `--`, cada asignación compuesta
 
 ### Literales
 
-Literales enteros en decimal, `0x…` hex y `0…` octal, con sufijos
+Literales enteros en decimal, `0x…` hex, `0…` octal y `0b…`
+binario (extensión GCC); literales de punto flotante en decimal
+(`3.14`, `1e6`) y hexadecimal-con-exponente (`0x1.8p+2`); el
+sufijo `f`/`F` los hace `float`. Los enteros aceptan sufijos
 `L`/`U` opcionales (aceptados pero sin diferenciación). Literales de
 carácter `'a'` con los escapes comunes (`\a \b \t \n \v \f \r \0 \\ \' \"`).
 Los literales de cadena `"hello\n"` pasan a ser globales anónimos.

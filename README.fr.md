@@ -90,9 +90,12 @@ le ternaire `?:`, `sizeof(expr)` et `sizeof(type)`, `typeof(expr)` et `typeof(ty
 
 ### Littéraux
 
-Entiers en décimal, `0x…` hexadécimal, `0…` octal, avec suffixes `L`
-et `U` optionnels (acceptés mais non différenciés). Littéraux de
-caractère `'a'` y compris les échappements courants
+Entiers en décimal, `0x…` hexadécimal, `0…` octal, et `0b…`
+binaire à la GCC, avec suffixes `L` / `U` optionnels (acceptés mais
+non différenciés). Littéraux flottants en décimal (`3.14`, `1e6`)
+et en hexadécimal-avec-exposant (`0x1.8p+2`) ; suffixe `f`/`F`
+pour `float`. Littéraux de caractère `'a'` y compris les
+échappements courants
 (`\a \b \t \n \v \f \r \0 \\ \' \"`). Les littéraux chaîne
 `"hello\n"` deviennent des globales anonymes. Les littéraux chaîne
 adjacents sont concaténés au moment de l'analyse lexicale

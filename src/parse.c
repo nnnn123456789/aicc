@@ -1147,18 +1147,48 @@ static Node *declaration(Token **rest, Token *tok) {
             if (ty->kind == TY_ARRAY) {
                 tok = tok->next->next;
 
-                Node *inits[256];
-                int count = 0;
+                // inits[k] is the init for array index k (NULL ->
+                // zero-initialised). Designator forms `[N]` and
+                // `[LO ... HI]` place the expression at chosen
+                // indices; plain expressions advance a cursor.
+                Node *inits[256] = {0};
+                int max_idx = -1;
+                int cursor = 0;
                 if (!equal(tok, "}")) {
                     for (;;) {
-                        if (count >= 256) error_tok(tok, "too many initializers");
-                        inits[count++] = assign(&tok, tok);
+                        int range_lo = -1, range_hi = -1;
+                        if (equal(tok, "[")) {
+                            int idx = eval(conditional(&tok, tok->next));
+                            if (equal(tok, "...")) {
+                                range_lo = idx;
+                                range_hi = eval(conditional(&tok, tok->next));
+                            }
+                            tok = skip(tok, "]");
+                            tok = skip(tok, "=");
+                            cursor = range_lo >= 0 ? range_lo : idx;
+                        }
+                        Node *val = assign(&tok, tok);
+                        if (range_lo >= 0) {
+                            for (int k = range_lo; k <= range_hi; k++) {
+                                if (k >= 256) error_tok(tok, "array too large");
+                                inits[k] = val;
+                                if (k > max_idx) max_idx = k;
+                            }
+                            cursor = range_hi + 1;
+                        } else {
+                            if (cursor >= 256) error_tok(tok, "array too large");
+                            inits[cursor] = val;
+                            if (cursor > max_idx) max_idx = cursor;
+                            cursor++;
+                        }
+                        if (equal(tok, ",") && equal(tok->next, "}")) tok = tok->next;
                         if (!equal(tok, ",")) break;
                         tok = tok->next;
                     }
                 }
                 tok = skip(tok, "}");
 
+                int count = max_idx + 1;
                 if (ty->array_len == 0) {
                     ty->array_len = count;
                     ty->size = ty->base->size * count;
@@ -1171,7 +1201,8 @@ static Node *declaration(Token **rest, Token *tok) {
                         ND_DEREF,
                         new_add(new_var_node(var, t), new_num(k, t), t),
                         t);
-                    Node *rhs = k < count ? inits[k] : new_num(0, t);
+                    Node *rhs = (k < 256 && inits[k]) ? inits[k]
+                                                      : new_num(0, t);
                     Node *as = new_binary(ND_ASSIGN, elem, rhs, t);
                     cur = cur->next = new_unary(ND_EXPR_STMT, as, t);
                 }
@@ -2108,17 +2139,38 @@ static void gvar_init(Token **rest, Token *tok, Obj *var, Type *ty, int offset) 
         int i = 0;
         if (!equal(tok, "}")) {
             for (;;) {
-                // C99 designator: "[N] =" sets the next index.
+                // C99 designator: "[N] =" sets the next index. The
+                // GCC range form `[LO ... HI] = expr` repeats the
+                // same initialiser across a span of indices.
+                int range_lo = -1, range_hi = -1;
                 if (equal(tok, "[")) {
                     int idx = eval(conditional(&tok, tok->next));
+                    if (equal(tok, "...")) {
+                        range_lo = idx;
+                        range_hi = eval(conditional(&tok, tok->next));
+                    }
                     tok = skip(tok, "]");
                     tok = skip(tok, "=");
-                    i = idx;
+                    i = range_lo >= 0 ? range_lo : idx;
                 }
-                if (i >= ty->array_len)
-                    error_tok(tok, "too many array initializers");
-                gvar_init(&tok, tok, var, elem, offset + i * elem->size);
-                i++;
+                if (range_lo >= 0) {
+                    // Parse the rhs once at the starting index, then
+                    // replay the same initialiser across each slot.
+                    Token *save = tok;
+                    for (int k = range_lo; k <= range_hi; k++) {
+                        if (k >= ty->array_len)
+                            error_tok(tok, "too many array initializers");
+                        Token *rep = save;
+                        gvar_init(&rep, rep, var, elem, offset + k * elem->size);
+                        tok = rep;
+                    }
+                    i = range_hi + 1;
+                } else {
+                    if (i >= ty->array_len)
+                        error_tok(tok, "too many array initializers");
+                    gvar_init(&tok, tok, var, elem, offset + i * elem->size);
+                    i++;
+                }
                 if (equal(tok, ",") && equal(tok->next, "}")) tok = tok->next;
                 if (!equal(tok, ",")) break;
                 tok = tok->next;

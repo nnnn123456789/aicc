@@ -91,11 +91,14 @@ C-style casts `(type)expr`, `a.b`, `a->b`, `a[i]`.
 
 ### Literals
 
-Integer literals in decimal, `0x…` hex, and `0…` octal, with optional
-`L`/`U` suffixes (suffix accepted but not differentiated). Character
-literals `'a'` including the common escapes (`\a \b \t \n \v \f \r \0 \\ \' \"`).
-String literals `"hello\n"` become anonymous globals. Adjacent string
-literals are concatenated at tokenisation time (`"ab" "cd"` → `"abcd"`).
+Integer literals in decimal, `0x…` hex, `0…` octal, and GCC-style
+`0b…` binary, with optional `L`/`U` suffixes (accepted but not
+differentiated). Floating-point literals in decimal (`3.14`,
+`1e6`) and hexadecimal-with-exponent (`0x1.8p+2`) forms; `f`/`F`
+makes them `float`. Character literals `'a'` including the common
+escapes (`\a \b \t \n \v \f \r \0 \\ \' \"`). String literals
+`"hello\n"` become anonymous globals. Adjacent string literals are
+concatenated at tokenisation time (`"ab" "cd"` → `"abcd"`).
 
 ### Statements
 
@@ -116,6 +119,7 @@ for threaded interpreter cores.
 int g = 42;                     // scalar global, evaluated at compile time
 int arr[] = {1, 2, 3};          // array, size deduced
 int a[10] = {[5] = 42};         // designated array initializer
+int r[6] = {[0 ... 4] = 9};     // range designator (GCC extension)
 char msg[] = "hello";           // char array from string literal
 char *tbl[] = {"a", "b", "c"};  // array of string-literal pointers
 struct Point p = {.y = 7, .x = 5};  // designated struct initializer

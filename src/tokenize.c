@@ -234,14 +234,42 @@ Token *tokenize(char *p) {
         if (isdigit((unsigned char)*p) ||
             (*p == '.' && isdigit((unsigned char)p[1]))) {
             char *q = p;
-            // Peek for a floating-point literal: a decimal point or
-            // an exponent after an integer head marks it as a float.
-            // 0x… hex / 0… oct still go through strtol.
+
+            // GCC-style binary literal: 0b / 0B prefix.
+            if (*p == '0' && (p[1] == 'b' || p[1] == 'B') &&
+                (p[2] == '0' || p[2] == '1')) {
+                p += 2;
+                long val = 0;
+                while (*p == '0' || *p == '1') {
+                    val = val * 2 + (*p - '0');
+                    p++;
+                }
+                while (*p == 'l' || *p == 'L' ||
+                       *p == 'u' || *p == 'U') p++;
+                cur = cur->next = new_token(TK_NUM, q, p);
+                cur->val = val;
+                cur->at_bol = at_bol; at_bol = 0; cur->line_no = line_no;
+                continue;
+            }
+
+            // Peek for a floating-point literal. Decimal form: `.`
+            // or `e`/`E` exponent after digits. Hex form: `.` or
+            // `p`/`P` exponent after `0x…`. Integer 0x… / 0… still
+            // goes through strtol.
             char *probe = p;
-            if (*probe != '0' || (probe[1] != 'x' && probe[1] != 'X'))
+            int hex = (*probe == '0' && (probe[1] == 'x' || probe[1] == 'X'));
+            if (hex) {
+                probe += 2;
+                while (isxdigit((unsigned char)*probe)) probe++;
+            } else {
                 while (isdigit((unsigned char)*probe)) probe++;
-            if (*probe == '.' || *probe == 'e' || *probe == 'E') {
-                double dval = strtod(p, &p);
+            }
+            int is_float;
+            if (hex) is_float = (*probe == '.' || *probe == 'p' || *probe == 'P');
+            else     is_float = (*probe == '.' || *probe == 'e' || *probe == 'E');
+
+            if (is_float) {
+                double dval = strtod(p, &p);    // handles 0x…p… too
                 Type *fty = ty_double;
                 if (*p == 'f' || *p == 'F') { fty = ty_float;  p++; }
                 else if (*p == 'l' || *p == 'L') { /* long double */ p++; }

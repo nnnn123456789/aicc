@@ -1101,6 +1101,25 @@ int f(int x) { return x + 1; }
 int main() { return f(4); }
 '
 
+# GCC-style binary literal, hex float, range designator in array
+# initializer all parse together.
+assert_raw 25 '
+int main() {
+    int bits = 0b1010;           // 10
+    double d = 0x1.8p+2;         // 1.5 * 2^2 = 6.0
+    int arr[6] = { [0 ... 4] = 9 };  // [5] stays zero
+    return bits + (int)d + arr[2];
+}
+'
+
+# array initializer: positional + designator + range, mixed.
+assert_raw 15 '
+int main() {
+    int a[5] = { [1] = 3, [2 ... 3] = 5, [4] = 2 };
+    return a[0] + a[1] + a[2] + a[3] + a[4];   // 0+3+5+5+2 = 15
+}
+'
+
 # float / double: arithmetic uses fadd/fsub/fmul/fdiv on d0/d1;
 # function args ride in d0-d7 (separate queue from x0-x7); return
 # is in d0. Casts between int and double go through scvtf/fcvtzs.
