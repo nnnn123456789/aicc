@@ -3,7 +3,7 @@
 **他の言語で読む:** [English](README.md) · [中文](README.zh.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md) · 日本語 · [한국어](README.ko.md) · [العربية](README.ar.md)
 
 `arm64-apple-darwin`(Apple Silicon の macOS)をターゲットとする小さな
-C コンパイラで、ゼロから 45 段階にわたって少しずつ積み上げて書かれ
+C コンパイラで、ゼロから ~90 段階にわたって少しずつ積み上げて書かれ
 ている。対応している C のサブセットは、aicc が**自分自身**をコンパ
 イルできる程度に広く、しかも 2 世代の出力が 1 バイトまで一致する。
 
@@ -265,20 +265,19 @@ stage3/aicc  ← stage2/aicc
 
 そして stage 2 と stage 3 のアセンブリを diff する。**1 バイトま
 で一致する** — コンパイラ正当性の古典的な不動点条件だ。セルフホス
-トで得た両バイナリも `AICC=./stage2/aicc ./test/test.sh` で 305 件
+トで得た両バイナリも `AICC=./stage2/aicc ./test/test.sh` で 全
 全テストを通す。
 
 ---
 
 ## aicc が**やらない**こと
 
-- **記憶 / リンケージ**: 初期化子付き `extern` は不可。関数スコー
-  プ static 配列の指定初期化子は不可(位置指定なら可)。
-- **関数**: `inline` なし、入れ子関数なし。(任意サイズの構造体は
-  値渡し・値返しに対応している。)
-- **最適化**: なし。式はすべて push/pop スタック経由。ロード時に
-  64 ビットまで符号拡張、ストア時に切り詰める。コード量は多いが
-  正しい。
+- **関数**: `inline` なし、入れ子関数なし。
+- **最適化**: レジスタアロケータなし——式はすべてスタックの
+  push/pop を経由する。連続する `push(); pop(reg);` を
+  `mov reg, x0` に畳む単一 peephole だけ動く。値はロード時に
+  (符号 or ゼロ)拡張して 64 ビットに揃え、ストア時に切り詰める。
+  コード量は多いが正しい。
 - **デバッグ情報**: 行番号のみ(文ごとに `.file` / `.loc` を出力、
   システムの `as` が Mach-O の `__debug_line` に変換)。`lldb` の
   C 行ブレークポイントには十分。変数・型情報は出力しない。
@@ -293,7 +292,7 @@ stage3/aicc  ← stage2/aicc
 ## プロジェクト構成
 
 ```
-src/           aicc のソース(約 2970 行、.c 6 つ + aicc.h)
+src/           aicc のソース(約 6000 行、.c 6 つ + aicc.h)
   aicc.h         共有宣言:Token / Type / Node / Obj / Relocation
   tokenize.c     字句解析、エスケープ、行頭(BOL)追跡
   preprocess.c   #include / #define / 条件付き、マクロ展開
@@ -321,7 +320,7 @@ Makefile         `make`、`make test`、`make selfhost`、
 
 ## 開発履歴
 
-aicc は約 45 個のインクリメンタルな git コミットで作られている。各
+aicc は約 ~90 個のインクリメンタルな git コミットで作られている。各
 コミットは 1 つのテスト可能な機能(「ステージ」)を追加する。順序
 はおおよそ:整数の `return` → 算術式 → 再帰下降パーサ → 制御フロー
 → 変数 → ポインタ → 配列 → 関数 → 型 → プリプロセッサ → セルフホ

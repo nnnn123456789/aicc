@@ -3,7 +3,7 @@
 **Lire ceci en :** [English](README.md) · [中文](README.zh.md) · Français · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
 
 Un petit compilateur C ciblant `arm64-apple-darwin` (macOS sur Apple
-Silicon), écrit depuis zéro et construit en 45 étapes incrémentales.
+Silicon), écrit depuis zéro et construit en ~90 étapes incrémentales.
 Le sous-ensemble de C pris en charge est suffisamment large pour que
 aicc se compile **lui-même**, octet pour octet identique entre deux
 générations.
@@ -292,22 +292,20 @@ stage3/aicc  ← stage2/aicc
 puis compare l'assembleur de l'étape 2 avec celui de l'étape 3. Ils
 sont **identiques octet pour octet** — le point fixe classique de
 correction du compilateur. Les deux binaires auto-hébergés passent
-aussi toute la suite de 305 tests avec
+aussi toute la suite de tests avec
 `AICC=./stage2/aicc ./test/test.sh`.
 
 ---
 
 ## Ce que aicc **ne fait pas**
 
-- **Stockage / liaison** : pas de `extern` avec initialiseur ; pas
-  de tableaux statiques locaux avec initialiseurs désignés
-  (positionnels OK).
 - **Fonctions** : pas de `inline`, pas de fonctions imbriquées.
-  (Structs de toute taille supportés au passage/retour par valeur.)
-- **Optimisation** : aucune. Chaque expression passe par la pile
-  push/pop ; chaque valeur est étendue en signe à 64 bits au
-  chargement et tronquée au stockage. Le code est volumineux mais
-  correct.
+- **Optimisation** : pas d'allocateur de registres — chaque
+  expression aller-retour via la pile push/pop ; un unique
+  peephole fusionne `push();pop(reg);` quand ils sont adjacents,
+  c'est tout. Les valeurs sont étendues en signe / à zéro à 64
+  bits au chargement et tronquées au stockage. Le code est
+  volumineux mais correct.
 - **Infos de debug** : uniquement les numéros de ligne DWARF
   (directives `.file` / `.loc` par instruction source, que le `as`
   système transforme en table `__debug_line` dans le Mach-O).
@@ -324,7 +322,7 @@ aussi toute la suite de 305 tests avec
 ## Arborescence du projet
 
 ```
-src/           source de aicc (~2970 lignes, 6 .c + aicc.h)
+src/           source de aicc (~6000 lignes, 6 .c + aicc.h)
   aicc.h         déclarations partagées : Token, Type, Node, Obj, Relocation
   tokenize.c     lexeur, échappements, suivi de début de ligne
   preprocess.c   #include / #define / conditionnels, expansion de macros

@@ -3,7 +3,7 @@
 **Lies dies auf:** [English](README.md) · [中文](README.zh.md) · [Français](README.fr.md) · Deutsch · [Español](README.es.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
 
 Ein kleiner C-Compiler für `arm64-apple-darwin` (macOS auf Apple
-Silicon), von Grund auf in 45 aufeinanderfolgenden Stufen geschrieben.
+Silicon), von Grund auf in ~90 aufeinanderfolgenden Stufen geschrieben.
 Die unterstützte C-Teilmenge ist groß genug, dass aicc **sich selbst**
 kompiliert — zwei aufeinanderfolgende Generationen liefern Byte für
 Byte identische Assembly.
@@ -288,21 +288,20 @@ stage3/aicc  ← stage2/aicc
 und vergleicht dann die Assembly von Stufe 2 und Stufe 3. Sie sind
 **byteweise identisch** — der klassische Fixpunkt der
 Compiler-Korrektheit. Beide selbst gehosteten Binaries bestehen
-zudem die volle 305-Fälle-Testsuite, wenn sie mit
+zudem die volle Testsuite, wenn sie mit
 `AICC=./stage2/aicc ./test/test.sh` eingespeist werden.
 
 ---
 
 ## Was aicc **nicht** kann
 
-- **Speicher / Linkage**: kein `extern` mit Initialisierer; keine
-  funktionslokalen statischen Arrays mit benannten Initialisierern
-  (positionell geht).
 - **Funktionen**: kein `inline`, keine verschachtelten Funktionen.
-  (Structs beliebiger Größe per Wert unterstützt.)
-- **Optimierung**: keine. Jeder Ausdruck geht über einen Push/Pop-
-  Stack; jeder Wert wird beim Laden auf 64 Bit vorzeichenerweitert
-  und beim Speichern abgeschnitten. Code ist groß, aber korrekt.
+- **Optimierung**: kein Register-Allocator — jeder Ausdruck läuft
+  über den Push/Pop-Stack; ein einziges Peephole fusioniert
+  aufeinanderfolgendes `push();pop(reg);` zu `mov reg, x0`, das
+  war's. Werte werden beim Laden auf 64 Bit vorzeichen- oder
+  nullextendiert und beim Speichern abgeschnitten. Code ist groß,
+  aber korrekt.
 - **Debug-Info**: nur DWARF-Zeilennummern (`.file` / `.loc` je
   Quellanweisung, die der System-Assembler in eine
   `__debug_line`-Tabelle im Mach-O übersetzt). Genügt für
@@ -319,7 +318,7 @@ zudem die volle 305-Fälle-Testsuite, wenn sie mit
 ## Projektstruktur
 
 ```
-src/           aicc-Quellen (~2970 Zeilen, 6 .c + aicc.h)
+src/           aicc-Quellen (~6000 Zeilen, 6 .c + aicc.h)
   aicc.h         gemeinsame Deklarationen: Token, Type, Node, Obj, Relocation
   tokenize.c     Lexer, Escape-Behandlung, BOL-Tracking
   preprocess.c   #include / #define / Bedingungen, Makroexpansion
@@ -347,7 +346,7 @@ Makefile         `make`, `make test`, `make selfhost`,
 
 ## Entwicklungsverlauf
 
-aicc wurde in rund 45 inkrementellen git-Commits gebaut, jeder Commit
+aicc wurde in rund ~90 inkrementellen git-Commits gebaut, jeder Commit
 fügt ein testbares Feature hinzu (eine „Stufe"). Die Reihenfolge: ein
 integer `return` → Arithmetik → rekursiver Parser → Kontrollfluss →
 Variablen → Zeiger → Arrays → Funktionen → Typen → Präprozessor →

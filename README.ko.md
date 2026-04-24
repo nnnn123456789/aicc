@@ -3,7 +3,7 @@
 **다른 언어로 보기:** [English](README.md) · [中文](README.zh.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · 한국어 · [العربية](README.ar.md)
 
 `arm64-apple-darwin`(Apple Silicon macOS)를 대상으로 하는 작은 C
-컴파일러. 밑바닥부터 45개의 점진적 단계로 쌓아 올렸다. 지원하는 C
+컴파일러. 밑바닥부터 ~90개의 점진적 단계로 쌓아 올렸다. 지원하는 C
 서브셋이 충분히 커서 aicc는 **자기 자신을 컴파일**하며, 두 세대의
 산출물이 바이트 단위로 완전히 일치한다.
 
@@ -269,20 +269,18 @@ stage3/aicc  ← stage2/aicc
 
 그리고 stage 2 와 stage 3 의 어셈블리를 diff 한다. **바이트 단위
 로 일치한다** — 컴파일러 올바름의 고전적 고정점. 셀프 호스트한 두
-바이너리 모두 305 개 전체 테스트를 통과한다:
+바이너리 모두 전체 테스트를 통과한다:
 `AICC=./stage2/aicc ./test/test.sh`.
 
 ---
 
 ## aicc 가 **하지 않는 것**
 
-- **저장/링키지**: 초기화자 있는 `extern` 불가. 함수 스코프
-  static 배열의 지정 초기화자 불가(위치 지정은 가능).
-- **함수**: `inline` 없음, 중첩 함수 없음. (모든 크기의 구조체가
-  값 전달/반환을 지원한다.)
-- **최적화**: 없음. 모든 식이 push/pop 스택을 거친다. 값은
-  로드 시 64비트로 부호 확장되고 저장 시 잘린다. 코드는 크지만
-  정확하다.
+- **함수**: `inline` 없음, 중첩 함수 없음.
+- **최적화**: 레지스터 할당기 없음 — 모든 식이 push/pop 스택을
+  거친다. 연속된 `push(); pop(reg);` 를 `mov reg, x0` 로 접어주는
+  단일 peephole 만 동작한다. 값은 로드 시 (부호 또는 제로)
+  64비트로 확장되고 저장 시 잘린다. 코드는 크지만 정확하다.
 - **디버그 정보**: DWARF 라인 번호만 (문장마다 `.file` / `.loc` 를
   내보내고 시스템 `as` 가 Mach-O 의 `__debug_line` 으로 변환).
   `lldb` 에서 C 줄 기준 breakpoint 에는 충분. 변수/타입 정보는
@@ -298,7 +296,7 @@ stage3/aicc  ← stage2/aicc
 ## 프로젝트 구조
 
 ```
-src/           aicc 소스 (약 2970 줄, .c 6개 + aicc.h)
+src/           aicc 소스 (약 6000 줄, .c 6개 + aicc.h)
   aicc.h         공용 선언: Token, Type, Node, Obj, Relocation
   tokenize.c     렉서, 이스케이프 처리, 행 시작(BOL) 추적
   preprocess.c   #include / #define / 조건부, 매크로 전개
@@ -326,7 +324,7 @@ Makefile         `make`, `make test`, `make selfhost`,
 
 ## 개발 이력
 
-aicc 는 약 45개의 점진적 git 커밋으로 쌓아 올렸다. 각 커밋은 하나
+aicc 는 약 ~90개의 점진적 git 커밋으로 쌓아 올렸다. 각 커밋은 하나
 의 검증 가능한 기능("단계")을 추가한다. 대략의 순서: 정수 `return`
 → 산술 → 재귀 하강 파서 → 제어 흐름 → 변수 → 포인터 → 배열 →
 함수 → 타입 → 전처리기 → 셀프 호스팅. 각 커밋 메시지에는 해당

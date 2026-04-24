@@ -3,7 +3,7 @@
 **阅读语言:** [English](README.md) · 中文 · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
 
 一款面向 `arm64-apple-darwin`(Apple Silicon macOS)的小型 C 编译器,
-从零写起,分 45 个递增阶段构建而成。aicc 支持的 C 子集已经够大,
+从零写起,分 ~90 个递增阶段构建而成。aicc 支持的 C 子集已经够大,
 足以**编译它自己**,且两代产物字节完全一致。
 
 本编译器由人类主导与 AI 助手协作完成,每个阶段一个 git commit,这
@@ -254,19 +254,19 @@ stage3/aicc  ← stage2/aicc
 ```
 
 然后把 stage 2 与 stage 3 的汇编对 diff —— 字节级完全一致,正是
-编译器自举的"定点"标准。两代自举二进制也都能通过完整的 305 个
+编译器自举的"定点"标准。两代自举二进制也都能通过完整的 全部
 测试:`AICC=./stage2/aicc ./test/test.sh`。
 
 ---
 
 ## aicc **不支持**什么
 
-- **存储类 / 链接**: `extern` 不支持带初始化器;函数级静态数组不
-  支持指定初始化器(位置初始化可用)。
 - **函数**: 无 `inline`,无嵌套函数。(任意大小结构体都可以按值传
   参/返回。)
-- **优化**: 无。每个表达式都经过 push/pop 栈;每个值载入时符号扩
-  展为 64 位,存入时再截断。代码体积大但语义正确。
+- **优化**: 没有寄存器分配器——每个表达式都通过 push/pop 栈往返;
+  一个小型 peephole 会把相邻的 `push();pop(reg);` 融合成
+  `mov reg, x0`,仅此而已。载入时按类型符号/零扩展到 64 位,存入
+  时再截断。代码体积大但语义正确。
 - **调试信息**: 只发 DWARF 行号(按语句输出 `.file` / `.loc`,由
   系统 assembler 在 Mach-O 里变成 `__debug_line` 表)。`lldb` 可
   以按 C 行号下断点;但不输出变量/类型信息。
@@ -281,7 +281,7 @@ stage3/aicc  ← stage2/aicc
 ## 项目结构
 
 ```
-src/           aicc 源码(约 2970 行,6 个 .c + aicc.h)
+src/           aicc 源码(约 6000 行,6 个 .c + aicc.h)
   aicc.h         共享声明:Token / Type / Node / Obj / Relocation
   tokenize.c     词法分析,处理转义与行首 BOL 标记
   preprocess.c   #include / #define / 条件编译、宏展开
@@ -308,7 +308,7 @@ Makefile         make / make test / make selfhost / make verify /
 
 ## 开发历程
 
-aicc 是通过大约 45 个增量 git commit 构建出来的,每个 commit 是一
+aicc 是通过~90 个增量 git commit 构建出来的,每个 commit 是一
 个可测试的特性("阶段")。阶段顺序大致是:返回整数 → 算术表达式
 → 递归下降解析器 → 控制流 → 变量 → 指针 → 数组 → 函数 → 类型
 → 预处理器 → 自举。每个阶段的 commit message 说明了它新增的内

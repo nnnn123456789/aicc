@@ -3,7 +3,7 @@
 **Read this in:** English · [中文](README.zh.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
 
 A small C compiler targeting `arm64-apple-darwin` (Apple Silicon macOS),
-written from scratch and built up over 45 incremental stages. aicc
+written from scratch and built up across ~90 incremental stages. aicc
 compiles a useful subset of C — large enough that it compiles **itself**
 byte-for-byte.
 
@@ -288,20 +288,20 @@ stage3/aicc  ← stage2/aicc
 
 and diffs the assembly from stage 2 against stage 3. They are
 byte-for-byte identical — the classic compiler-correctness
-fixed-point. Both self-hosted binaries also pass the full 305-case
-test suite when plugged into `AICC=./stage2/aicc ./test/test.sh`.
+fixed-point. Both self-hosted binaries also pass the full test suite
+when plugged into `AICC=./stage2/aicc ./test/test.sh`.
 
 ---
 
 ## What aicc does **not** do
 
-- **Storage / linkage**: no `extern` with initialiser, no `static`
-  local arrays with designated initialisers (positional works).
-- **Functions**: no `inline`, no nested functions. (Structs of any
-  size can be passed and returned by value.)
-- **Optimisation**: none. Every expression goes through the
-  push/pop stack; every value is sign-extended to 64 bits at load
-  and truncated at store. Code is large but correct.
+- **Functions**: no `inline`, no nested functions.
+- **Optimisation**: no register allocator — every expression
+  round-trips through the push/pop stack. A single peephole
+  fuses `push();pop(reg);` into `mov reg, x0` when they're
+  adjacent, and that's it. Values get sign- or zero-extended to
+  64 bits on load and truncated on store. Code is large but
+  correct.
 - **Debug info**: DWARF line numbers only (`.file` + `.loc`
   directives per source statement, which the system assembler turns
   into a `__debug_line` table in the Mach-O). Enough for `lldb` to
@@ -319,7 +319,7 @@ test suite when plugged into `AICC=./stage2/aicc ./test/test.sh`.
 ## Project layout
 
 ```
-src/           aicc source (about 2970 LOC across 6 .c files + aicc.h)
+src/           aicc source (~6 kLOC across 6 .c files + aicc.h)
   aicc.h         shared declarations: Token, Type, Node, Obj, Relocation
   tokenize.c     byte-level lexer, escape handling, BOL tracking
   preprocess.c   #include / #define / conditionals, macro expansion
@@ -346,15 +346,17 @@ Makefile         `make`, `make test`, `make selfhost`, `make verify`,
 
 ## Development history
 
-aicc was built up in ≈ 45 incremental git commits, each adding one
-testable feature (a "stage"). The stages — visible in `git log` — roughly
-go: integer `return` → arithmetic → recursive descent parser →
-control flow → variables → pointers → arrays → functions → types →
-preprocessor → self-hosting. Each stage's commit message describes
-what it adds and, where relevant, the ABI/assembly tricks it relies on.
+aicc is built up one commit at a time, each adding one testable
+feature (a "stage"). The stages — visible in `git log` — roughly go:
+integer `return` → arithmetic → recursive-descent parser → control
+flow → variables → pointers → arrays → functions → types →
+preprocessor → self-hosting → floats & structs by value → DWARF
+line info → bundled headers → CI. Each stage's commit message
+describes what it adds and, where relevant, the ABI/assembly tricks
+it relies on.
 
 To see the list:
 
 ```sh
-git log --oneline --reverse | head -60
+git log --oneline --reverse
 ```
