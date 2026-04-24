@@ -70,6 +70,13 @@ int equal(Token *tok, char *s);
 Token *skip(Token *tok, char *s);
 Token *tokenize(char *input);
 Token *tokenize_file(char *path);
+
+// Dependency-tracking API used by the -M / -MM / -MD family of
+// command-line flags. Populated by preprocess() as #include resolves
+// filenames.
+void   dep_record(const char *path);
+char **dep_get_paths(int *count);
+int    dep_is_system(const char *path);
 void join_adjacent_strings(Token *tok);
 
 // ----------------------------------------------------------- preprocessor

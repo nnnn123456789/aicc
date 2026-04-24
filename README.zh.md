@@ -58,6 +58,11 @@ cc -o foo foo.o
 ./aicc -E foo.c
 ```
 
+依赖输出走常规的 `-M` 家族:`-M` 打印 Makefile 规则列出所有被
+`#include` 拉进来的文件;`-MM` 去掉系统头;`-MD` 正常编译的同时
+还写一个 `.d` 文件。`-MF <file>` 指定输出路径,`-MT <target>` 改
+规则目标。接到 `make -include .d` 就能做增量构建。
+
 常见的 Makefile 选项 `-std=`、`-Wall`/`-W…`、`-f…`、`-O…`、`-g`、
 `-pipe`、`-pthread`、`-ansi`、`-pedantic`、`-m…`、`-L…`、`-l…`、
 `-Wl,…`、`-S` 都被接受并悄悄丢弃,这样可以直接丢进现有构建脚本。

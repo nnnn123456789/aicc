@@ -2057,6 +2057,42 @@ else
 fi
 rm -f tmp_errs.txt
 
+# -MM dependency generation: emit a Makefile-style rule listing
+# source + non-system headers the file includes.
+mkdir -p tmp_depdir
+cat > tmp_depdir/bundle.h <<'EOF'
+#define ANSWER 42
+EOF
+cat > tmp_depdir/main.c <<'EOF'
+#include "bundle.h"
+int main() { return ANSWER; }
+EOF
+if "$AICC" -MM tmp_depdir/main.c > tmp_dep.txt 2> /dev/null \
+    && grep -q "main.o:" tmp_dep.txt \
+    && grep -q "bundle.h" tmp_dep.txt; then
+    echo "OK (cli): -MM emits deps"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -MM emits deps"
+    fail=$((fail+1))
+fi
+rm -rf tmp_depdir tmp_dep.txt
+
+# -MT overrides the target name in the emitted rule.
+mkdir -p tmp_depdir
+cat > tmp_depdir/x.c <<'EOF'
+int main() { return 0; }
+EOF
+if "$AICC" -MM -MT custom_target tmp_depdir/x.c > tmp_dep.txt 2> /dev/null \
+    && grep -q "^custom_target:" tmp_dep.txt; then
+    echo "OK (cli): -MT overrides target"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): -MT overrides target"
+    fail=$((fail+1))
+fi
+rm -rf tmp_depdir tmp_dep.txt
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -59,6 +59,13 @@ cc -o foo foo.o
 resultante por stdout (útil para inspeccionar expansiones de
 macros).
 
+Generación de dependencias con la familia `-M` habitual: `-M`
+imprime una regla Makefile listando cada archivo traído por
+`#include`; `-MM` excluye cabeceras del sistema; `-MD` compila
+normalmente y *además* escribe un `.d` al lado. `-MF <archivo>`
+cambia la ruta de salida y `-MT <target>` cambia el target.
+Cómodo para `make -include .d` incremental.
+
 Los flags frecuentes de Makefile (`-std=`, `-Wall`/`-W…`, `-f…`,
 `-O…`, `-g`, `-pipe`, `-pthread`, `-ansi`, `-pedantic`, `-m…`,
 `-L…`, `-l…`, `-Wl,…`, `-S`) se aceptan y se descartan sin aviso

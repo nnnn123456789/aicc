@@ -117,6 +117,10 @@ int main(int argc, char **argv) {
     int c_mode = 0;
     int e_mode = 0;     // -E preprocess-only
     int s_mode = 0;     // -S explicit-assembly (already default)
+    int dep_mode = 0;   // 1 = -M (deps to stdout), 2 = -MM (skip sys),
+                        // 3 = -MD (normal compile + write .d).
+    const char *dep_file = NULL;   // -MF <file>
+    const char *dep_target = NULL; // -MT <target>
 
     // Seed the predefined macro table before arg parsing so that a
     // later `-D NAME=val` or `-U NAME` from the command line layers
@@ -206,6 +210,23 @@ int main(int argc, char **argv) {
         } else if (!strcmp(a, "-Werror")) {
             warn_error = 1;
             i++;
+        } else if (!strcmp(a, "-M")) {
+            dep_mode = 1;  // full deps incl. system
+            i++;
+        } else if (!strcmp(a, "-MM")) {
+            dep_mode = 2;  // deps excluding system headers
+            i++;
+        } else if (!strcmp(a, "-MD")) {
+            dep_mode = 3;  // write .d alongside normal output
+            i++;
+        } else if (!strcmp(a, "-MF")) {
+            if (i + 1 >= argc) usage();
+            dep_file = argv[i + 1];
+            i += 2;
+        } else if (!strcmp(a, "-MT")) {
+            if (i + 1 >= argc) usage();
+            dep_target = argv[i + 1];
+            i += 2;
         } else if (!strncmp(a, "-W", 2) ||   // all other -W… stay Makefile-noise
                    !strncmp(a, "-f", 2) ||   // -fno-common / -fomit-frame-pointer
                    !strncmp(a, "-O", 2) ||   // -O0 / -O2 / -Os
@@ -290,6 +311,49 @@ int main(int argc, char **argv) {
     }
 
     tok = preprocess(tok);
+
+    // Dependency emission: after preprocess, walk the recorded
+    // include chain and print a Makefile-style rule. For -M / -MM
+    // this is the whole job; for -MD we write the `.d` file alongside
+    // the normal compile.
+    if (dep_mode) {
+        FILE *dep_fp = stdout;
+        const char *dep_path_buf = NULL;
+        if (dep_mode == 3) {
+            // Default .d path is <input basename>.d unless -MF was
+            // specified.
+            dep_path_buf = dep_file;
+            if (!dep_path_buf) {
+                dep_path_buf = input_path ? replace_ext(input_path, ".d")
+                                          : "a.d";
+            }
+            dep_fp = fopen(dep_path_buf, "w");
+            if (!dep_fp) { perror("aicc: dep file"); exit(1); }
+        } else if (dep_file) {
+            dep_fp = fopen(dep_file, "w");
+            if (!dep_fp) { perror("aicc: dep file"); exit(1); }
+        }
+
+        const char *target = dep_target;
+        if (!target) {
+            target = input_path ? replace_ext(input_path, ".o") : "a.o";
+        }
+        fprintf(dep_fp, "%s:", target);
+        if (input_path) fprintf(dep_fp, " %s", input_path);
+
+        int n;
+        char **paths = dep_get_paths(&n);
+        for (int k = 0; k < n; k++) {
+            if (dep_mode == 2 && dep_is_system(paths[k])) continue;
+            fprintf(dep_fp, " \\\n  %s", paths[k]);
+        }
+        fprintf(dep_fp, "\n");
+        if (dep_fp != stdout) fclose(dep_fp);
+
+        // -M / -MM stop here; only -MD continues into codegen.
+        if (dep_mode != 3) return 0;
+    }
+
     Obj *prog = parse(tok);
     codegen(prog);
 

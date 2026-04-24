@@ -59,6 +59,13 @@ cc -o foo foo.o
 résultant sur stdout (utile pour inspecter les expansions de
 macros).
 
+Sortie de dépendances via la famille `-M` habituelle : `-M` imprime
+une règle Makefile listant chaque fichier tiré par `#include` ;
+`-MM` enlève les en-têtes système de la liste ; `-MD` compile
+normalement *et* écrit un `.d` à côté. `-MF <fichier>` pilote le
+chemin de sortie et `-MT <cible>` remplace la cible. Pratique pour
+un `make -include .d` incrémental.
+
 Les options Makefile fréquentes (`-std=`, `-Wall`/`-W…`, `-f…`,
 `-O…`, `-g`, `-pipe`, `-pthread`, `-ansi`, `-pedantic`, `-m…`,
 `-L…`, `-l…`, `-Wl,…`, `-S`) sont acceptées et ignorées

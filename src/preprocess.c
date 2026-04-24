@@ -18,6 +18,46 @@ static void push_sys_include(const char *path) {
     sys_include_paths[sys_include_count++] = (char *)path;
 }
 
+// Track every file opened via #include so -M / -MM / -MD can emit
+// make-style dependency info. Deduplicated on first-seen basis;
+// order preserves the textual include order.
+static char **dep_paths;
+static int dep_count;
+static int dep_cap;
+
+void dep_record(const char *path) {
+    for (int i = 0; i < dep_count; i++)
+        if (!strcmp(dep_paths[i], path)) return;
+    if (dep_count == dep_cap) {
+        dep_cap = dep_cap ? dep_cap * 2 : 8;
+        dep_paths = realloc(dep_paths, dep_cap * sizeof(char *));
+    }
+    dep_paths[dep_count++] = strdup(path);
+}
+
+char **dep_get_paths(int *count) {
+    *count = dep_count;
+    return dep_paths;
+}
+
+// A path counts as "system" (excluded by -MM) when it starts with a
+// system prefix: aicc's bundled include dir, anything under /usr, or
+// anything under /Library (Xcode SDK roots on macOS live there).
+int dep_is_system(const char *path) {
+    if (!path) return 0;
+    if (!strncmp(path, "/usr/",        5)) return 1;
+    if (!strncmp(path, "/Library/",    9)) return 1;
+    if (!strncmp(path, "/Applications/",14)) return 1;
+    // Bundled include/ directory: any dep path whose last `/include/`
+    // segment comes from a system search path.
+    for (int i = 0; i < sys_include_count; i++) {
+        int plen = (int)strlen(sys_include_paths[i]);
+        if (plen && !strncmp(path, sys_include_paths[i], plen))
+            return 1;
+    }
+    return 0;
+}
+
 void add_sys_include_path(const char *path) {
     push_sys_include(path);
 }
@@ -1069,6 +1109,8 @@ Token *preprocess(Token *tok) {
                 }
                 while (tok->kind != TK_EOF && !tok->at_bol) tok = tok->next;
                 if (skip_include) continue;
+
+                dep_record(path);
 
                 include_level++;
                 Token *included = preprocess(tokenize_file(path));

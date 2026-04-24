@@ -58,6 +58,13 @@ cc -o foo foo.o
 `-E` stoppt nach dem Preprocessing und schreibt den Token-Stream
 auf stdout (nützlich, um Makro-Expansionen zu beobachten).
 
+Dependency-Ausgabe über die üblichen `-M`-Flags: `-M` druckt eine
+Makefile-Regel mit jeder per `#include` geladenen Datei; `-MM`
+lässt System-Header weg; `-MD` kompiliert normal und schreibt *außerdem*
+eine `.d`-Datei daneben. `-MF <Datei>` wählt den Ausgabepfad,
+`-MT <Ziel>` ersetzt das Regel-Target. Praktisch für
+`make -include .d`-Inkrementalbuilds.
+
 Übliche Makefile-Flags (`-std=`, `-Wall`/`-W…`, `-f…`, `-O…`,
 `-g`, `-pipe`, `-pthread`, `-ansi`, `-pedantic`, `-m…`, `-L…`,
 `-l…`, `-Wl,…`, `-S`) werden stillschweigend akzeptiert und

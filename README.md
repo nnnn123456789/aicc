@@ -61,6 +61,13 @@ stream on stdout; useful for poking at macro expansions:
 ./aicc -E foo.c
 ```
 
+Dependency output is supported via the usual `-M` family: `-M`
+prints a Makefile rule naming every file pulled in by `#include`;
+`-MM` trims system headers out of that list; `-MD` does a normal
+compile and *also* writes a `.d` file alongside. `-MF <file>`
+overrides the output path and `-MT <target>` overrides the rule
+target. Handy for `make -include .d` incremental builds.
+
 Common Makefile flags (`-std=`, `-Wall` / `-W…`, `-f…`, `-O…`,
 `-g`, `-pipe`, `-pthread`, `-ansi`, `-pedantic`, `-m…`, `-L…`,
 `-l…`, `-Wl,…`, `-S`) are accepted and silently discarded so aicc
