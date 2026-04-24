@@ -16,10 +16,15 @@ is where the "AI" in the name comes from.
 ## Quick start
 
 ```sh
-make                  # build ./aicc using the system cc
-make test             # run the integration test suite (305 cases)
-make selfhost         # rebuild aicc with aicc twice, diff the two stages
+make                          # build ./aicc using the system cc
+make test                     # run the integration test suite
+make selfhost                 # rebuild aicc with aicc twice, diff the two stages
+make verify                   # full acceptance: test + selfhost + stage2 tests
+make compile_commands.json    # emit a file clangd/IDE tooling can read
 ```
+
+Continuous integration runs `make verify` on macOS arm64 for every
+push / pull request (see [.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
 Compile and run a program:
 

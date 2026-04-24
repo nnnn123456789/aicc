@@ -19,10 +19,19 @@ Silicon)، كُتب من الصفر عبر 45 مرحلةً تدريجية. ال�
 </div>
 
 ```sh
-make                  # يبني ./aicc باستخدام cc الخاص بالنظام
-make test             # يُشغِّل مجموعة اختبارات التكامل (305 حالة)
-make selfhost         # يعيد بناء aicc بواسطة aicc مرتين ويقارن بينهما
+make                          # يبني ./aicc باستخدام cc الخاص بالنظام
+make test                     # يُشغِّل مجموعة اختبارات التكامل
+make selfhost                 # يعيد بناء aicc بواسطة aicc مرتين ويقارن
+make verify                   # قبول كامل: test + selfhost + اختبارات stage2
+make compile_commands.json    # ملف يفهمه clangd وأدوات الـ IDE
 ```
+
+<div dir="rtl">
+
+يشغّل GitHub Actions الأمر `make verify` على macOS arm64 مع كل
+push / PR (انظر [.github/workflows/ci.yml](.github/workflows/ci.yml)).
+
+</div>
 
 <div dir="rtl">
 

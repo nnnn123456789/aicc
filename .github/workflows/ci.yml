@@ -1,0 +1,25 @@
+name: verify
+
+# aicc targets arm64-apple-darwin specifically (Mach-O output,
+# Apple's variadic ABI, d0–d7 for floats), so the verify job only
+# runs on macOS arm64 — the Linux image would fail at the selfhost
+# step trying to assemble Darwin-flavoured AT&T.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify-macos-arm64:
+    runs-on: macos-14   # Apple Silicon runner
+    steps:
+      - uses: actions/checkout@v4
+      - name: make verify
+        run: |
+          make verify
+      - name: show counts
+        if: always()
+        run: |
+          grep -E "passed|verify OK" verify.log 2>/dev/null || true

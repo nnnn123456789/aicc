@@ -17,10 +17,15 @@ Apple Silicon), написанный с нуля за 45 инкрементны�
 ## Быстрый старт
 
 ```sh
-make                  # собрать ./aicc системным cc
-make test             # прогнать набор интеграционных тестов (305 шт.)
-make selfhost         # пересобрать aicc самим aicc дважды и сверить
+make                          # собрать ./aicc системным cc
+make test                     # прогнать набор интеграционных тестов
+make selfhost                 # пересобрать aicc самим aicc дважды и сверить
+make verify                   # полная приёмка: test + selfhost + stage2 test
+make compile_commands.json    # файл для clangd / IDE-инструментов
 ```
+
+GitHub Actions запускает `make verify` на macOS arm64 при каждом
+push / PR (см. [.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
 Скомпилировать и запустить программу:
 

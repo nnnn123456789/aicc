@@ -15,10 +15,15 @@ git コミット 1 つが 1 ステージ。名前の「AI」の由来はそこ�
 ## クイックスタート
 
 ```sh
-make                  # システムの cc で ./aicc をビルド
-make test             # 統合テスト(305 ケース)を実行
-make selfhost         # aicc で aicc を 2 回ビルドし直して比較
+make                          # システムの cc で ./aicc をビルド
+make test                     # 統合テスト実行
+make selfhost                 # aicc で aicc を 2 回ビルドし直して比較
+make verify                   # 受入フル: test + selfhost + stage2 test
+make compile_commands.json    # clangd / IDE 用のインデックスファイル生成
 ```
+
+GitHub Actions は push / PR ごとに macOS arm64 で `make verify` を
+回す([.github/workflows/ci.yml](.github/workflows/ci.yml) 参照)。
 
 プログラムをコンパイルして実行する:
 

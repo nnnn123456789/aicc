@@ -17,10 +17,15 @@ Daher das „AI" im Namen.
 ## Schnellstart
 
 ```sh
-make                  # baut ./aicc mit dem System-cc
-make test             # führt die Integrationstestsuite aus (305 Fälle)
-make selfhost         # übersetzt aicc zweimal mit aicc und vergleicht beide
+make                          # baut ./aicc mit dem System-cc
+make test                     # führt die Integrationstestsuite aus
+make selfhost                 # aicc zweimal mit aicc bauen und vergleichen
+make verify                   # Vollabnahme: test + selfhost + stage2 Tests
+make compile_commands.json    # Datei für clangd / IDE-Tooling erzeugen
 ```
+
+GitHub Actions fährt `make verify` auf macOS arm64 bei jedem Push /
+PR (siehe [.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
 Ein Programm kompilieren und ausführen:
 

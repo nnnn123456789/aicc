@@ -15,10 +15,15 @@
 ## 빠른 시작
 
 ```sh
-make                  # 시스템 cc 로 ./aicc 빌드
-make test             # 통합 테스트 수트(305 케이스) 실행
-make selfhost         # aicc 로 aicc 를 두 번 빌드하고 서로 비교
+make                          # 시스템 cc 로 ./aicc 빌드
+make test                     # 통합 테스트 수트 실행
+make selfhost                 # aicc 로 aicc 를 두 번 빌드하고 서로 비교
+make verify                   # 전체 수용: test + selfhost + stage2 test
+make compile_commands.json    # clangd / IDE 용 파일 생성
 ```
+
+GitHub Actions 가 push / PR 마다 macOS arm64 에서 `make verify` 를
+돌린다 ([.github/workflows/ci.yml](.github/workflows/ci.yml) 참고).
 
 프로그램 컴파일하고 실행하기:
 

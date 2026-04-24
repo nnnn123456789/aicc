@@ -49,8 +49,24 @@ verify: aicc
 	@AICC=./stage2/aicc $(MAKE) --no-print-directory test
 	@echo "verify OK: stage1 tests + selfhost + stage2 tests all green"
 
+# Emit a compile_commands.json so clangd / IDE tooling see the
+# same flags the real build uses. Regenerate whenever you add or
+# remove source files.
+compile_commands.json:
+	@printf '[\n' > $@
+	@first=1; for f in $(SRCS); do \
+	    if [ $$first -eq 0 ]; then printf ',\n' >> $@; fi; \
+	    first=0; \
+	    printf '  { "directory": "%s",\n' "$$PWD" >> $@; \
+	    printf '    "file": "%s",\n' "$$PWD/$$f" >> $@; \
+	    printf '    "command": "cc $(CFLAGS) -c %s -o %s/%s.o" }' \
+	           "$$PWD/$$f" "$$PWD" "$${f%.c}" >> $@; \
+	done
+	@printf '\n]\n' >> $@
+	@echo "wrote $@"
+
 clean:
-	rm -f aicc src/*.o tmp*
+	rm -f aicc src/*.o tmp* compile_commands.json
 	rm -rf stage2 stage3
 
-.PHONY: test clean selfhost verify
+.PHONY: test clean selfhost verify compile_commands.json

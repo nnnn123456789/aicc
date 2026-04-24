@@ -17,10 +17,15 @@ commit de git: de ahí viene el «AI» del nombre.
 ## Inicio rápido
 
 ```sh
-make                  # construye ./aicc con el cc del sistema
-make test             # ejecuta la suite de integración (305 casos)
-make selfhost         # recompila aicc con aicc dos veces y compara
+make                          # construye ./aicc con el cc del sistema
+make test                     # ejecuta la suite de integración
+make selfhost                 # recompila aicc con aicc dos veces y compara
+make verify                   # aceptación: test + selfhost + stage2 tests
+make compile_commands.json    # archivo legible por clangd / herramientas IDE
 ```
+
+GitHub Actions corre `make verify` en macOS arm64 en cada push / PR
+(ver [.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
 Compilar y ejecutar un programa:
 

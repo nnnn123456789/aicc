@@ -8,3 +8,4 @@ a.out
 stage2/
 stage3/
 .claude/
+compile_commands.json

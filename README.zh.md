@@ -14,10 +14,15 @@
 ## 快速开始
 
 ```sh
-make                  # 用系统 cc 构建 ./aicc
-make test             # 运行集成测试套件(305 个用例)
-make selfhost         # 用 aicc 重新编译 aicc 两次,并对比两代产物
+make                          # 用系统 cc 构建 ./aicc
+make test                     # 跑集成测试套件
+make selfhost                 # 用 aicc 重新编译 aicc 两次并对比两代产物
+make verify                   # 完整验收:test + selfhost + 用 stage2 再跑一遍 test
+make compile_commands.json    # 生成 clangd / IDE 需要的 compile_commands.json
 ```
+
+GitHub Actions 在每次 push / PR 时跑 macOS arm64 上的 `make verify`
+(见 [.github/workflows/ci.yml](.github/workflows/ci.yml))。
 
 编译并运行一个程序:
 
