@@ -103,7 +103,9 @@ differentiated). Floating-point literals in decimal (`3.14`,
 makes them `float`. Character literals `'a'` including the common
 escapes (`\a \b \t \n \v \f \r \0 \\ \' \"`). String literals
 `"hello\n"` become anonymous globals. Adjacent string literals are
-concatenated at tokenisation time (`"ab" "cd"` → `"abcd"`).
+concatenated at tokenisation time (`"ab" "cd"` → `"abcd"`). Wide
+variants `L'c'` / `L"…"` are supported — `wchar_t` is `int` (4
+bytes) and L-strings are encoded one code point per 4-byte slot.
 
 ### Statements
 

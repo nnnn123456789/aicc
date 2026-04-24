@@ -104,7 +104,9 @@ sufijo `f`/`F` los hace `float`. Los enteros aceptan sufijos
 carácter `'a'` con los escapes comunes (`\a \b \t \n \v \f \r \0 \\ \' \"`).
 Los literales de cadena `"hello\n"` pasan a ser globales anónimos.
 Los literales de cadena adyacentes se concatenan en el análisis léxico
-(`"ab" "cd"` → `"abcd"`).
+(`"ab" "cd"` → `"abcd"`). Las variantes anchas `L'c'` / `L"…"`
+están soportadas — `wchar_t` es `int` (4 bytes) y las L-strings se
+codifican a un code-point por ranura de 4 bytes.
 
 ### Sentencias
 

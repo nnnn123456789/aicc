@@ -4,6 +4,7 @@
 typedef long size_t;
 typedef long ssize_t;
 typedef long ptrdiff_t;
+typedef int  wchar_t;
 
 #define NULL 0
 

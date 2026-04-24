@@ -1036,6 +1036,22 @@ int main() { return 0; }
 #endif
 '
 
+# Wide char/string literals: L'c' → int, L"…" → wchar_t[] with
+# one 4-byte element per character.
+assert_raw 65 '
+int main() { return L'"'"'A'"'"'; }
+'
+assert_raw 209 '
+#include <stddef.h>
+int main() {
+    wchar_t s[] = L"hi";
+    return s[0] + s[1];   // 104 + 105 = 209
+}
+'
+assert_raw 12 '
+int main() { return sizeof(L"hi"); }   // 3 wide chars * 4 bytes
+'
+
 # Compiler-builtin macros: parse and return sensible values so
 # feature-detecting code doesn't fall over.
 assert_raw 42 '

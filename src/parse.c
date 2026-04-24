@@ -1278,24 +1278,38 @@ static Node *declaration(Token **rest, Token *tok) {
             error_tok(tok, "brace initializer on unsupported type");
         }
 
-        // `= "literal"` on a char array — copy the bytes into the array.
+        // `= "literal"` on a char array, or `= L"literal"` on an
+        // int (wchar_t) array — copy the elements into the array.
         if (equal(tok, "=") && tok->next->kind == TK_STR &&
-            ty->kind == TY_ARRAY && ty->base->kind == TY_CHAR) {
+            ty->kind == TY_ARRAY &&
+            (ty->base->kind == TY_CHAR || ty->base->kind == TY_INT) &&
+            tok->next->ty->base->kind == ty->base->kind) {
             Token *str = tok->next;
             int n = str->ty->array_len;
             if (ty->array_len == 0) {
                 ty->array_len = n;
-                ty->size = n;
+                ty->size = n * ty->base->size;
             }
             Obj *var = new_lvar(get_ident(ty->name), ty);
             Token *t = ty->name;
+            int elem = ty->base->size;
             for (int k = 0; k < ty->array_len; k++) {
-                Node *elem = new_unary(
+                Node *elem_node = new_unary(
                     ND_DEREF,
                     new_add(new_var_node(var, t), new_num(k, t), t),
                     t);
-                long c = k < n ? (unsigned char)str->str[k] : 0;
-                Node *as = new_binary(ND_ASSIGN, elem, new_num(c, t), t);
+                long c = 0;
+                if (k < n) {
+                    if (elem == 1)
+                        c = (unsigned char)str->str[k];
+                    else
+                        // 4-byte little-endian wide char.
+                        c = (unsigned char)str->str[k * 4]
+                          | ((unsigned char)str->str[k * 4 + 1] << 8)
+                          | ((unsigned char)str->str[k * 4 + 2] << 16)
+                          | ((unsigned char)str->str[k * 4 + 3] << 24);
+                }
+                Node *as = new_binary(ND_ASSIGN, elem_node, new_num(c, t), t);
                 cur = cur->next = new_unary(ND_EXPR_STMT, as, t);
             }
             tok = str->next;

@@ -104,7 +104,9 @@ pour `float`. Littéraux de caractère `'a'` y compris les
 (`\a \b \t \n \v \f \r \0 \\ \' \"`). Les littéraux chaîne
 `"hello\n"` deviennent des globales anonymes. Les littéraux chaîne
 adjacents sont concaténés au moment de l'analyse lexicale
-(`"ab" "cd"` → `"abcd"`).
+(`"ab" "cd"` → `"abcd"`). Les variantes larges `L'c'` / `L"…"`
+sont acceptées — `wchar_t` vaut `int` (4 octets) et les L-chaînes
+sont encodées un code-point par slot de 4 octets.
 
 ### Instructions
 

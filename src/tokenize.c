@@ -143,36 +143,45 @@ static int punct_len(const char *p) {
 }
 
 // Merge adjacent string-literal tokens (C89 string concatenation).
-// "abc" "def" -> a single TK_STR with bytes "abcdef\0".
+// "abc" "def" -> a single TK_STR with bytes "abcdef\0". Wide runs
+// keep element size 4; mixed narrow / wide adjacent pairs are left
+// as-is (C says they're implementation-defined — we just stop
+// concat at the type boundary).
 void join_adjacent_strings(Token *tok) {
     while (tok->kind != TK_EOF) {
         if (tok->kind != TK_STR || tok->next->kind != TK_STR) {
             tok = tok->next;
             continue;
         }
+        // If the types disagree (narrow vs wide), don't concat here —
+        // leave them side by side and let the parser error if needed.
+        if (tok->ty->base != tok->next->ty->base) {
+            tok = tok->next;
+            continue;
+        }
+
+        int elem = tok->ty->base->size;
 
         // Gather the whole run starting at `tok`.
         Token *end = tok;
         int total = 0;
-        while (end->kind == TK_STR) {
-            // end->ty->array_len includes the NUL; each piece contributes
-            // (len - 1) chars, and the final NUL comes once.
+        while (end->kind == TK_STR && end->ty->base == tok->ty->base) {
             total += end->ty->array_len - 1;
             end = end->next;
         }
-        total += 1; // trailing NUL
+        total += 1; // trailing NUL element
 
-        char *buf = calloc(1, total);
-        int pos = 0;
+        char *buf = calloc(1, total * elem);
+        int pos = 0;   // element index, not byte
         for (Token *t = tok; t != end; t = t->next) {
             int n = t->ty->array_len - 1;
-            memcpy(buf + pos, t->str, n);
+            memcpy(buf + pos * elem, t->str, n * elem);
             pos += n;
         }
-        buf[pos] = '\0';
+        // Trailing NUL element bytes are already zero from calloc.
 
+        tok->ty  = array_of(tok->ty->base, total);
         tok->str = buf;
-        tok->ty = array_of(ty_char, total);
         tok->next = end;
         tok = end;
     }
@@ -306,6 +315,16 @@ Token *tokenize(char *p) {
             continue;
         }
 
+        // Wide character / string literal `L'c'` / `L"…"`. In aicc
+        // wchar_t is `int` (4 bytes); L-strings are emitted as an
+        // array of int with each code point sitting in a 4-byte
+        // little-endian slot.
+        int wide = 0;
+        if (*p == 'L' && (p[1] == '\'' || p[1] == '"')) {
+            wide = 1;
+            p++;
+        }
+
         if (*p == '\'') {
             char *start = p++;
             char c;
@@ -348,31 +367,42 @@ Token *tokenize(char *p) {
                 q++; len++;
             }
 
-            char *buf = calloc(1, len + 1);
+            // For wide strings we allocate (len+1)*4 bytes and
+            // stash each decoded character as a 4-byte LE word;
+            // the trailing 4-byte zero is already zeroed by
+            // calloc.
+            int elem = wide ? 4 : 1;
+            char *buf = calloc(1, (len + 1) * elem);
             int i = 0;
             for (char *r = start; r != q;) {
-                if (*r != '\\') { buf[i++] = *r++; continue; }
-                r++;
-                switch (*r) {
-                case 'a': buf[i++] = '\a'; break;
-                case 'b': buf[i++] = '\b'; break;
-                case 'n': buf[i++] = '\n'; break;
-                case 't': buf[i++] = '\t'; break;
-                case 'v': buf[i++] = '\v'; break;
-                case 'f': buf[i++] = '\f'; break;
-                case 'r': buf[i++] = '\r'; break;
-                case '0': buf[i++] = '\0'; break;
-                case '\\': buf[i++] = '\\'; break;
-                case '\'': buf[i++] = '\''; break;
-                case '"': buf[i++] = '"'; break;
-                default: buf[i++] = *r; break;
+                char ch;
+                if (*r != '\\') { ch = *r++; }
+                else {
+                    r++;
+                    switch (*r) {
+                    case 'a': ch = '\a'; break;
+                    case 'b': ch = '\b'; break;
+                    case 'n': ch = '\n'; break;
+                    case 't': ch = '\t'; break;
+                    case 'v': ch = '\v'; break;
+                    case 'f': ch = '\f'; break;
+                    case 'r': ch = '\r'; break;
+                    case '0': ch = '\0'; break;
+                    case '\\': ch = '\\'; break;
+                    case '\'': ch = '\''; break;
+                    case '"':  ch = '"'; break;
+                    default: ch = *r; break;
+                    }
+                    r++;
                 }
-                r++;
+                buf[i * elem] = ch;
+                // higher bytes stay 0 for narrow chars, which is
+                // the desired zero-extension for wide entries too.
+                i++;
             }
-            buf[len] = '\0';
 
             cur = cur->next = new_token(TK_STR, p, q + 1);
-            cur->ty  = array_of(ty_char, len + 1);
+            cur->ty  = array_of(wide ? ty_int : ty_char, len + 1);
             cur->str = buf;
             cur->at_bol = at_bol; at_bol = 0; cur->line_no = line_no;
             p = q + 1;
