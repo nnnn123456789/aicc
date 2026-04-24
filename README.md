@@ -247,8 +247,8 @@ are supported in macro bodies.
 `include/` contains trimmed-down prototypes for code that calls libc:
 
 ```
-ctype.h   errno.h   inttypes.h   stdarg.h   stdbool.h   stddef.h
-stdint.h  stdio.h   stdlib.h     string.h   sys/wait.h  time.h   unistd.h
+ctype.h   errno.h   inttypes.h   math.h    stdarg.h   stdbool.h
+stddef.h  stdint.h  stdio.h      stdlib.h   string.h    sys/wait.h  time.h  unistd.h
 ```
 
 These are not full C99 headers — they declare only the handful of

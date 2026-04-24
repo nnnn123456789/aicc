@@ -1036,6 +1036,17 @@ int main() { return 0; }
 #endif
 '
 
+# <math.h> declares the usual libm surface; link-time libm fills in
+# the bodies. sqrt(pi^2) ≈ pi, sin(0)+cos(0) = 1 → int trunc = 4.
+assert_raw 4 '
+#include <math.h>
+int main() {
+    double r = sqrt(M_PI * M_PI);
+    double s = sin(0.0) + cos(0.0);
+    return (int)(r + s);
+}
+'
+
 # <stdint.h> fixed-width typedefs + <inttypes.h> PRI/SCN macros.
 # Adjacent string literals after macro expansion must also be fused.
 assert_raw 1 '

@@ -246,8 +246,8 @@ erneuter Tokenisierung) unterstützt.
 `include/` enthält verschlankte Prototypen für Code, der libc aufruft:
 
 ```
-ctype.h   errno.h   inttypes.h   stdarg.h   stdbool.h   stddef.h
-stdint.h  stdio.h   stdlib.h     string.h   sys/wait.h  time.h   unistd.h
+ctype.h   errno.h   inttypes.h   math.h    stdarg.h   stdbool.h
+stddef.h  stdint.h  stdio.h      stdlib.h   string.h    sys/wait.h  time.h  unistd.h
 ```
 
 Das sind keine vollständigen C99-Header — sie deklarieren nur die

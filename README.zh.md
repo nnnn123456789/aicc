@@ -218,8 +218,8 @@ int add(a, b)
 数调用 libc:
 
 ```
-ctype.h   errno.h   inttypes.h   stdarg.h   stdbool.h   stddef.h
-stdint.h  stdio.h   stdlib.h     string.h   sys/wait.h  time.h   unistd.h
+ctype.h   errno.h   inttypes.h   math.h    stdarg.h   stdbool.h
+stddef.h  stdint.h  stdio.h      stdlib.h   string.h    sys/wait.h  time.h  unistd.h
 ```
 
 这些都不是完整的 C99 头,只声明了 aicc 自己实际会用到的那部分函
