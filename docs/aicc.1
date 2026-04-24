@@ -1,0 +1,123 @@
+.TH AICC 1 "April 2026" "aicc 0.85" "User Commands"
+.SH NAME
+aicc \- tiny self-hosting C compiler for arm64-apple-darwin
+.SH SYNOPSIS
+.B aicc
+[\fIoptions\fR] \fIfile\fR
+.br
+.B aicc
+[\fIoptions\fR] \-
+.br
+.B aicc
+[\fIoptions\fR] \-e \fIsource\fR
+.br
+.B aicc
+@\fIresponse-file\fR
+.SH DESCRIPTION
+.B aicc
+is a small C compiler that targets arm64 macOS (Apple Silicon). It
+implements a large enough subset of C11/C23 to compile its own source
+tree; two consecutive stages produce byte-identical assembly.
+.PP
+By default
+.B aicc
+emits arm64 assembly on standard output. A trailing
+.B \-
+in place of a filename reads source from standard input; `\-o \-` writes
+the result to stdout.
+.SH MODES
+.TP
+.B \-E
+Preprocess only. Emit the token stream on stdout.
+.TP
+.B \-S
+Emit assembly. This is the default when neither \fB\-c\fR nor \fB\-E\fR is given.
+.TP
+.B \-c
+Compile and assemble, producing a Mach-O object file. The system
+.BR as (1)
+is invoked on the generated assembly.
+.TP
+\fB\-o\fR \fIfile\fR
+Write the output to \fIfile\fR. `\-o \-` writes to stdout.
+.SH PREPROCESSOR
+.TP
+\fB\-I\fR \fIpath\fR
+Append \fIpath\fR to the search list used by `#include <...>`.
+.TP
+\fB\-D\fR \fIname\fR[=\fIval\fR]
+Predefine a macro before preprocessing.
+.TP
+\fB\-U\fR \fIname\fR
+Undefine a macro before preprocessing.
+.SH DEPENDENCIES
+.TP
+.B \-M
+Print Makefile-style dependencies for the input on stdout.
+.TP
+.B \-MM
+Like \fB\-M\fR, but excludes system headers from the output list.
+.TP
+.B \-MD
+Normal compile, and additionally write a \fB.d\fR file with the
+dependencies alongside the usual output.
+.TP
+\fB\-MF\fR \fIfile\fR
+Override the dep output path.
+.TP
+\fB\-MT\fR \fItarget\fR
+Override the rule target in the deps output.
+.SH DIAGNOSTICS
+.TP
+.B \-Wall
+Enable every warning aicc knows how to emit.
+.TP
+.B \-Wunused-variable
+Warn on named locals that are never referenced.
+.TP
+.B \-Wshadow
+Warn when a local declaration reuses a name already in scope.
+.TP
+.B \-Wreturn-type
+Warn when a non-\fBvoid\fR function falls off the end without
+executing \fBreturn\fR. \fBmain\fR is exempt per the C standard.
+.TP
+.B \-Wformat
+Count conversion specifiers in \fBprintf\fR-family literal format
+strings and warn on argument-count mismatches.
+.TP
+.B \-Wno-\fIname\fR
+Disable the named warning.
+.TP
+.B \-Werror
+Promote every warning into a hard error.
+.TP
+.B \-fdiagnostics-format=json
+Emit diagnostics as one JSON object per line on stderr (for editor
+and IDE integrations).
+.SH ENVIRONMENT
+.TP
+.B NO_COLOR
+If set to a non-empty value, aicc disables ANSI colour in diagnostic
+output even when stderr is a TTY.
+.SH OTHER
+.TP
+\fB\-\-version\fR, \fB\-v\fR
+Print version and exit.
+.TP
+\fB\-\-help\fR, \fB\-h\fR
+Print command-line help and exit successfully.
+.PP
+\fB@\fIresponse-file\fR splices the file's contents into argv, one
+argument per line. Handy for very long flag lists.
+.SH EXIT STATUS
+Zero on success. Non-zero if any error was reported or if \fB\-Werror\fR
+promoted a warning to an error.
+.SH SEE ALSO
+.BR cc (1),
+.BR as (1),
+.BR ld (1),
+.BR make (1)
+.SH AUTHORS
+aicc was designed and built in pair with an AI assistant, one small
+commit per stage — hence the `AI` in the name.

@@ -4,11 +4,56 @@
 
 #define AICC_VERSION "0.85"
 
+static void print_help(FILE *fp) {
+    fprintf(fp,
+"aicc — a tiny self-hosting C compiler targeting arm64-apple-darwin\n"
+"\n"
+"USAGE\n"
+"  aicc [options] <file>\n"
+"  aicc [options] -          read source from stdin\n"
+"  aicc [options] -e <code>  read inline source from the command line\n"
+"  aicc @<response-file>     splice file contents into argv (one arg/line)\n"
+"\n"
+"MODES\n"
+"  -E                preprocess only; emit token stream on stdout\n"
+"  -S                emit assembly (default when neither -c nor -E given)\n"
+"  -c                emit a Mach-O object file (runs system `as`)\n"
+"  -o <file>         write output to <file>; `-o -` writes to stdout\n"
+"\n"
+"PREPROCESSOR\n"
+"  -I <path>         add <path> to the system-header search list\n"
+"  -D <name[=val]>   predefine a macro\n"
+"  -U <name>         undefine a macro\n"
+"\n"
+"DEPENDENCIES\n"
+"  -M                print Makefile-style deps for the input (to stdout)\n"
+"  -MM               as -M but exclude system headers\n"
+"  -MD               normal compile, and also write a .d dep file\n"
+"  -MF <file>        override the dep output path\n"
+"  -MT <target>      override the rule target in the deps output\n"
+"\n"
+"DIAGNOSTICS\n"
+"  -Wall             enable every warning aicc can emit\n"
+"  -Wunused-variable / -Wshadow / -Wreturn-type / -Wformat\n"
+"                    individual toggles (each with a -Wno-… counterpart)\n"
+"  -Werror           promote warnings to hard errors\n"
+"  -fdiagnostics-format=json\n"
+"                    emit diagnostics as newline-delimited JSON\n"
+"  NO_COLOR=1        env var: suppress ANSI colour in diagnostic output\n"
+"\n"
+"ACCEPTED BUT IGNORED (Makefile noise)\n"
+"  -std=<ver>, -f…, -O…, -g, -pipe, -pthread, -ansi, -pedantic,\n"
+"  -m…, -L…, -l…, -Wl,…, -S\n"
+"\n"
+"OTHER\n"
+"  --version, -v     print version and exit\n"
+"  --help,    -h     this message\n"
+"\n"
+"See https://github.com/anthropics/aicc for the full README.\n");
+}
+
 static void usage(void) {
-    fprintf(stderr,
-        "usage: aicc [-I <path>]... [-D <name[=val]>]... [-U <name>]...\n"
-        "            [-c | -E | -S] [-std=<ver>] [-o <file>]\n"
-        "            [-e <source> | <file> | -]\n");
+    print_help(stderr);
     exit(1);
 }
 
@@ -237,7 +282,8 @@ int main(int argc, char **argv) {
         } else if (!strcmp(a, "--version") || !strcmp(a, "-v")) {
             show_version();
         } else if (!strcmp(a, "--help") || !strcmp(a, "-h")) {
-            usage();
+            print_help(stdout);
+            exit(0);
         } else if (!strncmp(a, "-std=", 5)) {
             // Accepted and ignored — aicc tracks C11 semantics
             // regardless of the requested flavour.

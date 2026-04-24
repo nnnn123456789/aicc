@@ -2133,6 +2133,17 @@ else
 fi
 rm -f tmp_resp.txt
 
+# --help prints help and exits 0.
+if out=$("$AICC" --help 2>&1) \
+    && echo "$out" | grep -q "USAGE" \
+    && echo "$out" | grep -q "DIAGNOSTICS"; then
+    echo "OK (cli): --help prints help with exit 0"
+    pass=$((pass+1))
+else
+    echo "FAIL (cli): --help prints help with exit 0"
+    fail=$((fail+1))
+fi
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
