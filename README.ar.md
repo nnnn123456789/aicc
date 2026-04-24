@@ -351,12 +351,19 @@ src/           مصدر aicc (~2970 سطراً، 6 ملفات .c + aicc.h)
   codegen.c      مُصدِر arm64 مباشر (بدون تمثيل وسيط)
   main.c         السائق: args → tokenize → preprocess → parse → codegen
 
-include/       ترويسات نظام مختصرة (ctype.h، stdio.h، …)
-test/          اختبارات تكاملية
-  test.sh        305 حالة عبر assert / assert_raw / assert_file
-  driver.c       معاونات يمكن للاختبارات المُصرَّفة بـ aicc استدعاؤها
-  programs/      برامج .c كاملة تُصرَّف من طرف إلى طرف (hello.c، fib.c، …)
-Makefile       `make`، `make test`، `make selfhost`، `make clean`
+include/         ترويسات نظام مختصرة
+test/            اختبارات تكاملية
+  test.sh          مُشغِّل assert / assert_raw / assert_file
+  driver.c         معاونات يمكن للاختبارات المُصرَّفة بـ aicc استدعاؤها
+  programs/        برامج .c كاملة تُصرَّف من طرف إلى طرف
+docs/
+  architecture.md  جولة في خطّ المعالجة
+CONTRIBUTING.md  الإجراء + ثلاث بوابات القبول
+.github/
+  workflows/ci.yml GitHub Actions: `make verify` على macOS arm64
+Makefile         `make`، `make test`، `make selfhost`،
+                 `make verify`، `make compile_commands.json`،
+                 `make clean`
 ```
 
 <div dir="rtl">

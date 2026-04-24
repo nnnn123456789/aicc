@@ -288,12 +288,18 @@ src/           aicc 源码(约 2970 行,6 个 .c + aicc.h)
   codegen.c      arm64 汇编直接输出,无中间表示
   main.c         驱动:参数解析 → tokenize → preprocess → parse → codegen
 
-include/       精简版系统头文件(ctype.h / stdio.h 等)
-test/          集成测试
-  test.sh        通过 assert / assert_raw / assert_file 运行 305 个用例
-  driver.c       aicc 编译的测试可以调用的辅助函数
-  programs/      端到端编译的完整 .c 程序(hello.c / fib.c 等)
-Makefile       支持 make / make test / make selfhost / make clean
+include/         精简版系统头文件
+test/            集成测试
+  test.sh          assert / assert_raw / assert_file 驱动
+  driver.c         aicc 编译的测试链接用的辅助函数
+  programs/        端到端编译的完整 .c 程序
+docs/
+  architecture.md  管道走读
+CONTRIBUTING.md  工作流 + 三道验收关
+.github/
+  workflows/ci.yml GitHub Actions: macOS arm64 上跑 `make verify`
+Makefile         make / make test / make selfhost / make verify /
+                 make compile_commands.json / make clean
 ```
 
 ---

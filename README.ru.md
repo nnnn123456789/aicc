@@ -324,12 +324,19 @@ src/           исходники aicc (~2970 строк, 6 .c + aicc.h)
   codegen.c      прямая генерация arm64 (без IR)
   main.c         драйвер: args → tokenize → preprocess → parse → codegen
 
-include/       минимальные системные заголовки (ctype.h, stdio.h, …)
-test/          интеграционные тесты
-  test.sh        305 кейсов через assert / assert_raw / assert_file
-  driver.c       helper'ы, которые могут вызывать aicc-скомпилированные тесты
-  programs/      целые .c-программы, собираемые end-to-end (hello.c, fib.c, …)
-Makefile       `make`, `make test`, `make selfhost`, `make clean`
+include/         минимальные системные заголовки
+test/            интеграционные тесты
+  test.sh          драйвер assert / assert_raw / assert_file
+  driver.c         helper'ы, вызываемые из aicc-собранных тестов
+  programs/        целые .c-программы, собираемые end-to-end
+docs/
+  architecture.md  проход по пайплайну
+CONTRIBUTING.md  процесс работы + три приёмочные ворота
+.github/
+  workflows/ci.yml GitHub Actions: `make verify` на macOS arm64
+Makefile         `make`, `make test`, `make selfhost`,
+                 `make verify`, `make compile_commands.json`,
+                 `make clean`
 ```
 
 ---

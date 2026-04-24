@@ -299,12 +299,19 @@ src/           aicc のソース(約 2970 行、.c 6 つ + aicc.h)
   codegen.c      arm64 アセンブリ直接出力(中間表現なし)
   main.c         ドライバ:引数 → tokenize → preprocess → parse → codegen
 
-include/       最小システムヘッダ(ctype.h、stdio.h ほか)
-test/          統合テスト
-  test.sh        assert / assert_raw / assert_file で 305 ケース
-  driver.c       aicc でコンパイルしたテストが呼べるヘルパー群
-  programs/      end-to-end でコンパイルする完全な .c(hello.c、fib.c ほか)
-Makefile       `make`、`make test`、`make selfhost`、`make clean`
+include/         最小システムヘッダ
+test/            統合テスト
+  test.sh          assert / assert_raw / assert_file ドライバ
+  driver.c         aicc でコンパイルしたテストが呼べるヘルパー
+  programs/        end-to-end でコンパイルする完全な .c
+docs/
+  architecture.md  パイプラインの歩き方
+CONTRIBUTING.md  ワークフロー + 3 つの受入ゲート
+.github/
+  workflows/ci.yml GitHub Actions: macOS arm64 で `make verify`
+Makefile         `make`、`make test`、`make selfhost`、
+                 `make verify`、`make compile_commands.json`、
+                 `make clean`
 ```
 
 ---

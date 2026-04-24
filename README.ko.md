@@ -304,12 +304,19 @@ src/           aicc 소스 (약 2970 줄, .c 6개 + aicc.h)
   codegen.c      arm64 어셈블리 직출력 (IR 없음)
   main.c         드라이버: args → tokenize → preprocess → parse → codegen
 
-include/       최소 시스템 헤더 (ctype.h, stdio.h, …)
-test/          통합 테스트
-  test.sh        assert / assert_raw / assert_file 로 305 케이스
-  driver.c       aicc 로 컴파일된 테스트가 부를 수 있는 헬퍼들
-  programs/      끝까지 컴파일되는 .c 프로그램 (hello.c, fib.c, …)
-Makefile       `make`, `make test`, `make selfhost`, `make clean`
+include/         최소 시스템 헤더
+test/            통합 테스트
+  test.sh          assert / assert_raw / assert_file 드라이버
+  driver.c         aicc 로 컴파일된 테스트가 호출할 수 있는 헬퍼
+  programs/        끝까지 컴파일되는 .c 프로그램
+docs/
+  architecture.md  파이프라인 설명
+CONTRIBUTING.md  작업 흐름 + 세 가지 수용 게이트
+.github/
+  workflows/ci.yml GitHub Actions: macOS arm64 에서 `make verify`
+Makefile         `make`, `make test`, `make selfhost`,
+                 `make verify`, `make compile_commands.json`,
+                 `make clean`
 ```
 
 ---

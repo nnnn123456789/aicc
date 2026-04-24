@@ -324,12 +324,18 @@ src/           aicc source (about 2970 LOC across 6 .c files + aicc.h)
   codegen.c      arm64 emitter (direct assembly, no IR)
   main.c         driver: parses args, pipes tokenize→preprocess→parse→codegen
 
-include/       bundled minimal system headers (ctype.h, stdio.h, ...)
-test/          integration tests
-  test.sh        runs 305 cases via assert / assert_raw / assert_file
-  driver.c       helper functions aicc-compiled tests can call
-  programs/      whole .c programs compiled end-to-end (hello.c, fib.c, ...)
-Makefile       `make`, `make test`, `make selfhost`, `make clean`
+include/         bundled minimal system headers
+test/            integration tests
+  test.sh          assert / assert_raw / assert_file driver
+  driver.c         helper functions aicc-compiled tests link against
+  programs/        whole .c programs compiled end-to-end
+docs/
+  architecture.md  pipeline walkthrough
+CONTRIBUTING.md  workflow + the three acceptance gates
+.github/
+  workflows/ci.yml GitHub Actions: `make verify` on macOS arm64
+Makefile         `make`, `make test`, `make selfhost`, `make verify`,
+                 `make compile_commands.json`, `make clean`
 ```
 
 ---
