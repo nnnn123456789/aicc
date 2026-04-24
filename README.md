@@ -257,6 +257,9 @@ runs: `__builtin_expect(e, v)` returns `e` (no hint),
 and `__builtin_types_compatible_p(a, b)` both always return `0`
 (safe fall-through for portable paths), and
 `__builtin_offsetof(T, m)` uses the classic null-pointer trick.
+C23 `nullptr` is likewise a predefined macro expanding to
+`((void*)0)`, and `<stddef.h>` provides `nullptr_t` as a typedef
+for `void *`.
 
 Command-line `-D name[=val]` and `-U name` layer onto the macro
 table before preprocessing starts, matching cc/gcc conventions.

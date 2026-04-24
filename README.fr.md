@@ -258,7 +258,9 @@ macros prédéfinies : `__builtin_expect(e, v)` renvoie `e`,
 `__builtin_unreachable()` devient `(void)0`,
 `__builtin_constant_p(x)` et `__builtin_types_compatible_p(a, b)`
 renvoient toujours `0`, et `__builtin_offsetof(T, m)` utilise la
-ruse classique du pointeur nul.
+ruse classique du pointeur nul. Le `nullptr` de C23 est lui aussi
+une macro prédéfinie développée en `((void*)0)`, et `<stddef.h>`
+expose `nullptr_t` comme alias de `void *`.
 
 Les options `-D name[=val]` et `-U name` de la ligne de commande
 s'appliquent à la table des macros avant le prétraitement, ce qui

@@ -543,6 +543,11 @@ void init_predefined_macros(void) {
     add_builtin_func_macro("__builtin_constant_p",         "x",    "0");
     add_builtin_func_macro("__builtin_types_compatible_p", "a, b", "0");
     add_builtin_func_macro("__builtin_offsetof",           "T, m", "((long)&(((T *)0)->m))");
+
+    // C23 `nullptr`: a null pointer constant. aicc has no separate
+    // `nullptr_t`, so nullptr lowers to `((void*)0)` which is
+    // assignable to any pointer and compares equal to any null.
+    add_macro_from_string("nullptr", "((void*)0)");
 }
 
 // Build a fresh TK_NUM token for use as a macro replacement.

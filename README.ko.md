@@ -235,7 +235,9 @@ GCC/clang 의 `__builtin_*` 중 몇 개는 예약 매크로로 등록되어 있�
 `__builtin_unreachable()` 은 `(void)0` 로 전개되며,
 `__builtin_constant_p(x)` 와 `__builtin_types_compatible_p(a, b)`
 는 항상 `0`, `__builtin_offsetof(T, m)` 은 고전적인 널 포인터
-트릭을 사용한다.
+트릭을 사용한다. C23 `nullptr` 역시 예약 매크로로 `((void*)0)`
+로 전개되며, `<stddef.h>` 는 `nullptr_t` 를 `void *` 의 typedef
+로 제공한다.
 
 커맨드라인의 `-D name[=val]` / `-U name` 은 전처리 시작 전에
 매크로 테이블에 올라간다 — cc/gcc 와 동일한 관행.

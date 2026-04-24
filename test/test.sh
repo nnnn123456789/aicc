@@ -1239,6 +1239,30 @@ int main() {
 }
 '
 
+# C23 nullptr: expands to ((void*)0) so it assigns to any pointer
+# and compares equal to NULL.
+assert_raw 1 '
+int main() {
+    int *p = nullptr;
+    return p == 0;
+}
+'
+assert_raw 7 '
+int main() {
+    char *s = nullptr;
+    if (s) return 99;
+    s = "hello";
+    return 7;
+}
+'
+assert_raw 5 '
+#include <stddef.h>
+int main() {
+    nullptr_t p = nullptr;
+    return p ? 99 : 5;
+}
+'
+
 # C23 digit separators: apostrophes between digits are skipped in
 # decimal, hex, binary, and floating-point literals.
 assert 123 'return 1'"'"'23;'

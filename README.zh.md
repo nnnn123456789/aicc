@@ -222,7 +222,9 @@ int add(a, b)
 示)、`__builtin_unreachable()` 展开成 `(void)0`、
 `__builtin_constant_p(x)` 与 `__builtin_types_compatible_p(a,b)`
 都恒返回 `0`(兼容探测落到可移植分支)、`__builtin_offsetof(T, m)`
-走经典的空指针技巧。
+走经典的空指针技巧。C23 的 `nullptr` 同样是预定义宏,展开成
+`((void*)0)`,`<stddef.h>` 额外给出 `nullptr_t` 作为 `void *` 的
+别名。
 
 命令行 `-D name[=val]` 与 `-U name` 在预处理开始前写入宏表,覆盖
 同名内建宏,行为与 cc/gcc 一致。

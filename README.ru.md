@@ -255,7 +255,9 @@ int add(a, b)
 `__builtin_unreachable()` становится `(void)0`,
 `__builtin_constant_p(x)` и `__builtin_types_compatible_p(a, b)`
 всегда возвращают `0`, а `__builtin_offsetof(T, m)` использует
-классический трюк с нулевым указателем.
+классический трюк с нулевым указателем. C23-`nullptr` — тоже
+предопределённый макрос, раскрывающийся в `((void*)0)`, а
+`<stddef.h>` даёт `nullptr_t` как typedef для `void *`.
 
 Флаги `-D name[=val]` и `-U name` из командной строки ложатся в
 таблицу макросов до препроцессинга — как в cc/gcc.

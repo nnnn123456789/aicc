@@ -254,7 +254,9 @@ Makros registriert: `__builtin_expect(e, v)` gibt `e` zurück,
 `__builtin_unreachable()` wird zu `(void)0`,
 `__builtin_constant_p(x)` und `__builtin_types_compatible_p(a, b)`
 liefern immer `0`, und `__builtin_offsetof(T, m)` nutzt den
-klassischen Null-Pointer-Trick.
+klassischen Null-Pointer-Trick. C23 `nullptr` ist ebenfalls ein
+vordefiniertes Makro, das zu `((void*)0)` expandiert; `<stddef.h>`
+liefert zusätzlich `nullptr_t` als Typedef für `void *`.
 
 Die Kommandozeilenflags `-D name[=val]` und `-U name` greifen in
 die Makrotabelle vor dem Preprocessing — passt zur cc/gcc-Konvention.
