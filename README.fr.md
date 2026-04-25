@@ -253,7 +253,9 @@ par comptage des parenthèses, substitués positionnellement dans le
 body, et le résultat est rescanné pour expansion des macros imbriquées.
 Un `...` en fin de liste de paramètres rend le macro variadique ; le
 reste des arguments atterrit dans `__VA_ARGS__` et peut être transmis
-tel quel. `#undef` masque une macro en
+tel quel. `__VA_OPT__(tokens)` (C23/GCC) se développe en `tokens` si
+`__VA_ARGS__` est non vide, sinon en rien ; zéro argument variadique est
+permis sans virgule finale. `#undef` masque une macro en
 non-défini. `#ifdef` / `#ifndef` / `#if` (expression constante C
 complète : arithmétique, comparaisons, `&&`/`||`/`!`, bit à bit,
 décalages, ternaire, et `defined(X)` / `defined X`) / `#elif` /

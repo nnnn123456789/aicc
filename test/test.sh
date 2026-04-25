@@ -2229,6 +2229,24 @@ assert_raw 42 '__extension__ typedef unsigned long mysize_t; mysize_t f(void) { 
 assert_raw 7 'int main() { int x = 3; __asm__ volatile ("" : : : "memory"); return x + 4; }'
 assert_raw 7 'int main() { int x = 3; asm ("nop"); return x + 4; }'
 
+# __VA_OPT__ — C23/GCC: expand optional tokens when __VA_ARGS__ is non-empty.
+assert_raw 42 '
+#define OPT(x, ...) (x __VA_OPT__(+) __VA_ARGS__)
+int main() { return OPT(42); }
+'
+assert_raw 42 '
+#define OPT(x, ...) (x __VA_OPT__(+) __VA_ARGS__)
+int main() { return OPT(10, 32); }
+'
+assert_raw 1 '
+#define HAS_ARGS(...) (0 __VA_OPT__(+ 1))
+int main() { return HAS_ARGS(x); }
+'
+assert_raw 0 '
+#define HAS_ARGS(...) (0 __VA_OPT__(+ 1))
+int main() { return HAS_ARGS(); }
+'
+
 # --help prints help and exits 0.
 if out=$("$AICC" --help 2>&1) \
     && echo "$out" | grep -q "USAGE" \

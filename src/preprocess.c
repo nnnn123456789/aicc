@@ -239,7 +239,20 @@ static MacroArg *read_macro_args(Token **rest, Token *tok, MacroParam *params, i
     int i = 0;
     for (MacroParam *p = params; p; p = p->next, i++) {
         if (cur != &head) {
-            if (!equal(tok, ",")) error_tok(tok, "too few macro args");
+            // For a variadic macro's last (variadic) parameter, the
+            // caller may omit the trailing comma when passing zero extra
+            // arguments: `FOO(fixed)` → __VA_ARGS__ = empty.
+            if (!equal(tok, ",")) {
+                if (is_variadic && i == nparams - 1) {
+                    // create an empty __VA_ARGS__ arg
+                    MacroArg *a = calloc(1, sizeof(MacroArg));
+                    a->name = p->name;
+                    a->tok = NULL;
+                    cur = cur->next = a;
+                    break;
+                }
+                error_tok(tok, "too few macro args");
+            }
             tok = tok->next;
         }
         MacroArg *a = calloc(1, sizeof(MacroArg));
@@ -325,6 +338,35 @@ static Token *subst_macro_body(Token *body, MacroArg *args) {
 
     Token *t = body;
     while (t) {
+        // `__VA_OPT__(content)` — C23/GCC: expand `content` iff __VA_ARGS__
+        // is non-empty, otherwise emit nothing.
+        if (equal(t, "__VA_OPT__") && t->next && equal(t->next, "(")) {
+            int va_nonempty = 0;
+            for (MacroArg *a = args; a; a = a->next)
+                if (!strcmp(a->name, "__VA_ARGS__") &&
+                    a->tok && a->tok->kind != TK_EOF)
+                    { va_nonempty = 1; break; }
+            Token inner_head = {0};
+            Token *inner_cur = &inner_head;
+            int depth = 1;
+            t = t->next->next;  // skip '__VA_OPT__' and '('
+            while (t && depth > 0) {
+                if (equal(t, "(")) depth++;
+                else if (equal(t, ")")) { if (--depth == 0) { t = t->next; break; } }
+                if (depth > 0) inner_cur = inner_cur->next = copy_token(t);
+                t = t->next;
+            }
+            inner_cur->next = NULL;
+            if (va_nonempty && inner_head.next) {
+                Token *expanded = subst_macro_body(inner_head.next, args);
+                if (expanded) {
+                    cur->next = expanded;
+                    while (cur->next) cur = cur->next;
+                }
+            }
+            continue;
+        }
+
         // `#PARAM` → string literal of PARAM's tokens.
         if (equal(t, "#") && t->next) {
             MacroArg *a = find_arg(args, t->next);

@@ -251,7 +251,10 @@ los argumentos se delimitan en la llamada contando paréntesis, se
 sustituyen por posición en el cuerpo, y el resultado se reescanea en
 busca de macros anidadas. Un `...` al final de la lista de
 parámetros hace variádica la macro; los argumentos restantes se
-agrupan en `__VA_ARGS__` y pueden reenviarse tal cual. `#undef` enmascara un macro a no-definido.
+agrupan en `__VA_ARGS__` y pueden reenviarse tal cual. `__VA_OPT__(tokens)`
+(C23/GCC) se expande a `tokens` si `__VA_ARGS__` es no vacío, y a nada en
+caso contrario; se permiten cero argumentos variádicos sin coma final.
+`#undef` enmascara un macro a no-definido.
 `#ifdef` / `#ifndef` / `#if` (expresión constante C completa:
 aritmética, comparaciones, `&&`/`||`/`!`, bit a bit, desplazamientos,
 ternario, `defined(X)` / `defined X`) / `#elif` / `#else` / `#endif`

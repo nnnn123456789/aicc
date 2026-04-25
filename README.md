@@ -250,7 +250,10 @@ creates function-like macros; args are parsed at the call site with
 paren-matching depth tracking, substituted positionally into the body,
 and the result is rescanned for nested macro calls. A trailing `...`
 in the param list makes the macro variadic — the rest of the arguments
-collect into `__VA_ARGS__` and can be forwarded unchanged. `#undef` shadows a macro
+collect into `__VA_ARGS__` and can be forwarded unchanged. `__VA_OPT__(tokens)`
+(C23/GCC) expands to `tokens` when `__VA_ARGS__` is non-empty and to nothing
+otherwise; zero variadic arguments are allowed without a trailing comma.
+`#undef` shadows a macro
 back to undefined. `#ifdef` / `#ifndef` / `#if` (full C constant-
 expression: arithmetic, comparisons, `&&`/`||`/`!`, bitwise, shifts,
 ternary, and `defined(X)` / `defined X`) / `#elif` / `#else` /

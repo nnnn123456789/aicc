@@ -248,7 +248,10 @@ Klammerzählung getrennt, positional in den Body eingesetzt, und das
 Ergebnis wird erneut nach verschachtelten Makros durchsucht. Ein
 abschließendes `...` in der Parameterliste macht das Makro variadisch;
 die restlichen Argumente landen in `__VA_ARGS__` und können unverändert
-weitergereicht werden. `#undef` macht ein Makro wieder
+weitergereicht werden. `__VA_OPT__(tokens)` (C23/GCC) expandiert zu
+`tokens`, wenn `__VA_ARGS__` nicht leer ist, sonst zu nichts; null
+variadic-Argumente sind ohne abschließendes Komma erlaubt.
+`#undef` macht ein Makro wieder
 undefiniert. `#ifdef` / `#ifndef` / `#if` (vollständiger konstanter
 Ausdruck: Arithmetik, Vergleiche, `&&`/`||`/`!`, Bitweise, Shifts,
 ternär, `defined(X)` / `defined X`) / `#elif` / `#else` / `#endif` mit
