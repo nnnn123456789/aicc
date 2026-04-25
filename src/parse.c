@@ -1094,6 +1094,15 @@ static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
         Type head = {0};
         Type *cur = &head;
         int is_variadic = 0;
+
+        // Save the current var scope so that we can bind each named
+        // parameter for the duration of the parameter list only. That
+        // makes `int f(int n, int a[n])` parse — the bracketed `[n]`
+        // needs `n` to already be in scope, per C's "parameter names
+        // are in scope from where they appear to the end of the
+        // declaration" rule. We unbind everything at `)`.
+        VarScope *param_saved = var_scope;
+
         while (!equal(tok, ")")) {
             if (cur != &head) tok = skip(tok, ",");
             if (equal(tok, "...")) {
@@ -1103,8 +1112,30 @@ static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
             }
             Type *basety = declspec(&tok, tok, NULL);
             Type *pty = maybe_named_declarator(&tok, tok, basety);
+            // Array-to-pointer decay: `T arr[N]` (and VLA `T arr[n]`)
+            // as a function parameter becomes `T *arr`. Drops any
+            // vla_size along with it.
+            if (pty->kind == TY_ARRAY) {
+                Token *name = pty->name;
+                pty = pointer_to(pty->base);
+                pty->name = name;
+            }
             cur = cur->next = copy_type(pty);
+
+            // Bind the parameter so later bracket-sizes can name it.
+            // Fresh anonymous Obj — the real lvars are built later in
+            // create_param_lvars() once the function body starts.
+            if (pty->name) {
+                char *pname = get_ident(pty->name);
+                Obj *pobj = calloc(1, sizeof(Obj));
+                pobj->name = pname;
+                pobj->ty = pty;
+                pobj->is_local = 1;
+                push_var_scope(pname, pobj);
+            }
         }
+
+        var_scope = param_saved;
 
         ty = func_type(ty);
         ty->params = head.next;

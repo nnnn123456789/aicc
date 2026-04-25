@@ -174,7 +174,11 @@ from `x29`). aicc lowers the VLA by rewriting the declaration into a
 `T *` slot and emitting a statement-level `ND_VLA_ALLOC` that stores
 the new `sp` into the slot. The practical trade-off is that
 `sizeof(arr)` returns pointer size rather than the true allocation
-— element access and pointer decay all work as expected.
+— element access and pointer decay all work as expected. Variably-
+modified parameter types like `int f(int n, int a[n])` parse too:
+earlier parameters are bound into the param-list scope while the
+later ones are parsed, and array parameters (fixed or VLA) decay to
+`T *` on the way out, matching standard C.
 
 Attribute specifiers are accepted in both the GCC
 `__attribute__((...))` and the C23 / C++11 `[[name(...)]]` forms,

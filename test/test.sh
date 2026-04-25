@@ -2155,6 +2155,24 @@ int sum_vla(int n) {
 int main() { return sum_vla(8); }  /* 3 * (0+1+...+7) = 3 * 28 = 84 */
 '
 
+# Variably-modified type in a function parameter list: `int a[n]`
+# with n naming a previous parameter. aicc decays it to `int *a`
+# and binds earlier parameters in the param list scope so `n` is
+# visible when parsing the bracketed dimension.
+assert_raw 10 '
+int sum(int n, int a[n]) {
+    int t = 0;
+    for (int i = 0; i < n; i++) t += a[i];
+    return t;
+}
+int main() {
+    int n = 4;
+    int xs[n];
+    for (int i = 0; i < n; i++) xs[i] = i + 1;
+    return sum(n, xs);   /* 1+2+3+4 = 10 */
+}
+'
+
 # --help prints help and exits 0.
 if out=$("$AICC" --help 2>&1) \
     && echo "$out" | grep -q "USAGE" \

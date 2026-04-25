@@ -174,7 +174,11 @@ schreibt die Deklaration in einen `T *`-Slot um und emittiert eine
 `ND_VLA_ALLOC`-Anweisung, die den neuen `sp` in den Slot schreibt.
 Trade-off: `sizeof(arr)` liefert die Zeigergröße statt der echten
 Allokationsgröße — Index-Zugriff und Pointer-Decay funktionieren
-normal.
+normal. Variably-modified Parameter wie `int f(int n, int a[n])`
+parsen ebenfalls: frühere Parameter werden im Parameter-Scope
+gebunden, während die späteren geparst werden, und Array-Parameter
+(feste Größe oder VLA) werden beim Verlassen auf `T *` dekomponiert
+— wie im C-Standard.
 
 Attributspezifizierer werden in beiden Formen akzeptiert — GCCs
 `__attribute__((...))` und C23 / C++11 `[[name(...)]]` — an allen

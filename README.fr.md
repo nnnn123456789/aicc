@@ -177,6 +177,11 @@ est libérée à la sortie de la fonction (l'épilogue réinitialise
 dans le slot. Contrepartie pratique : `sizeof(arr)` renvoie la
 taille d'un pointeur plutôt que celle de l'allocation réelle —
 l'indexation et la décroissance pointeur fonctionnent normalement.
+Les paramètres à type variable comme `int f(int n, int a[n])`
+parsent aussi : les paramètres précédents sont liés dans la portée
+de la liste de paramètres pendant que les suivants sont analysés,
+et les paramètres tableau (taille fixe ou VLA) sont rabattus sur
+`T *` en sortie, comme en C standard.
 
 Les spécificateurs d'attributs sont acceptés dans les deux formes,
 `__attribute__((...))` de GCC et `[[name(...)]]` de C23 / C++11,

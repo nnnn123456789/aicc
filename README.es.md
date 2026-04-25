@@ -178,7 +178,12 @@ desde `x29`). aicc reescribe la declaración como un slot `T *` y
 emite una sentencia `ND_VLA_ALLOC` que guarda el nuevo `sp` en el
 slot. Contrapartida práctica: `sizeof(arr)` devuelve el tamaño de
 un puntero en lugar del tamaño real de la asignación — la
-indexación y la decaimiento a puntero funcionan normalmente.
+indexación y la decaimiento a puntero funcionan normalmente. Los
+parámetros de tipo variable como `int f(int n, int a[n])` también
+parsean: los parámetros previos quedan ligados en el ámbito de la
+lista de parámetros mientras se analizan los siguientes, y los
+parámetros arreglo (tamaño fijo o VLA) decaen a `T *` al salir,
+igual que en C estándar.
 
 Los especificadores de atributos se aceptan en ambas formas —
 `__attribute__((...))` estilo GCC y `[[name(...)]]` de C23 /
