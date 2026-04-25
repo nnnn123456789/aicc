@@ -584,6 +584,32 @@ void init_predefined_macros(void) {
     add_builtin_func_macro("__builtin_types_compatible_p", "a, b", "0");
     add_builtin_func_macro("__builtin_offsetof",           "T, m", "((long)&(((T *)0)->m))");
 
+    // Bit-counting builtins via statement expressions.
+    //   popcount: Kernighan's clear-lowest-set-bit trick
+    //   clz / clzl: scan from MSB until a 1 bit is found
+    //   ctz / ctzl: scan from LSB until a 1 bit is found
+    //   bswap / bswap32 / bswap64: byte reversal
+    //   abs / labs / llabs: absolute value
+    add_builtin_func_macro("__builtin_popcount",  "x",
+        "({ unsigned __v=(unsigned)(x); int __n=0; while(__v){__v&=__v-1;__n++;} __n; })");
+    add_builtin_func_macro("__builtin_popcountl", "x",
+        "({ unsigned long __v=(unsigned long)(x); int __n=0; while(__v){__v&=__v-1;__n++;} __n; })");
+    add_builtin_func_macro("__builtin_clz",  "x",
+        "({ unsigned __v=(unsigned)(x); int __n=0; if(!__v) __n=32; else { while(!(__v&0x80000000u)){__v<<=1;__n++;} } __n; })");
+    add_builtin_func_macro("__builtin_clzl", "x",
+        "({ unsigned long __v=(unsigned long)(x); int __n=0; if(!__v) __n=64; else { while(!(__v&0x8000000000000000ul)){__v<<=1;__n++;} } __n; })");
+    add_builtin_func_macro("__builtin_ctz",  "x",
+        "({ unsigned __v=(unsigned)(x); int __n=0; if(!__v) __n=32; else { while(!(__v&1u)){__v>>=1;__n++;} } __n; })");
+    add_builtin_func_macro("__builtin_ctzl", "x",
+        "({ unsigned long __v=(unsigned long)(x); int __n=0; if(!__v) __n=64; else { while(!(__v&1ul)){__v>>=1;__n++;} } __n; })");
+    add_builtin_func_macro("__builtin_bswap32", "x",
+        "({ unsigned __v=(unsigned)(x); ((__v>>24)|((__v>>8)&0xff00u)|((__v<<8)&0xff0000u)|(__v<<24)); })");
+    add_builtin_func_macro("__builtin_bswap64", "x",
+        "({ unsigned long __v=(unsigned long)(x); ((__v>>56)|((__v>>40)&0xff00ul)|((__v>>24)&0xff0000ul)|((__v>>8)&0xff000000ul)|((__v<<8)&0xff00000000ul)|((__v<<24)&0xff0000000000ul)|((__v<<40)&0xff000000000000ul)|(__v<<56)); })");
+    add_builtin_func_macro("__builtin_abs",   "x", "((x)<0?-(x):(x))");
+    add_builtin_func_macro("__builtin_labs",  "x", "((x)<0?-(x):(x))");
+    add_builtin_func_macro("__builtin_llabs", "x", "((x)<0?-(x):(x))");
+
     // C23 `nullptr`: a null pointer constant. aicc has no separate
     // `nullptr_t`, so nullptr lowers to `((void*)0)` which is
     // assignable to any pointer and compares equal to any null.

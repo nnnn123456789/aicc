@@ -268,7 +268,12 @@ GCC/clang の `__builtin_*` のうちいくつかは予定義マクロとして
 `__builtin_unreachable()` は `(void)0` に展開、
 `__builtin_constant_p(x)` と `__builtin_types_compatible_p(a, b)`
 は常に `0`、`__builtin_offsetof(T, m)` は古典のヌルポインタ技法を
-使う。C23 の `nullptr` も予定義マクロで `((void*)0)` に展開され、
+使う。ビット計数・ユーティリティ系の builtin もステートメント式マクロ
+として提供される: `__builtin_popcount` / `__builtin_popcountl`(セットビット数)、
+`__builtin_clz` / `__builtin_clzl`(先頭ゼロ)、`__builtin_ctz` /
+`__builtin_ctzl`(末尾ゼロ)、`__builtin_bswap32` / `__builtin_bswap64`
+(バイト逆順)、`__builtin_abs` / `__builtin_labs` / `__builtin_llabs`(絶対値)。
+C23 の `nullptr` も予定義マクロで `((void*)0)` に展開され、
 `<stddef.h>` は `nullptr_t` を `void *` の typedef として提供する。
 
 コマンドライン `-D name[=val]` / `-U name` はプリプロセッサが動き

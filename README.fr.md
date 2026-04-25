@@ -298,7 +298,14 @@ macros prédéfinies : `__builtin_expect(e, v)` renvoie `e`,
 `__builtin_unreachable()` devient `(void)0`,
 `__builtin_constant_p(x)` et `__builtin_types_compatible_p(a, b)`
 renvoient toujours `0`, et `__builtin_offsetof(T, m)` utilise la
-ruse classique du pointeur nul. Le `nullptr` de C23 est lui aussi
+ruse classique du pointeur nul. Des builtins de comptage de bits et
+utilitaires sont également fournis via des macros à expression-instruction :
+`__builtin_popcount` / `__builtin_popcountl` (bits à 1),
+`__builtin_clz` / `__builtin_clzl` (zéros de tête),
+`__builtin_ctz` / `__builtin_ctzl` (zéros de queue),
+`__builtin_bswap32` / `__builtin_bswap64` (inversion d'octets),
+et `__builtin_abs` / `__builtin_labs` / `__builtin_llabs` (valeur absolue).
+Le `nullptr` de C23 est lui aussi
 une macro prédéfinie développée en `((void*)0)`, et `<stddef.h>`
 expose `nullptr_t` comme alias de `void *`.
 

@@ -296,6 +296,13 @@ runs: `__builtin_expect(e, v)` returns `e` (no hint),
 and `__builtin_types_compatible_p(a, b)` both always return `0`
 (safe fall-through for portable paths), and
 `__builtin_offsetof(T, m)` uses the classic null-pointer trick.
+Bit-counting and utility builtins are also provided via statement-expression
+macros so they produce correct results without linking to any library:
+`__builtin_popcount` / `__builtin_popcountl` (count set bits),
+`__builtin_clz` / `__builtin_clzl` (leading zeros),
+`__builtin_ctz` / `__builtin_ctzl` (trailing zeros),
+`__builtin_bswap32` / `__builtin_bswap64` (byte reversal),
+and `__builtin_abs` / `__builtin_labs` / `__builtin_llabs` (absolute value).
 C23 `nullptr` is likewise a predefined macro expanding to
 `((void*)0)`, and `<stddef.h>` provides `nullptr_t` as a typedef
 for `void *`.

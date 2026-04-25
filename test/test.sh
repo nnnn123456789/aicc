@@ -1642,6 +1642,17 @@ assert_raw 3  'int main() { double x = 3.7; auto y = x; return (int)y; }'
 assert_raw 101 'int main() { char *s = "hello"; auto p = s; return p[1]; }'
 assert_raw 8  'int main() { long n = 8; auto m = n; return (int)sizeof(m); }'
 
+# GCC/clang bit-counting and utility builtins
+assert 3 'return __builtin_popcount(7);'
+assert 0 'return __builtin_popcount(0);'
+assert 8 'return __builtin_popcount(255);'
+assert 31 'return __builtin_clz(1);'
+assert 0  'return __builtin_clz(0x80000000);'
+assert 3  'return __builtin_ctz(8);'
+assert 0  'return __builtin_ctz(1);'
+assert 5  'return __builtin_abs(-5);'
+assert 1  'return __builtin_bswap32(0x01000000);'
+
 # basic long arithmetic
 assert 7 'long a = 3; long b = 4; return a + b;'
 assert 12 'long x = 1000; long y = x / 1000; return y + 11;'

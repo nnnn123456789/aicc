@@ -291,7 +291,14 @@ double) заполняют регистр, а callee читает заявлен
 `__builtin_unreachable()` становится `(void)0`,
 `__builtin_constant_p(x)` и `__builtin_types_compatible_p(a, b)`
 всегда возвращают `0`, а `__builtin_offsetof(T, m)` использует
-классический трюк с нулевым указателем. C23-`nullptr` — тоже
+классический трюк с нулевым указателем. Дополнительные битовые и
+утилитарные built-in'ы реализованы через макросы-выражения-блоки:
+`__builtin_popcount` / `__builtin_popcountl` (подсчёт единичных битов),
+`__builtin_clz` / `__builtin_clzl` (ведущие нули),
+`__builtin_ctz` / `__builtin_ctzl` (хвостовые нули),
+`__builtin_bswap32` / `__builtin_bswap64` (переворот байтов),
+`__builtin_abs` / `__builtin_labs` / `__builtin_llabs` (модуль).
+C23-`nullptr` — тоже
 предопределённый макрос, раскрывающийся в `((void*)0)`, а
 `<stddef.h>` даёт `nullptr_t` как typedef для `void *`.
 
