@@ -2247,6 +2247,13 @@ assert_raw 0 '
 int main() { return HAS_ARGS(); }
 '
 
+# Stage 129: GCC case-range expressions `case LO ... HI:`
+assert_raw 1 'int classify(int c) { switch(c){case 65 ... 90:return 1;case 97 ... 122:return 2;default:return 0;} } int main(){ return classify(77); }'
+assert_raw 2 'int classify(int c) { switch(c){case 65 ... 90:return 1;case 97 ... 122:return 2;default:return 0;} } int main(){ return classify(122); }'
+assert_raw 0 'int classify(int c) { switch(c){case 65 ... 90:return 1;case 97 ... 122:return 2;default:return 0;} } int main(){ return classify(33); }'
+assert_raw 18 'int main(){ int x=0,i; for(i=1;i<=9;i++) switch(i){case 1 ... 3:x+=1;break;case 4 ... 6:x+=2;break;default:x+=3;break;} return x; }'
+assert_raw 1 'int main(){ switch(5){case 1 ... 5: return 1; case 6 ... 10: return 2;} return 0; }'
+
 # --help prints help and exits 0.
 if out=$("$AICC" --help 2>&1) \
     && echo "$out" | grep -q "USAGE" \

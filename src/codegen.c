@@ -979,9 +979,20 @@ static void gen_stmt(Node *node) {
         gen_expr(node->cond);
         for (Node *n = node->case_next; n; n = n->case_next) {
             n->case_label = label_count();
-            printf("    mov x1, #%ld\n", n->val);
-            printf("    cmp x0, x1\n");
-            printf("    b.eq L.case.%d\n", n->case_label);
+            if (n->is_range) {
+                int skip = label_count();
+                emit_imm("x1", n->val);
+                printf("    cmp x0, x1\n");
+                printf("    b.lt L.case.%d\n", skip);
+                emit_imm("x1", n->val2);
+                printf("    cmp x0, x1\n");
+                printf("    b.le L.case.%d\n", n->case_label);
+                printf("L.case.%d:\n", skip);
+            } else {
+                emit_imm("x1", n->val);
+                printf("    cmp x0, x1\n");
+                printf("    b.eq L.case.%d\n", n->case_label);
+            }
         }
         if (node->default_case) {
             node->default_case->case_label = label_count();

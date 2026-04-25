@@ -131,7 +131,8 @@ slot of the appropriate width. The character forms `L'c'`, `U'c'`,
 
 `if`/`else`, `while`, `do { ... } while (cond);`, `for` (including
 C99 `for (int i = 0; ...; )`), `switch`/`case`/`default` (case labels
-accept any constant expression, including enum names), `break`,
+accept any constant expression, including enum names; GCC `case LO ...
+HI:` range labels are also supported), `break`,
 `continue`, `goto` with labels (forward references resolved), `return`
 (with or without a value), blocks `{ ... }`, expression statements,
 empty statements.

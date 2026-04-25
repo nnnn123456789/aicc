@@ -133,7 +133,8 @@ de la largeur correspondante. Les formes caractère `L'c'`, `U'c'`,
 `if`/`else`, `while`, `do { ... } while (cond);`, `for` (incluant la
 forme C99 `for (int i = 0; …; )`), `switch`/`case`/`default` (les
 étiquettes `case` acceptent toute expression constante, y compris les
-noms d'énumérateurs), `break`, `continue`, `goto` avec étiquettes
+noms d'énumérateurs ; les étiquettes de plage GCC `case LO ... HI:`
+sont aussi prises en charge), `break`, `continue`, `goto` avec étiquettes
 (références avant résolues), `return` (avec ou sans valeur), blocs
 `{ … }`, instructions expression, instructions vides.
 

@@ -123,7 +123,8 @@ little-endian 으로 저장된다. 문자 형식 `L'c'`, `U'c'`, `u'c'`,
 
 `if`/`else`, `while`, `do { ... } while (cond);`, `for`(C99 형식
 `for (int i = 0; …; )` 포함), `switch`/`case`/`default`(`case` 라벨은 임의의
-상수식 — 열거형 이름 포함 — 을 받음), `break`, `continue`, 라벨
+상수식 — 열거형 이름 포함 — 을 받음; GCC 범위 라벨
+`case LO ... HI:` 도 지원됨), `break`, `continue`, 라벨
 있는 `goto`(전방 참조 해결됨), `return`(값 유무 자유), 블록
 `{ … }`, 식문, 빈 문장.
 

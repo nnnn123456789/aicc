@@ -134,7 +134,8 @@ ancho correspondiente. Las formas de carácter `L'c'`, `U'c'`,
 `if`/`else`, `while`, `do { ... } while (cond);`, `for` (incluida la
 forma C99 `for (int i = 0; …; )`), `switch`/`case`/`default` (las etiquetas
 `case` aceptan cualquier expresión constante, incluyendo nombres de
-enumeradores), `break`, `continue`, `goto` con etiquetas (las
+enumeradores; las etiquetas de rango GCC `case LO ... HI:` también
+están soportadas), `break`, `continue`, `goto` con etiquetas (las
 referencias hacia adelante se resuelven), `return` (con o sin valor),
 bloques `{ … }`, sentencias-expresión, sentencias vacías.
 

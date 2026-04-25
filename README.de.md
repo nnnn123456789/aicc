@@ -131,7 +131,8 @@ der passenden Breite. Die Zeichenformen `L'c'`, `U'c'`, `u'c'`,
 `if`/`else`, `while`, `do { ... } while (cond);`, `for` (inklusive
 C99-Form `for (int i = 0; …; )`), `switch`/`case`/`default`
 (`case`-Labels akzeptieren jeden konstanten Ausdruck, auch
-Enumeratoren-Namen), `break`, `continue`, `goto` mit Labels
+Enumeratoren-Namen; GCC-Bereichslabels `case LO ... HI:` werden
+ebenfalls unterstützt), `break`, `continue`, `goto` mit Labels
 (Vorwärtsreferenzen aufgelöst), `return` (mit oder ohne Wert), Blöcke
 `{ … }`, Ausdrucksanweisungen, leere Anweisungen.
 

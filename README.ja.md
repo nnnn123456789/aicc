@@ -122,7 +122,8 @@ Makefile で頻出のフラグ `-std=`、`-Wall`/`-W…`、`-f…`、`-O…`、
 
 `if`/`else`、`while`、`do { ... } while (cond);`、`for`(C99 の
 `for (int i = 0; …; )` 含む)、`switch`/`case`/`default`(`case` ラベルは任意
-の定数式を受け付け、列挙子名も使える)、`break`、`continue`、ラベル
+の定数式を受け付け、列挙子名も使える。GCC の範囲ラベル `case LO ... HI:`
+も対応)、`break`、`continue`、ラベル
 付き `goto`(前方参照は解決される)、`return`(値ありなし両方)、
 ブロック `{ … }`、式文、空文。
 

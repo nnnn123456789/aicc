@@ -628,6 +628,11 @@ static Node *stmt(Token **rest, Token *tok) {
         Node *node = new_node(ND_CASE, tok);
         tok = tok->next;
         node->val = eval(conditional(&tok, tok));
+        // GCC extension: `case LO ... HI:`
+        if (equal(tok, "...")) {
+            node->is_range = 1;
+            node->val2 = eval(conditional(&tok, tok->next));
+        }
         tok = skip(tok, ":");
         node->lhs = stmt(rest, tok);
         node->case_next = current_switch->case_next;

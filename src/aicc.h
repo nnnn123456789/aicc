@@ -212,6 +212,8 @@ struct Node {
     int brk_label;
     int cont_label;
     int case_label;
+    int is_range;   // GCC `case LO ... HI:`
+    long val2;      // upper bound when is_range
 
     // ND_FOR: 1 iff parsed from `do { ... } while (cond);`
     int is_do_while;
