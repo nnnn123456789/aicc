@@ -2208,6 +2208,17 @@ int main() {
 }
 '
 
+# Struct bit-fields — C99 integer bit-fields in structs.
+assert 13 'struct { int x:3; int y:5; } s; s.x=3; s.y=10; return s.x+s.y;'
+assert 4  'struct { int a:4; int b:4; } s; return sizeof(s);'
+assert 15 'struct { unsigned x:4; } s; s.x=15; return s.x;'
+assert 8  'struct { unsigned a:4; unsigned b:4; } s; s.a=15; s.b=7; return s.a-s.b;'
+assert 255 'struct { int x:3; } s; s.x=-1; return s.x & 0xff;'
+assert 108 'struct { int a:4; int b:4; int c:8; } s; s.a=3; s.b=5; s.c=100; return s.a+s.b+s.c;'
+assert 4  'struct { int a:8; int b:8; int c:8; int d:8; } s; return sizeof(s);'
+assert 13 'struct { int a:4; int b:4; int c; } s; s.a=1; s.b=2; s.c=10; return s.a+s.b+s.c;'
+assert_raw 10 'struct S { int x:4; int y:4; }; struct S g; int main() { g.x=3; g.y=7; return g.x+g.y; }'
+
 # --help prints help and exits 0.
 if out=$("$AICC" --help 2>&1) \
     && echo "$out" | grep -q "USAGE" \

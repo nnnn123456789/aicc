@@ -221,8 +221,8 @@ static void load(Type *ty) {
 
 // x0 = address of the storage unit holding the bit-field m.
 // Load the unit, left-shift so the bit-field's MSB sits at the
-// unit's MSB, then arithmetic right-shift by (unit_bits - width)
-// to sign-extend the extracted value.
+// unit's MSB, then right-shift by (unit_bits - width) to extract the
+// field; signed fields use asr (sign-extend), unsigned use lsr.
 static void load_bitfield(Member *m) {
     int unit = m->ty->size;
     int unit_bits = unit * 8;
@@ -232,12 +232,13 @@ static void load_bitfield(Member *m) {
     else                printf("    ldr x0, [x0]\n");
     int left  = unit_bits - m->bit_offset - m->bit_width;
     int right = unit_bits - m->bit_width;
+    const char *sr = m->ty->is_unsigned ? "lsr" : "asr";
     if (unit == 8) {
         if (left)  printf("    lsl x0, x0, #%d\n", left);
-        if (right) printf("    asr x0, x0, #%d\n", right);
+        if (right) printf("    %s x0, x0, #%d\n", sr, right);
     } else {
         if (left)  printf("    lsl w0, w0, #%d\n", left);
-        if (right) printf("    asr w0, w0, #%d\n", right);
+        if (right) printf("    %s w0, w0, #%d\n", sr, right);
         printf("    sxtw x0, w0\n");
     }
 }

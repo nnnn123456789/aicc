@@ -84,7 +84,7 @@ Makefile で頻出のフラグ `-std=`、`-Wall`/`-W…`、`-f…`、`-O…`、
 |---|---|
 | スカラー | `void`、`char`(1 バイト)、`_Bool`(1)、`short`(2)、`int`(4)、`long`(8)、`float`(4)、`double`(8;`long double` もここに写像)。`<stdbool.h>` が `bool`/`true`/`false` を提供する。`3.14`、`1e6` は既定で `double`、`f`/`F` サフィックスで `float`。 |
 | 派生型 | ポインタ、配列(多次元)、関数ポインタ |
-| 集合型 | `struct` と `union`(タグ付き、前方宣言、`struct Cell { struct Cell *next; }` のような再帰定義も可。匿名の入れ子 `struct { ... };` / `union { ... };` に対応し、そのメンバは外側の集合から直接アクセスできる。ビットフィールド `int x:3;` にも対応し、読み出しはシフト+符号拡張、書き込みは格納ユニットの read-modify-write。末尾フレキシブル配列 `T xs[];` は `sizeof` に 0 バイトを加える) |
+| 集合型 | `struct` と `union`(タグ付き、前方宣言、`struct Cell { struct Cell *next; }` のような再帰定義も可。匿名の入れ子 `struct { ... };` / `union { ... };` に対応し、そのメンバは外側の集合から直接アクセスできる。ビットフィールド `int x:3;` / `unsigned x:4;` にも対応し、読み出しはシフト+符号拡張(符号あり)またはゼロ拡張(符号なし)、書き込みは格納ユニットの read-modify-write。末尾フレキシブル配列 `T xs[];` は `sizeof` に 0 バイトを加える) |
 | 名前付き | `typedef`、`enum` |
 | 修飾子 | `const`、`volatile`、`restrict`、`inline`、`_Noreturn`、`_Thread_local`、`_Alignas`、`_Atomic` / `_Atomic(T)`(いずれも受理されるが振る舞いに影響なし — aicc はシングルスレッドなので atomic は通常の read/write に縮退する)。`signed` / `unsigned` は完全な unsigned 意味論:zero-extending load、`udiv`/`urem`、右シフトは `lsr`、比較は `lo`/`ls`/`hi`/`hs`。C の通常算術変換に従って拡幅される |
 | 記憶クラス | `static`(ファイルスコープと関数スコープ)、`extern` |

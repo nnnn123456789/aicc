@@ -83,7 +83,7 @@ cc -o foo foo.o
 |---|---|
 | 标量 | `void`、`char`(1 字节)、`_Bool`(1)、`short`(2)、`int`(4)、`long`(8)、`float`(4)、`double`(8;`long double` 也映射到这里)。`<stdbool.h>` 提供 `bool`/`true`/`false`。`3.14`、`1e6` 这样的浮点字面量默认是 `double`,加 `f`/`F` 后缀则是 `float`。 |
 | 派生类型 | 指针、数组(多维)、函数指针 |
-| 聚合类型 | `struct` 与 `union`(带 tag、前向声明,支持 `struct Cell { struct Cell *next; }` 这类递归定义;允许匿名嵌套的 `struct { ... };` / `union { ... };`,其成员可直接在外层聚合上访问;位域 `int x:3;`——读取走移位+符号扩展,写入走对包含存储单元的 read-modify-write;尾部柔性数组 `T xs[];`,对 `sizeof` 贡献 0 字节) |
+| 聚合类型 | `struct` 与 `union`(带 tag、前向声明,支持 `struct Cell { struct Cell *next; }` 这类递归定义;允许匿名嵌套的 `struct { ... };` / `union { ... };`,其成员可直接在外层聚合上访问;位域 `int x:3;` / `unsigned x:4;`——读取走移位+符号扩展(有符号)或零扩展(无符号),写入走对包含存储单元的 read-modify-write;尾部柔性数组 `T xs[];`,对 `sizeof` 贡献 0 字节) |
 | 具名类型 | `typedef`、`enum` |
 | 限定符 | `const`、`volatile`、`restrict`、`inline`、`_Noreturn`、`_Thread_local`、`_Alignas`、`_Atomic` / `_Atomic(T)`(全部接受但无行为影响——aicc 是单线程的,原子操作退化为普通读写);`signed` / `unsigned` 有完整的无符号语义:load 零扩展、`udiv`/`urem`、右移用 `lsr`、比较用 `lo`/`ls`/`hi`/`hs`,按 C 的 usual arithmetic conversions 参与提升 |
 | 存储类 | `static`(文件和函数作用域)、`extern` |
