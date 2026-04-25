@@ -1,5 +1,6 @@
 #include "aicc.h"
 
+static Type ty_auto_inst   = {.kind = TY_AUTO,   .size = 0, .align = 0};
 static Type ty_void_inst   = {.kind = TY_VOID,   .size = 1, .align = 1};
 static Type ty_char_inst   = {.kind = TY_CHAR,   .size = 1, .align = 1};
 static Type ty_short_inst  = {.kind = TY_SHORT,  .size = 2, .align = 2};
@@ -11,6 +12,7 @@ static Type ty_uint_inst   = {.kind = TY_INT,    .size = 4, .align = 4, .is_unsi
 static Type ty_ulong_inst  = {.kind = TY_LONG,   .size = 8, .align = 8, .is_unsigned = 1};
 static Type ty_float_inst  = {.kind = TY_FLOAT,  .size = 4, .align = 4};
 static Type ty_double_inst = {.kind = TY_DOUBLE, .size = 8, .align = 8};
+Type *ty_auto   = &ty_auto_inst;
 Type *ty_void   = &ty_void_inst;
 Type *ty_char   = &ty_char_inst;
 Type *ty_short  = &ty_short_inst;

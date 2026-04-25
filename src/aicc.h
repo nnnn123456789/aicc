@@ -250,6 +250,7 @@ typedef enum {
     TY_FUNC,
     TY_ARRAY,
     TY_STRUCT,
+    TY_AUTO,   // placeholder for C23 `auto` / GCC `__auto_type`; resolved at init
 } TypeKind;
 
 struct Member {
@@ -292,6 +293,7 @@ struct Type {
 };
 
 extern Type *ty_void;
+extern Type *ty_auto;
 extern Type *ty_char;
 extern Type *ty_uchar;
 extern Type *ty_ushort;

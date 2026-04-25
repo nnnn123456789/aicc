@@ -87,6 +87,7 @@ cc -o foo foo.o
 | 具名类型 | `typedef`、`enum` |
 | 限定符 | `const`、`volatile`、`restrict`、`inline`、`_Noreturn`、`_Thread_local`、`_Alignas`、`_Atomic` / `_Atomic(T)`(全部接受但无行为影响——aicc 是单线程的,原子操作退化为普通读写);`signed` / `unsigned` 有完整的无符号语义:load 零扩展、`udiv`/`urem`、右移用 `lsr`、比较用 `lo`/`ls`/`hi`/`hs`,按 C 的 usual arithmetic conversions 参与提升 |
 | 存储类 | `static`(文件和函数作用域)、`extern` |
+| 类型推断 | `auto`(C23)与 `__auto_type`(GCC 扩展):类型由初始化表达式推导,相当于 `typeof(初始化式)`,声明时必须带初始化式。 |
 | 类型组合 | `long long`、`short int`、`int const` 等(顺序无关) |
 
 ### 运算符
@@ -94,7 +95,7 @@ cc -o foo foo.o
 `+ - * / %`、`== != < <= > >=`、`& | ^ << >>`、`&& ||`(短路求值)、
 `! ~`、一元 `+ -`、取址 `&` 与解引用 `*`、前/后置 `++` 和 `--`、
 全套复合赋值(`+= -= *= /= %= &= |= ^= <<= >>=`)、逗号运算符、
-三元 `?:`、`sizeof(表达式)` 与 `sizeof(类型)`、`typeof(表达式)` 与 `typeof(类型)`
+三元 `?:`、`sizeof(表达式)` 与 `sizeof(类型)`、`_Alignof(表达式)` 与 `_Alignof(类型)`(`alignof` / `__alignof__` 是别名)、`typeof(表达式)` 与 `typeof(类型)`
 (可用在声明中)、GCC 语句表达式 `({ stmts; expr; })`、C 风格强制转换 `(类型)表达式`、
 `a.b`、`a->b`、`a[i]`。
 

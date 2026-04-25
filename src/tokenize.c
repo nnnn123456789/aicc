@@ -263,7 +263,8 @@ static int is_keyword(Token *tok) {
         "_Alignas", "_Alignof", "alignof", "__alignof__",
         "_Noreturn", "_Thread_local", "_Static_assert",
         "_Generic",
-        "sizeof", "typeof", "struct", "union", "typedef", "enum", "static", "extern",
+        "sizeof", "typeof", "__auto_type", "auto",
+        "struct", "union", "typedef", "enum", "static", "extern",
         "switch", "case", "default", "break", "continue", "goto",
     };
     for (size_t i = 0; i < sizeof(kw) / sizeof(*kw); i++) {

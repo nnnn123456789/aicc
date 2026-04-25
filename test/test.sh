@@ -1635,6 +1635,13 @@ assert 4 'return alignof(int);'
 assert 8 'return __alignof__(long);'
 assert_raw 4 'int main() { struct { char a; int b; } s; return _Alignof(s); }'
 
+# C23 auto type inference and GCC __auto_type
+assert_raw 42 'int main() { int x = 42; auto y = x; return y; }'
+assert_raw 5  'int main() { int x = 5; __auto_type y = x; return y; }'
+assert_raw 3  'int main() { double x = 3.7; auto y = x; return (int)y; }'
+assert_raw 101 'int main() { char *s = "hello"; auto p = s; return p[1]; }'
+assert_raw 8  'int main() { long n = 8; auto m = n; return (int)sizeof(m); }'
+
 # basic long arithmetic
 assert 7 'long a = 3; long b = 4; return a + b;'
 assert 12 'long x = 1000; long y = x / 1000; return y + 11;'

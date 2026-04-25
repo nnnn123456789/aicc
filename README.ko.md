@@ -87,6 +87,7 @@ cc -o foo foo.o
 | 이름형 | `typedef`, `enum` |
 | 한정자 | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `_Atomic` / `_Atomic(T)` (모두 받지만 동작에는 영향 없음 — aicc 는 싱글 스레드이고 atomic 은 일반 read/write 로 퇴화한다); `signed` / `unsigned` 는 완전한 unsigned 의미 — zero-extending 로드, `udiv`/`urem`, 오른쪽 시프트는 `lsr`, 비교는 `lo`/`ls`/`hi`/`hs`. C 의 usual arithmetic conversions 로 확장된다 |
 | 저장 클래스 | `static` (파일/함수 범위), `extern` |
+| 타입 추론 | `auto` (C23) 와 `__auto_type` (GCC 확장): 초기화 표현식으로부터 타입 추론. `typeof(초기화식)` 와 동일. 초기화식 필수. |
 | 지정자 조합 | `long long`, `short int`, `int const` 등(순서 무관) |
 
 ### 연산자
@@ -94,7 +95,7 @@ cc -o foo foo.o
 `+ - * / %`, `== != < <= > >=`, `& | ^ << >>`, `&& ||`(단락 평가),
 `! ~`, 단항 `+ -`, `&`(주소)와 `*`(역참조), 전/후위 `++`와 `--`,
 모든 복합 대입(`+= -= *= /= %= &= |= ^= <<= >>=`), 콤마 연산자,
-삼항 `?:`, `sizeof(식)`과 `sizeof(타입)`, `typeof(식)` / `typeof(타입)`
+삼항 `?:`, `sizeof(식)`과 `sizeof(타입)`, `_Alignof(식)` 와 `_Alignof(타입)` (별명: `alignof` / `__alignof__`), `typeof(식)` / `typeof(타입)`
 (선언자에서 사용 가능), GCC 문 표현식 `({ stmts; 식; })`,
 C 스타일 캐스트 `(타입)식`,
 `a.b`, `a->b`, `a[i]`.

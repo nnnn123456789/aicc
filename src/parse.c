@@ -699,6 +699,7 @@ static int is_typename(Token *tok) {
         equal(tok, "_Noreturn") || equal(tok, "_Thread_local") ||
         equal(tok, "_Alignas") || equal(tok, "typeof") ||
         equal(tok, "__typeof__") || equal(tok, "_Atomic") ||
+        equal(tok, "auto") || equal(tok, "__auto_type") ||
         equal(tok, "signed") || equal(tok, "unsigned") ||
         equal(tok, "struct") || equal(tok, "union") || equal(tok, "enum") ||
         equal(tok, "typedef") || equal(tok, "static") || equal(tok, "extern"))
@@ -810,6 +811,12 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
         }
         *rest = skip(tok, ")");
         return ty;
+    }
+    // C23 `auto` (type inference) and GCC `__auto_type`: return a
+    // placeholder type that declaration() resolves from the initializer.
+    if (equal(tok, "auto") || equal(tok, "__auto_type")) {
+        *rest = tok->next;
+        return ty_auto;
     }
     if (equal(tok, "void")) {
         *rest = tok->next;
@@ -1535,6 +1542,22 @@ static Node *declaration(Token **rest, Token *tok) {
                 k++;
             }
             tok = str->next;
+            continue;
+        }
+
+        // C23 `auto` / GCC `__auto_type`: type deduced from initializer.
+        if (ty->kind == TY_AUTO) {
+            Token *name_tok = ty->name;
+            if (!equal(tok, "="))
+                error_tok(name_tok, "'auto' requires an initializer");
+            Node *rhs = assign(&tok, tok->next);
+            add_type(rhs);
+            Type *resolved = copy_type(rhs->ty);
+            resolved->name = name_tok;
+            Obj *var = new_lvar(get_ident(name_tok), resolved);
+            Node *lhs = new_var_node(var, name_tok);
+            Node *node = new_binary(ND_ASSIGN, lhs, rhs, name_tok);
+            cur = cur->next = new_unary(ND_EXPR_STMT, node, name_tok);
             continue;
         }
 

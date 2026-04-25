@@ -95,6 +95,7 @@ into argv one argument per line.
 | Named | `typedef`, `enum` |
 | Qualifiers | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `_Atomic` / `_Atomic(T)` (all accepted, no behavioural effect — aicc is single-threaded so atomics degrade to plain ops); `signed` / `unsigned` with full unsigned semantics — zero-extending loads, `udiv`/`urem`, `lsr` for right shift, and `lo`/`ls`/`hi`/`hs` comparisons, widened with C's usual arithmetic conversions |
 | Storage classes | `static` (file- and function-scope), `extern` |
+| Type inference | `auto` (C23) and `__auto_type` (GCC extension): type deduced from the initializer expression, equivalent to `typeof(initializer)`. An initializer is required. |
 | Type specifier combinations | `long long`, `short int`, `int const`, etc. (order-insensitive) |
 
 ### Operators
@@ -102,7 +103,8 @@ into argv one argument per line.
 All of `+ - * / %`, `== != < <= > >=`, `& | ^ << >>`, `&& ||` (short-circuit),
 `! ~`, unary `+ -`, `&` / `*` for address/dereference, pre/post `++` and `--`,
 every compound assignment (`+= -= *= /= %= &= |= ^= <<= >>=`), the comma
-operator, ternary `?:`, `sizeof(expr)` and `sizeof(type)`, `typeof(expr)` and `typeof(type)`
+operator, ternary `?:`, `sizeof(expr)` and `sizeof(type)`, `_Alignof(expr)` and
+`_Alignof(type)` (with `alignof` / `__alignof__` as aliases), `typeof(expr)` and `typeof(type)`
 in declaration specifiers, GCC statement expressions `({ stmts; expr; })`,
 C-style casts `(type)expr`, `a.b`, `a->b`, `a[i]`.
 

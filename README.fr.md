@@ -93,6 +93,7 @@ contenu du fichier dans argv à raison d'un argument par ligne.
 | Nommés | `typedef`, `enum` |
 | Qualificateurs | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `_Atomic` / `_Atomic(T)` (tous acceptés, sans effet — aicc est mono-thread et les atomiques dégénèrent en opérations ordinaires) ; `signed` / `unsigned` avec sémantique unsigned complète — chargements zéro-étendus, `udiv`/`urem`, `lsr` pour le décalage à droite, comparaisons `lo`/`ls`/`hi`/`hs`, élargis selon les conversions arithmétiques usuelles de C |
 | Classes de stockage | `static` (portée fichier et fonction), `extern` |
+| Inférence de type | `auto` (C23) et `__auto_type` (extension GCC) : type déduit de l'initialiseur, équivalent à `typeof(initialiseur)`. Un initialiseur est obligatoire. |
 | Combinaisons de spécificateurs | `long long`, `short int`, `int const`, etc. (indépendant de l'ordre) |
 
 ### Opérateurs
@@ -101,7 +102,7 @@ Tous les `+ - * / %`, `== != < <= > >=`, `& | ^ << >>`, `&& ||`
 (court-circuit), `! ~`, les unaires `+ -`, `&` pour l'adresse et `*`
 pour le déréférencement, pré/post `++` et `--`, chaque affectation
 composée (`+= -= *= /= %= &= |= ^= <<= >>=`), l'opérateur virgule,
-le ternaire `?:`, `sizeof(expr)` et `sizeof(type)`, `typeof(expr)` et `typeof(type)`
+le ternaire `?:`, `sizeof(expr)` et `sizeof(type)`, `_Alignof(expr)` et `_Alignof(type)` (alias : `alignof` / `__alignof__`), `typeof(expr)` et `typeof(type)`
 (utilisables dans un déclarateur), les expressions-instructions GCC
 `({ stmts; expr; })`, les conversions à la C `(type)expr`, `a.b`, `a->b`, `a[i]`.
 

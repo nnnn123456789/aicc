@@ -91,6 +91,7 @@ aicc splittet den Inhalt eine Zeile pro Argument in argv.
 | Benannt | `typedef`, `enum` |
 | Qualifizierer | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `_Atomic` / `_Atomic(T)` (alle akzeptiert, ohne Wirkung — aicc ist single-threaded, Atomics werden zu normalen Operationen); `signed` / `unsigned` mit voller Unsigned-Semantik — zero-extending Loads, `udiv`/`urem`, `lsr` beim Rechts-Shift, Vergleiche per `lo`/`ls`/`hi`/`hs`, gewidmet laut C's usual arithmetic conversions |
 | Speicherklassen | `static` (Datei- und Funktionsbereich), `extern` |
+| Typinferenz | `auto` (C23) und `__auto_type` (GCC-Erweiterung): Typ wird aus dem Initialisierungsausdruck abgeleitet, äquivalent zu `typeof(initializer)`. Ein Initialisierungsausdruck ist erforderlich. |
 | Kombinationen | `long long`, `short int`, `int const` usw. (reihenfolgeunabhängig) |
 
 ### Operatoren
@@ -99,7 +100,7 @@ Alle von `+ - * / %`, `== != < <= > >=`, `& | ^ << >>`, `&& ||`
 (Kurzschluss), `! ~`, unäre `+ -`, `&` für Adresse und `*` für
 Dereferenzierung, prä/post `++` und `--`, jede zusammengesetzte
 Zuweisung (`+= -= *= /= %= &= |= ^= <<= >>=`), der Komma-Operator,
-Ternär `?:`, `sizeof(expr)` und `sizeof(typ)`, `typeof(expr)` und `typeof(typ)`
+Ternär `?:`, `sizeof(expr)` und `sizeof(typ)`, `_Alignof(expr)` und `_Alignof(typ)` (Aliase: `alignof` / `__alignof__`), `typeof(expr)` und `typeof(typ)`
 (in Deklaratoren einsetzbar), GCC-Anweisungsausdrücke
 `({ stmts; expr; })`, C-Casts `(typ)expr`,
 `a.b`, `a->b`, `a[i]`.
