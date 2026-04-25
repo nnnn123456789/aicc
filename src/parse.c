@@ -1961,6 +1961,20 @@ static Node *unary(Token **rest, Token *tok) {
         add_type(node);
         return new_num(node->ty->size, tok);
     }
+    // _Alignof(type) / _Alignof(expr) — C11.  alignof and __alignof__
+    // are GCC/clang aliases accepted for compatibility.
+    if ((equal(tok, "_Alignof") || equal(tok, "alignof") || equal(tok, "__alignof__")) &&
+        equal(tok->next, "(") && is_typename(tok->next->next)) {
+        Token *start = tok;
+        Type *ty = typename(&tok, tok->next->next);
+        *rest = skip(tok, ")");
+        return new_num(ty->align, start);
+    }
+    if (equal(tok, "_Alignof") || equal(tok, "alignof") || equal(tok, "__alignof__")) {
+        Node *node = unary(rest, tok->next);
+        add_type(node);
+        return new_num(node->ty->align, tok);
+    }
     return postfix(rest, tok);
 }
 

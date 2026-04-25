@@ -1624,6 +1624,17 @@ assert 16 'int a[4]; return sizeof(a);'
 assert 32 'long a[4]; return sizeof(a);'
 assert 8 'int a[2]; long b; return sizeof(a);'
 
+# _Alignof / alignof / __alignof__ — C11 alignment query
+assert 1 'return _Alignof(char);'
+assert 2 'return _Alignof(short);'
+assert 4 'return _Alignof(int);'
+assert 8 'return _Alignof(long);'
+assert 8 'return _Alignof(double);'
+assert 4 'int x; return _Alignof(x);'
+assert 4 'return alignof(int);'
+assert 8 'return __alignof__(long);'
+assert_raw 4 'int main() { struct { char a; int b; } s; return _Alignof(s); }'
+
 # basic long arithmetic
 assert 7 'long a = 3; long b = 4; return a + b;'
 assert 12 'long x = 1000; long y = x / 1000; return y + 11;'
