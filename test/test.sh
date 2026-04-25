@@ -1310,6 +1310,12 @@ int main() {
 # summing to 198 → return 98.
 assert_file 98 test/programs/embed_test.c
 
+# Real-program corpus: small self-contained programs that exercise
+# multiple language features end-to-end. Both compile and run on
+# stage1; selfhost / stage2 also compile them transparently.
+assert_file 10 test/programs/bf.c          # brainfuck interp: 7 + 3
+assert_file 7  test/programs/quicksort.c   # quicksort 10 ints, verify a[7]
+
 # C23 nullptr: expands to ((void*)0) so it assigns to any pointer
 # and compares equal to NULL.
 assert_raw 1 '
