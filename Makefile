@@ -65,8 +65,28 @@ compile_commands.json:
 	@printf '\n]\n' >> $@
 	@echo "wrote $@"
 
+# Benchmark: time aicc compiling its own source tree. aicc is fast
+# enough that a single full self-compile takes well under a second,
+# so we time `BENCH_ITERS` runs (default 20) of the whole src/ tree
+# and report seconds + a derived "ms per full self-compile" figure.
+# Override with e.g. `make bench BENCH_ITERS=5`.
+BENCH_ITERS ?= 20
+
+bench: aicc
+	@echo "Self-compile benchmark — $(BENCH_ITERS) runs of all src/*.c"
+	@start=`perl -MTime::HiRes=time -e 'printf "%.6f", time'`; \
+	for i in `seq 1 $(BENCH_ITERS)`; do \
+	    for f in $(AICC_SRCS); do ./aicc $$f > /dev/null || exit 1; done; \
+	done; \
+	end=`perl -MTime::HiRes=time -e 'printf "%.6f", time'`; \
+	perl -e 'my $$d = $$ARGV[1] - $$ARGV[0]; \
+	         my $$n = $$ARGV[2]; \
+	         printf "  %d iterations: %.3fs total\n", $$n, $$d; \
+	         printf "  per self-compile: %.1f ms\n", $$d * 1000.0 / $$n;' \
+	         "$$start" "$$end" "$(BENCH_ITERS)"
+
 clean:
 	rm -f aicc src/*.o tmp* compile_commands.json
 	rm -rf stage2 stage3
 
-.PHONY: test clean selfhost verify compile_commands.json
+.PHONY: test clean selfhost verify compile_commands.json bench

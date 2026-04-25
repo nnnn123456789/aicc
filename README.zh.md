@@ -18,6 +18,7 @@ make                          # 用系统 cc 构建 ./aicc
 make test                     # 跑集成测试套件
 make selfhost                 # 用 aicc 重新编译 aicc 两次并对比两代产物
 make verify                   # 完整验收:test + selfhost + 用 stage2 再跑一遍 test
+make bench                    # 计时自编译(默认 20 次迭代)
 make compile_commands.json    # 生成 clangd / IDE 需要的 compile_commands.json
 ```
 

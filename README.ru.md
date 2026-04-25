@@ -21,6 +21,7 @@ make                          # собрать ./aicc системным cc
 make test                     # прогнать набор интеграционных тестов
 make selfhost                 # пересобрать aicc самим aicc дважды и сверить
 make verify                   # полная приёмка: test + selfhost + stage2 test
+make bench                    # замерить время самокомпиляции (по умолчанию 20 итераций)
 make compile_commands.json    # файл для clangd / IDE-инструментов
 ```
 

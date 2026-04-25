@@ -19,6 +19,7 @@ make                          # 시스템 cc 로 ./aicc 빌드
 make test                     # 통합 테스트 수트 실행
 make selfhost                 # aicc 로 aicc 를 두 번 빌드하고 서로 비교
 make verify                   # 전체 수용: test + selfhost + stage2 test
+make bench                    # 자기 컴파일 시간 측정 (기본값 20회)
 make compile_commands.json    # clangd / IDE 용 파일 생성
 ```
 

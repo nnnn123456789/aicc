@@ -23,6 +23,7 @@ make                          # يبني ./aicc باستخدام cc الخاص �
 make test                     # يُشغِّل مجموعة اختبارات التكامل
 make selfhost                 # يعيد بناء aicc بواسطة aicc مرتين ويقارن
 make verify                   # قبول كامل: test + selfhost + اختبارات stage2
+make bench                    # يقيس زمن التصريف الذاتي (20 تكراراً افتراضياً)
 make compile_commands.json    # ملف يفهمه clangd وأدوات الـ IDE
 ```
 

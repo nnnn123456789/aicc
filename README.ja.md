@@ -19,6 +19,7 @@ make                          # システムの cc で ./aicc をビルド
 make test                     # 統合テスト実行
 make selfhost                 # aicc で aicc を 2 回ビルドし直して比較
 make verify                   # 受入フル: test + selfhost + stage2 test
+make bench                    # 自己コンパイルを計測(デフォルト 20 回)
 make compile_commands.json    # clangd / IDE 用のインデックスファイル生成
 ```
 

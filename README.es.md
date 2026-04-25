@@ -21,6 +21,7 @@ make                          # construye ./aicc con el cc del sistema
 make test                     # ejecuta la suite de integración
 make selfhost                 # recompila aicc con aicc dos veces y compara
 make verify                   # aceptación: test + selfhost + stage2 tests
+make bench                    # mide una auto-compilación (20 iteraciones por defecto)
 make compile_commands.json    # archivo legible por clangd / herramientas IDE
 ```
 

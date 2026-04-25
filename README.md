@@ -20,6 +20,7 @@ make                          # build ./aicc using the system cc
 make test                     # run the integration test suite
 make selfhost                 # rebuild aicc with aicc twice, diff the two stages
 make verify                   # full acceptance: test + selfhost + stage2 tests
+make bench                    # time a self-compile (default 20 iterations)
 make compile_commands.json    # emit a file clangd/IDE tooling can read
 ```
 
