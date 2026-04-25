@@ -2133,6 +2133,28 @@ else
 fi
 rm -f tmp_resp.txt
 
+# VLA: `T arr[n]` with runtime n allocates on the stack, user code
+# writes/reads normally, and the allocation is freed at function exit
+# (x29-relative epilogue restores sp).
+assert_raw 30 '
+int main() {
+    int n = 5;
+    int a[n];
+    for (int i = 0; i < n; i++) a[i] = i * 10;
+    return a[3];
+}
+'
+assert_raw 84 '
+int sum_vla(int n) {
+    int buf[n];
+    for (int i = 0; i < n; i++) buf[i] = i * 3;
+    int total = 0;
+    for (int i = 0; i < n; i++) total += buf[i];
+    return total;
+}
+int main() { return sum_vla(8); }  /* 3 * (0+1+...+7) = 3 * 28 = 84 */
+'
+
 # --help prints help and exits 0.
 if out=$("$AICC" --help 2>&1) \
     && echo "$out" | grep -q "USAGE" \

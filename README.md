@@ -166,6 +166,16 @@ association type matches `ctrl`'s type; matching is structural
 (kind + pointer/array base). The other arms are parsed but
 discarded.
 
+Variable-length arrays are supported at function scope: `T arr[n]`
+where `n` is any runtime expression allocates on the stack (`sub sp,
+sp, size` rounded to 16 bytes), and the allocation is cleaned up
+automatically when the function returns (the epilogue resets `sp`
+from `x29`). aicc lowers the VLA by rewriting the declaration into a
+`T *` slot and emitting a statement-level `ND_VLA_ALLOC` that stores
+the new `sp` into the slot. The practical trade-off is that
+`sizeof(arr)` returns pointer size rather than the true allocation
+— element access and pointer decay all work as expected.
+
 Attribute specifiers are accepted in both the GCC
 `__attribute__((...))` and the C23 / C++11 `[[name(...)]]` forms,
 wherever vendor headers or modern C23 code place them (before a

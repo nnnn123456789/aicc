@@ -442,6 +442,32 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr);
 static Type *declarator(Token **rest, Token *tok, Type *ty);
 static Type *abstract_declarator(Token **rest, Token *tok, Type *ty);
 
+// Conservative compile-time-constant predicate: returns 1 iff `n` is
+// composed entirely of numeric leaves and pure arithmetic. Used by
+// type_suffix to decide whether an array dimension should fold to a
+// fixed size or get marked as a VLA. False negatives are fine (we'll
+// just treat a foldable expression as a VLA and compute it at
+// runtime), but false positives would crash eval().
+static int is_const_expr(Node *n) {
+    if (!n) return 1;
+    switch (n->kind) {
+    case ND_NUM:
+        return 1;
+    case ND_VAR:
+    case ND_FUNCALL:
+    case ND_MEMBER:
+    case ND_DEREF:
+    case ND_ASSIGN:
+    case ND_COMMA:
+    case ND_VLA_ALLOC:
+        return 0;
+    case ND_CAST:
+        return is_const_expr(n->lhs);
+    default:
+        return is_const_expr(n->lhs) && is_const_expr(n->rhs);
+    }
+}
+
 // Attribute syntax, both flavours:
 //
 //   GCC-style   __attribute__((name[,name...]))
@@ -1088,16 +1114,30 @@ static Type *type_suffix(Token **rest, Token *tok, Type *ty) {
     }
 
     if (equal(tok, "[")) {
-        int sz;
         if (equal(tok->next, "]")) {
-            sz = 0;
+            // Unsized array — size will be deduced from initializer.
             tok = tok->next->next;
-        } else {
-            sz = eval(conditional(&tok, tok->next));
-            tok = skip(tok, "]");
+            ty = type_suffix(rest, tok, ty);
+            return array_of(ty, 0);
         }
+
+        // Parse the dimension as an expression. If every leaf is a
+        // compile-time constant (numeric literal, enum constant, or
+        // a pure arithmetic combination thereof) we fold to an
+        // ordinary fixed-size array. Otherwise we mark the type as
+        // a VLA and let declaration() lower it into a pointer slot
+        // plus a runtime stack alloca.
+        Node *dim = conditional(&tok, tok->next);
+        add_type(dim);
+        tok = skip(tok, "]");
         ty = type_suffix(rest, tok, ty);
-        return array_of(ty, sz);
+        if (is_const_expr(dim)) {
+            long sz = eval(dim);
+            return array_of(ty, sz);
+        }
+        Type *vla = array_of(ty, 0);
+        vla->vla_size = dim;
+        return vla;
     }
 
     *rest = tok;
@@ -1250,6 +1290,36 @@ static Node *declaration(Token **rest, Token *tok) {
                 var->init_data = calloc(1, ty->size ? ty->size : 1);
                 gvar_init(&tok, tok, var, ty, 0);
             }
+            continue;
+        }
+
+        // VLA at function scope: `T arr[n]` where n is a runtime
+        // expression. We rewrite the decl into a plain `T *arr` slot
+        // and emit an ND_VLA_ALLOC *statement* that at codegen time
+        // computes (n * sizeof T), aligns up to 16, does `sub sp,
+        // sp, size` and stores `sp` into the slot. Kept as a pure
+        // statement (not wrapped in ND_EXPR_STMT) because sub-sp
+        // inside an expression would clobber the surrounding
+        // push/pop scratch stack. sizeof(arr) returns pointer size
+        // rather than the true allocation — a practical trade for
+        // not threading a new kind through the type system.
+        if (ty->vla_size) {
+            Token *t = ty->name;
+            Type *ptr_ty = pointer_to(ty->base);
+            ptr_ty->name = t;
+            Obj *var = new_lvar(get_ident(t), ptr_ty);
+
+            Node *size = new_binary(
+                ND_MUL,
+                ty->vla_size,
+                new_num(ty->base->size, t),
+                t);
+            add_type(size);
+
+            Node *alloc = new_node(ND_VLA_ALLOC, t);
+            alloc->var  = var;
+            alloc->cond = size;
+            cur = cur->next = alloc;
             continue;
         }
 

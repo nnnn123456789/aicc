@@ -166,6 +166,16 @@ dessen Assoziationstyp zu `ctrl`'s Typ passt; der Vergleich ist
 strukturell (Kind + Zeiger-/Array-Basistyp). Die übrigen Zweige
 werden geparst, aber verworfen.
 
+Variable-length arrays (VLA) sind im Funktions-Scope unterstützt:
+`T arr[n]` mit einem Laufzeit-`n` allokiert auf dem Stack (`sub sp,
+sp, size` auf 16 Byte gerundet); die Freigabe passiert automatisch
+bei Funktionsende (der Epilog setzt `sp` aus `x29` zurück). aicc
+schreibt die Deklaration in einen `T *`-Slot um und emittiert eine
+`ND_VLA_ALLOC`-Anweisung, die den neuen `sp` in den Slot schreibt.
+Trade-off: `sizeof(arr)` liefert die Zeigergröße statt der echten
+Allokationsgröße — Index-Zugriff und Pointer-Decay funktionieren
+normal.
+
 Attributspezifizierer werden in beiden Formen akzeptiert — GCCs
 `__attribute__((...))` und C23 / C++11 `[[name(...)]]` — an allen
 Stellen, wo Fremd-Header oder moderner C23-Code sie platzieren (vor

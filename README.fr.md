@@ -168,6 +168,16 @@ le type d'association correspond à celui de `ctrl` ; la
 correspondance est structurelle (kind + base pointeur/tableau).
 Les autres bras sont analysés puis ignorés.
 
+Les tableaux de taille variable (VLA) sont supportés en portée
+fonction : `T arr[n]` où `n` est une expression runtime alloue sur
+la pile (`sub sp, sp, taille` arrondi à 16 octets) ; l'allocation
+est libérée à la sortie de la fonction (l'épilogue réinitialise
+`sp` depuis `x29`). aicc réécrit la déclaration en un slot `T *` et
+émet une instruction `ND_VLA_ALLOC` qui enregistre le nouveau `sp`
+dans le slot. Contrepartie pratique : `sizeof(arr)` renvoie la
+taille d'un pointeur plutôt que celle de l'allocation réelle —
+l'indexation et la décroissance pointeur fonctionnent normalement.
+
 Les spécificateurs d'attributs sont acceptés dans les deux formes,
 `__attribute__((...))` de GCC et `[[name(...)]]` de C23 / C++11,
 à tous les emplacements où les en-têtes tiers ou le code C23 moderne

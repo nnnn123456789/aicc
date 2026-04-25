@@ -139,6 +139,7 @@ typedef enum {
     ND_CAST,      // explicit C-style cast
     ND_VA_START,
     ND_VA_ARG,
+    ND_VLA_ALLOC,  // runtime stack allocation for a VLA; cond = size expr
     ND_VAR,
     ND_NUM,
 } NodeKind;
@@ -271,6 +272,11 @@ struct Type {
 
     // TY_ARRAY
     int array_len;
+    // VLA (variable-length array): when vla_size != NULL, this
+    // TY_ARRAY's dimension isn't a compile-time constant; the `Node *`
+    // holds the runtime size expression. parse.c rewrites such locals
+    // into pointer-typed slots backed by runtime stack allocation.
+    Node *vla_size;
 
     // TY_STRUCT
     int is_union;      // 1 iff declared with `union` (all members at offset 0)

@@ -170,6 +170,16 @@ tipo de asociación coincide con el tipo de `ctrl`; la comparación
 es estructural (kind + tipo base de puntero/arreglo). Las otras
 ramas se analizan pero se descartan.
 
+Los arreglos de longitud variable (VLA) funcionan en ámbito de
+función: `T arr[n]` con un `n` en tiempo de ejecución asigna en la
+pila (`sub sp, sp, size` redondeado a 16 bytes) y se libera
+automáticamente al salir de la función (el epílogo restaura `sp`
+desde `x29`). aicc reescribe la declaración como un slot `T *` y
+emite una sentencia `ND_VLA_ALLOC` que guarda el nuevo `sp` en el
+slot. Contrapartida práctica: `sizeof(arr)` devuelve el tamaño de
+un puntero en lugar del tamaño real de la asignación — la
+indexación y la decaimiento a puntero funcionan normalmente.
+
 Los especificadores de atributos se aceptan en ambas formas —
 `__attribute__((...))` estilo GCC y `[[name(...)]]` de C23 /
 C++11 — en todas las posiciones donde los headers de terceros o

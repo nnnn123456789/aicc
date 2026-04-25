@@ -872,6 +872,25 @@ static void gen_stmt(Node *node) {
     case ND_EXPR_STMT:
         gen_expr(node->lhs);
         return;
+    case ND_VLA_ALLOC: {
+        // Runtime stack allocation for a VLA declaration. We kept this
+        // out of gen_expr deliberately: `sub sp, sp, x0` would shift
+        // the push/pop scratch stack the surrounding expression is
+        // using to carry saved values. As a statement there is no such
+        // expression context — the only invariant is that x29 stays
+        // fixed, so locals addressed via x29-relative offsets are
+        // still reachable.
+        //
+        //   gen size into x0, align up to 16, sub sp, store sp into
+        //   the pointer-slot at [x29, #-offset].
+        gen_expr(node->cond);
+        printf("    add x0, x0, #15\n");
+        printf("    and x0, x0, #-16\n");
+        printf("    sub sp, sp, x0\n");
+        printf("    mov x1, sp\n");
+        printf("    str x1, [x29, #-%d]\n", node->var->offset);
+        return;
+    }
     case ND_RETURN:
         if (node->lhs) {
             gen_expr(node->lhs);
