@@ -85,7 +85,7 @@ cc -o foo foo.o
 | 파생형 | 포인터, 배열(다차원), 함수 포인터 |
 | 집합형 | `struct` 와 `union` (태그, 전방 선언, `struct Cell { struct Cell *next; }` 같은 재귀 가능. 익명 중첩 `struct { ... };` / `union { ... };` 도 지원되며 내부 필드를 외부 집합에서 직접 접근할 수 있다. 비트필드 `int x:3;` / `unsigned x:4;` 도 지원하며, 읽기는 shift + 부호확장(유부호) 또는 제로확장(무부호), 쓰기는 저장 단위에 대한 read-modify-write. 말미의 플렉시블 배열 `T xs[];` 는 `sizeof` 에 0 바이트를 더한다) |
 | 이름형 | `typedef`, `enum` |
-| 한정자 | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `_Atomic` / `_Atomic(T)` (모두 받지만 동작에는 영향 없음 — aicc 는 싱글 스레드이고 atomic 은 일반 read/write 로 퇴화한다); `signed` / `unsigned` 는 완전한 unsigned 의미 — zero-extending 로드, `udiv`/`urem`, 오른쪽 시프트는 `lsr`, 비교는 `lo`/`ls`/`hi`/`hs`. C 의 usual arithmetic conversions 로 확장된다 |
+| 한정자 | `const`, `volatile`, `restrict`, `inline`, `_Noreturn`, `_Thread_local`, `_Alignas`, `_Atomic` / `_Atomic(T)` (모두 받지만 동작에는 영향 없음 — aicc 는 싱글 스레드이고 atomic 은 일반 read/write 로 퇴화한다); `signed` / `unsigned` 는 완전한 unsigned 의미 — zero-extending 로드, `udiv`/`urem`, 오른쪽 시프트는 `lsr`, 비교는 `lo`/`ls`/`hi`/`hs`. C 의 usual arithmetic conversions 로 확장된다. GCC 이중 밑줄 별칭은 어디서든 허용: `__const__`, `__volatile__` / `__volatile`, `__restrict__` / `__restrict`, `__signed__`, `__inline__` / `__inline`, `__extension__` (조용히 소비). `asm` / `__asm__` 문은 파싱 후 폐기. |
 | 저장 클래스 | `static` (파일/함수 범위), `extern` |
 | 타입 추론 | `auto` (C23) 와 `__auto_type` (GCC 확장): 초기화 표현식으로부터 타입 추론. `typeof(초기화식)` 와 동일. 초기화식 필수. |
 | 지정자 조합 | `long long`, `short int`, `int const` 등(순서 무관) |

@@ -687,6 +687,26 @@ static Node *stmt(Token **rest, Token *tok) {
     if (equal(tok, "{"))
         return compound_stmt(rest, tok->next);
 
+    // `asm(...)` / `__asm__(...)` / `__asm(...)` statement: skip the whole
+    // thing including operands and clobbers, then consume the semicolon.
+    if (equal(tok, "asm") || equal(tok, "__asm__") || equal(tok, "__asm")) {
+        tok = tok->next;
+        // volatile / __volatile__ qualifier is optional
+        if (equal(tok, "volatile") || equal(tok, "__volatile__") ||
+            equal(tok, "__volatile"))
+            tok = tok->next;
+        if (equal(tok, "(")) {
+            int depth = 0;
+            while (tok->kind != TK_EOF) {
+                if (equal(tok, "(")) depth++;
+                else if (equal(tok, ")")) { if (--depth == 0) { tok = tok->next; break; } }
+                tok = tok->next;
+            }
+        }
+        *rest = skip(tok, ";");
+        return new_node(ND_BLOCK, tok);
+    }
+
     return expr_stmt(rest, tok);
 }
 
@@ -696,6 +716,11 @@ static int is_typename(Token *tok) {
         equal(tok, "float") || equal(tok, "double") ||
         equal(tok, "_Bool") || equal(tok, "volatile") ||
         equal(tok, "restrict") || equal(tok, "inline") ||
+        equal(tok, "__signed__") || equal(tok, "__volatile__") ||
+        equal(tok, "__volatile") || equal(tok, "__const__") ||
+        equal(tok, "__const") || equal(tok, "__restrict__") ||
+        equal(tok, "__restrict") || equal(tok, "__inline__") ||
+        equal(tok, "__inline") || equal(tok, "__extension__") ||
         equal(tok, "_Noreturn") || equal(tok, "_Thread_local") ||
         equal(tok, "_Alignas") || equal(tok, "typeof") ||
         equal(tok, "__typeof__") || equal(tok, "_Atomic") ||
@@ -760,9 +785,14 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
             tok = tok->next;
             continue;
         }
-        if (equal(tok, "const") || equal(tok, "volatile") ||
-            equal(tok, "restrict") || equal(tok, "inline") ||
-            equal(tok, "_Noreturn") || equal(tok, "_Thread_local")) {
+        if (equal(tok, "const")       || equal(tok, "volatile")   ||
+            equal(tok, "restrict")    || equal(tok, "inline")     ||
+            equal(tok, "__const__")   || equal(tok, "__const")    ||
+            equal(tok, "__volatile__")|| equal(tok, "__volatile")  ||
+            equal(tok, "__restrict__")|| equal(tok, "__restrict")  ||
+            equal(tok, "__inline__")  || equal(tok, "__inline")   ||
+            equal(tok, "__extension__") ||
+            equal(tok, "_Noreturn")   || equal(tok, "_Thread_local")) {
             tok = tok->next;
             continue;
         }
@@ -845,16 +875,20 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
     while (equal(tok, "char") || equal(tok, "short") ||
            equal(tok, "int")  || equal(tok, "long") ||
            equal(tok, "_Bool") ||
-           equal(tok, "const") || equal(tok, "volatile") ||
-           equal(tok, "restrict") || equal(tok, "_Atomic") ||
-           equal(tok, "signed") || equal(tok, "unsigned")) {
+           equal(tok, "const")    || equal(tok, "__const__") ||
+           equal(tok, "__const")  || equal(tok, "volatile") ||
+           equal(tok, "__volatile__") || equal(tok, "__volatile") ||
+           equal(tok, "restrict") || equal(tok, "__restrict__") ||
+           equal(tok, "__restrict") || equal(tok, "_Atomic") ||
+           equal(tok, "signed")   || equal(tok, "__signed__") ||
+           equal(tok, "unsigned")) {
         if      (equal(tok, "char"))  counter += SPEC_CHAR;
         else if (equal(tok, "short")) counter += SPEC_SHORT;
         else if (equal(tok, "int"))   counter += SPEC_INT;
         else if (equal(tok, "long"))  counter += SPEC_LONG;
-        else if (equal(tok, "_Bool")) counter += SPEC_CHAR;  // treat as 1-byte int
+        else if (equal(tok, "_Bool")) counter += SPEC_CHAR;
         else if (equal(tok, "unsigned")) is_unsigned = 1;
-        // const / volatile / restrict / signed are consumed but ignored.
+        // const / volatile / restrict / signed / aliases consumed but ignored.
         tok = tok->next;
     }
 
@@ -1196,8 +1230,11 @@ static Type *declarator(Token **rest, Token *tok, Type *ty) {
         ty = pointer_to(ty);
         tok = tok->next;
         // Pointer-type qualifiers after `*` are accepted and ignored.
-        while (equal(tok, "const") || equal(tok, "volatile") ||
-               equal(tok, "restrict") || equal(tok, "_Atomic"))
+        while (equal(tok, "const")    || equal(tok, "volatile")    ||
+               equal(tok, "restrict") || equal(tok, "_Atomic")     ||
+               equal(tok, "__const__")|| equal(tok, "__const")     ||
+               equal(tok, "__volatile__") || equal(tok, "__volatile") ||
+               equal(tok, "__restrict__") || equal(tok, "__restrict"))
             tok = tok->next;
     }
     tok = skip_attribute(tok);
@@ -1228,9 +1265,11 @@ static Type *abstract_declarator(Token **rest, Token *tok, Type *ty) {
     while (equal(tok, "*")) {
         ty = pointer_to(ty);
         tok = tok->next;
-        // Pointer-type qualifiers after `*` are accepted and ignored.
-        while (equal(tok, "const") || equal(tok, "volatile") ||
-               equal(tok, "restrict") || equal(tok, "_Atomic"))
+        while (equal(tok, "const")    || equal(tok, "volatile")    ||
+               equal(tok, "restrict") || equal(tok, "_Atomic")     ||
+               equal(tok, "__const__")|| equal(tok, "__const")     ||
+               equal(tok, "__volatile__") || equal(tok, "__volatile") ||
+               equal(tok, "__restrict__") || equal(tok, "__restrict"))
             tok = tok->next;
     }
 
@@ -1252,9 +1291,11 @@ static Type *maybe_named_declarator(Token **rest, Token *tok, Type *ty) {
     while (equal(tok, "*")) {
         ty = pointer_to(ty);
         tok = tok->next;
-        // Pointer-type qualifiers after `*` are accepted and ignored.
-        while (equal(tok, "const") || equal(tok, "volatile") ||
-               equal(tok, "restrict") || equal(tok, "_Atomic"))
+        while (equal(tok, "const")    || equal(tok, "volatile")    ||
+               equal(tok, "restrict") || equal(tok, "_Atomic")     ||
+               equal(tok, "__const__")|| equal(tok, "__const")     ||
+               equal(tok, "__volatile__") || equal(tok, "__volatile") ||
+               equal(tok, "__restrict__") || equal(tok, "__restrict"))
             tok = tok->next;
     }
 

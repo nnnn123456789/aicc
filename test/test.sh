@@ -2219,6 +2219,16 @@ assert 4  'struct { int a:8; int b:8; int c:8; int d:8; } s; return sizeof(s);'
 assert 13 'struct { int a:4; int b:4; int c; } s; s.a=1; s.b=2; s.c=10; return s.a+s.b+s.c;'
 assert_raw 10 'struct S { int x:4; int y:4; }; struct S g; int main() { g.x=3; g.y=7; return g.x+g.y; }'
 
+# GCC keyword aliases — __const__, __volatile__, __restrict__, __signed__,
+# __inline__, __extension__, and asm / __asm__ statement skipping.
+assert 42 '__const__ int x = 42; return x;'
+assert 42 '__extension__ __const__ int x = 42; return x;'
+assert_raw 42 '__signed__ int f(__signed__ int x) { return x; } int main() { return f(42); }'
+assert_raw 42 'int foo(__restrict__ int * __volatile__ p) { return *p; } int main() { int x=42; return foo(&x); }'
+assert_raw 42 '__extension__ typedef unsigned long mysize_t; mysize_t f(void) { return 42; } int main() { return (int)f(); }'
+assert_raw 7 'int main() { int x = 3; __asm__ volatile ("" : : : "memory"); return x + 4; }'
+assert_raw 7 'int main() { int x = 3; asm ("nop"); return x + 4; }'
+
 # --help prints help and exits 0.
 if out=$("$AICC" --help 2>&1) \
     && echo "$out" | grep -q "USAGE" \
