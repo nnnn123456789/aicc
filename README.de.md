@@ -163,11 +163,16 @@ initialisiert werden und erzeugen dabei korrekte Relocations.
 `_Static_assert(expr, "msg");` wird auf Datei- und Block-Ebene
 berücksichtigt: der Ausdruck wird beim Parsen ausgewertet, und der
 Compile bricht mit `error: static assertion failed: msg` ab, wenn er 0 ist.
+Die nachrichtenlose C23-Form `_Static_assert(expr);` und der
+Schlüsselwort-Alias `static_assert` werden ebenfalls akzeptiert.
 
 `_Generic(ctrl, T1: e1, T2: e2, default: eN)` wählt den Zweig,
 dessen Assoziationstyp zu `ctrl`'s Typ passt; der Vergleich ist
 strukturell (Kind + Zeiger-/Array-Basistyp). Die übrigen Zweige
-werden geparst, aber verworfen.
+werden geparst, aber verworfen. Das GCC-Builtin
+`__builtin_choose_expr(const_expr, then, else)` ist analog, wählt
+aber anhand einer ganzzahligen Compile-Zeit-Bedingung; der nicht
+gewählte Zweig wird geparst, aber weder typgeprüft noch ausgewertet.
 
 Variable-length arrays (VLA) sind im Funktions-Scope unterstützt:
 `T arr[n]` mit einem Laufzeit-`n` allokiert auf dem Stack (`sub sp,

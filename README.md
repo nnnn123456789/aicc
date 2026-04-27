@@ -163,12 +163,16 @@ string literals, producing proper relocations.
 
 `_Static_assert(expr, "msg");` is honored at file scope or block
 scope: the expression is evaluated at parse time, and the compile
-stops with `error: static assertion failed: msg` if it is zero.
+stops with `error: static assertion failed: msg` if it is zero. The
+C23 message-less form `_Static_assert(expr);` and the keyword alias
+`static_assert` (also C23) are both accepted.
 
 `_Generic(ctrl, T1: e1, T2: e2, default: eN)` selects the arm whose
 association type matches `ctrl`'s type; matching is structural
 (kind + pointer/array base). The other arms are parsed but
-discarded.
+discarded. The GCC builtin `__builtin_choose_expr(const_expr, then,
+else)` is similar but selects on a compile-time integer condition;
+the unchosen arm is parsed but neither type-checked nor evaluated.
 
 Variable-length arrays are supported at function scope: `T arr[n]`
 where `n` is any runtime expression allocates on the stack (`sub sp,

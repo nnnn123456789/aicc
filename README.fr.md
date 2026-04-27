@@ -165,11 +165,16 @@ depuis des littéraux chaîne, produisant les bonnes relocations.
 `_Static_assert(expr, "msg");` est honoré au niveau fichier comme au
 niveau bloc : l'expression est évaluée à l'analyse, et la compilation
 s'interrompt avec `error: static assertion failed: msg` si elle vaut 0.
+La forme sans message C23 `_Static_assert(expr);` ainsi que l'alias
+`static_assert` sont également acceptés.
 
 `_Generic(ctrl, T1: e1, T2: e2, default: eN)` choisit le bras dont
 le type d'association correspond à celui de `ctrl` ; la
 correspondance est structurelle (kind + base pointeur/tableau).
-Les autres bras sont analysés puis ignorés.
+Les autres bras sont analysés puis ignorés. Le builtin GCC
+`__builtin_choose_expr(const_expr, then, else)` est similaire mais
+sélectionne sur une condition entière connue à la compilation ; le
+bras non choisi est analysé mais ni typé ni évalué.
 
 Les tableaux de taille variable (VLA) sont supportés en portée
 fonction : `T arr[n]` où `n` est une expression runtime alloue sur

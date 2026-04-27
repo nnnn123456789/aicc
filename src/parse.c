@@ -2235,6 +2235,17 @@ static Node *generic_selection(Token **rest, Token *tok) {
 static Node *primary(Token **rest, Token *tok) {
     if (equal(tok, "_Generic") && equal(tok->next, "("))
         return generic_selection(rest, tok);
+    // GCC __builtin_choose_expr(const_expr, then, else) — select at parse time.
+    if (equal(tok, "__builtin_choose_expr") && equal(tok->next, "(")) {
+        tok = skip(tok->next, "(");
+        long cond = eval(conditional(&tok, tok));
+        tok = skip(tok, ",");
+        Node *then_arm = assign(&tok, tok);
+        tok = skip(tok, ",");
+        Node *else_arm = assign(&tok, tok);
+        *rest = skip(tok, ")");
+        return cond ? then_arm : else_arm;
+    }
     // GCC statement expression: ( { stmt-list } )
     if (equal(tok, "(") && equal(tok->next, "{")) {
         Token *start = tok;
@@ -2758,19 +2769,26 @@ static Token *global_variable(Token *tok, Type *basety, VarAttr *attr) {
 // time. Fails with error_tok(message_token) on a 0 expression; the
 // message string's contents land verbatim in the diagnostic prefix.
 static int consume_static_assert(Token **rest, Token *tok) {
-    if (!equal(tok, "_Static_assert")) return 0;
+    if (!equal(tok, "_Static_assert") && !equal(tok, "static_assert")) return 0;
     Token *start = tok;
     tok = skip(tok->next, "(");
     long v = eval(conditional(&tok, tok));
-    tok = skip(tok, ",");
-    if (tok->kind != TK_STR)
-        error_tok(tok, "_Static_assert expects a string literal message");
-    Token *msg = tok;
-    tok = tok->next;
+    // C23: message is optional
+    Token *msg = NULL;
+    if (equal(tok, ",")) {
+        tok = tok->next;
+        if (tok->kind != TK_STR)
+            error_tok(tok, "_Static_assert expects a string literal message");
+        msg = tok;
+        tok = tok->next;
+    }
     tok = skip(tok, ")");
     tok = skip(tok, ";");
     *rest = tok;
-    if (!v) error_tok(start, "static assertion failed: %s", msg->str);
+    if (!v) {
+        if (msg) error_tok(start, "static assertion failed: %s", msg->str);
+        else      error_tok(start, "static assertion failed");
+    }
     return 1;
 }
 

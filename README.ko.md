@@ -153,11 +153,16 @@ f(&(struct Point){5, 7});            // 복합 리터럴의 주소
 
 `_Static_assert(expr, "msg");` 는 파일 스코프와 블록 스코프 둘 다에
 서 유효하다. 식은 파싱 시점에 평가되고, 값이 0 이면
-`error: static assertion failed: msg` 를 내고 컴파일이 멈춘다.
+`error: static assertion failed: msg` 를 내고 컴파일이 멈춘다. C23 의
+메시지 생략형 `_Static_assert(expr);` 과 키워드 별칭 `static_assert`
+도 모두 받아들인다.
 
 `_Generic(ctrl, T1: e1, T2: e2, default: eN)` 는 `ctrl` 의 타입에
 맞는 가지를 고른다. 매칭은 타입의 kind + 포인터/배열 베이스 기준의
-구조적 비교이며, 선택되지 않은 가지들도 파싱만 되고 버려진다.
+구조적 비교이며, 선택되지 않은 가지들도 파싱만 되고 버려진다. GCC
+빌트인 `__builtin_choose_expr(const_expr, then, else)` 도 비슷하지만
+컴파일 타임 정수 조건으로 선택하며, 선택되지 않은 가지는 파싱만 되고
+타입 검사나 평가는 하지 않는다.
 
 함수 스코프에서 가변 길이 배열(VLA)이 동작한다: `T arr[n]` 의 `n`
 이 런타임 식이면 스택에 `sub sp, sp, size`(16 바이트 정렬)로

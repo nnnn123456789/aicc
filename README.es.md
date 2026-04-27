@@ -166,12 +166,17 @@ correctas.
 
 `_Static_assert(expr, "msg");` se respeta a nivel de archivo y de
 bloque: la expresión se evalúa en tiempo de análisis y la compilación
-se detiene con `error: static assertion failed: msg` si es 0.
+se detiene con `error: static assertion failed: msg` si es 0. La
+forma sin mensaje C23 `_Static_assert(expr);` y el alias de palabra
+clave `static_assert` también se aceptan.
 
 `_Generic(ctrl, T1: e1, T2: e2, default: eN)` elige la rama cuyo
 tipo de asociación coincide con el tipo de `ctrl`; la comparación
 es estructural (kind + tipo base de puntero/arreglo). Las otras
-ramas se analizan pero se descartan.
+ramas se analizan pero se descartan. El builtin de GCC
+`__builtin_choose_expr(const_expr, then, else)` es análogo pero
+selecciona según una condición entera conocida en compilación; la
+rama no elegida se analiza pero no se tipa ni se evalúa.
 
 Los arreglos de longitud variable (VLA) funcionan en ámbito de
 función: `T arr[n]` con un `n` en tiempo de ejecución asigna en la

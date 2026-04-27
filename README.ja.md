@@ -153,10 +153,15 @@ f(&(struct Point){5, 7});            // 複合リテラルのアドレス
 `_Static_assert(expr, "msg");` はファイルスコープ/ブロックスコープ
 どちらでも効く。式は解析時に評価され、0 なら
 `error: static assertion failed: msg` を出してコンパイルを止める。
+C23 のメッセージ省略形 `_Static_assert(expr);` および別名キーワード
+`static_assert` も受け付ける。
 
 `_Generic(ctrl, T1: e1, T2: e2, default: eN)` は `ctrl` の型に合う
 アームを選ぶ。マッチは型の kind + ポインタ/配列のベース型による構
-造的比較。選ばれなかったアームも解析はされるが捨てられる。
+造的比較。選ばれなかったアームも解析はされるが捨てられる。GCC 組み
+込みの `__builtin_choose_expr(const_expr, then, else)` も同様だが、
+コンパイル時の整数条件で選び、選ばれなかったアームは解析だけされて
+型検査も評価もされない。
 
 関数スコープの可変長配列(VLA)が使える:`T arr[n]` の `n` が実行
 時の値なら、スタックに `sub sp, sp, サイズ`(16 バイト整列)で動的

@@ -146,11 +146,14 @@ f(&(struct Point){5, 7});            // 对复合字面量取地址
 
 `_Static_assert(expr, "msg");` 在文件作用域或块作用域都有效:表达式
 在解析阶段求值,如果为 0 编译即终止并报告
-`error: static assertion failed: msg`。
+`error: static assertion failed: msg`。C23 的省略消息形式
+`_Static_assert(expr);` 以及关键字别名 `static_assert` 也都被接受。
 
 `_Generic(ctrl, T1: e1, T2: e2, default: eN)` 根据 `ctrl` 的类型选择
 一条分支;匹配按类型种类(kind)加指针/数组基类型进行结构式比较,其余
-分支照常解析但不生成代码。
+分支照常解析但不生成代码。GCC 内建 `__builtin_choose_expr(const_expr,
+then, else)` 类似,但根据编译期整数条件选择;未被选中的分支会被解析,
+但不做类型检查也不求值。
 
 变长数组在函数作用域内可用:`T arr[n]`(n 是任意运行时表达式)
 会在栈上动态分配(`sub sp, sp, size` 并对齐到 16 字节),函数

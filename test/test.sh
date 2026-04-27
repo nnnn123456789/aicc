@@ -2254,6 +2254,15 @@ assert_raw 0 'int classify(int c) { switch(c){case 65 ... 90:return 1;case 97 ..
 assert_raw 18 'int main(){ int x=0,i; for(i=1;i<=9;i++) switch(i){case 1 ... 3:x+=1;break;case 4 ... 6:x+=2;break;default:x+=3;break;} return x; }'
 assert_raw 1 'int main(){ switch(5){case 1 ... 5: return 1; case 6 ... 10: return 2;} return 0; }'
 
+# Stage 130: __builtin_choose_expr, _Static_assert no-message, static_assert alias
+assert_raw 42 'int main() { return __builtin_choose_expr(1, 42, 0); }'
+assert_raw 7  'int main() { return __builtin_choose_expr(0, 99, 7); }'
+assert_raw 30 'int main() { int x=10,y=20; return __builtin_choose_expr(1, x+y, "bad"); }'
+assert_raw 0  '_Static_assert(sizeof(int) == 4); int main() { return 0; }'
+assert_raw 0  'static_assert(sizeof(int) == 4, "int is 4"); int main() { return 0; }'
+assert_raw 0  'static_assert(1+1 == 2); int main() { return 0; }'
+assert_raw 5  'int main() { int x = __builtin_choose_expr(sizeof(long) == 8, 5, "wrong"); return x; }'
+
 # --help prints help and exits 0.
 if out=$("$AICC" --help 2>&1) \
     && echo "$out" | grep -q "USAGE" \
