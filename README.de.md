@@ -302,11 +302,15 @@ Makros registriert: `__builtin_expect(e, v)` gibt `e` zurück,
 liefern immer `0`, und `__builtin_offsetof(T, m)` nutzt den
 klassischen Null-Pointer-Trick. Weitere builtins stehen als
 Statement-Expression-Makros bereit: `__builtin_popcount` /
-`__builtin_popcountl` (gesetzte Bits), `__builtin_clz` /
-`__builtin_clzl` (führende Nullen), `__builtin_ctz` / `__builtin_ctzl`
-(nachfolgende Nullen), `__builtin_bswap32` / `__builtin_bswap64`
-(Byteumkehr), sowie `__builtin_abs` / `__builtin_labs` /
-`__builtin_llabs` (Absolutwert). C23 `nullptr` ist ebenfalls ein
+`__builtin_popcountl` / `__builtin_popcountll` (gesetzte Bits),
+`__builtin_clz` / `__builtin_clzl` / `__builtin_clzll` (führende
+Nullen), `__builtin_ctz` / `__builtin_ctzl` / `__builtin_ctzll`
+(nachfolgende Nullen), `__builtin_ffs` / `__builtin_ffsl` /
+`__builtin_ffsll` (Position des niedrigstwertigen 1-Bits, 1-basiert;
+0 falls Eingabe 0 ist), `__builtin_parity` / `__builtin_parityl` /
+`__builtin_parityll` (Paritätsbit des Popcount), `__builtin_bswap16`
+/ `__builtin_bswap32` / `__builtin_bswap64` (Byteumkehr), sowie
+`__builtin_abs` / `__builtin_labs` / `__builtin_llabs` (Absolutwert). C23 `nullptr` ist ebenfalls ein
 vordefiniertes Makro, das zu `((void*)0)` expandiert; `<stddef.h>`
 liefert zusätzlich `nullptr_t` als Typedef für `void *`.
 

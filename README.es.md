@@ -307,10 +307,15 @@ macros: `__builtin_expect(e, v)` devuelve `e`,
 devuelven siempre `0`, y `__builtin_offsetof(T, m)` usa el clásico
 truco del puntero nulo. También se proveen builtins de conteo de bits
 vía macros de expresiones-sentencia: `__builtin_popcount` /
-`__builtin_popcountl` (bits a 1), `__builtin_clz` / `__builtin_clzl`
-(ceros iniciales), `__builtin_ctz` / `__builtin_ctzl` (ceros finales),
-`__builtin_bswap32` / `__builtin_bswap64` (inversión de bytes),
-y `__builtin_abs` / `__builtin_labs` / `__builtin_llabs` (valor absoluto).
+`__builtin_popcountl` / `__builtin_popcountll` (bits a 1),
+`__builtin_clz` / `__builtin_clzl` / `__builtin_clzll` (ceros
+iniciales), `__builtin_ctz` / `__builtin_ctzl` / `__builtin_ctzll`
+(ceros finales), `__builtin_ffs` / `__builtin_ffsl` / `__builtin_ffsll`
+(posición del 1 menos significativo, base 1; 0 si la entrada es 0),
+`__builtin_parity` / `__builtin_parityl` / `__builtin_parityll`
+(paridad del popcount), `__builtin_bswap16` / `__builtin_bswap32` /
+`__builtin_bswap64` (inversión de bytes), y `__builtin_abs` /
+`__builtin_labs` / `__builtin_llabs` (valor absoluto).
 El `nullptr` de C23 también es una macro
 predefinida que se expande a `((void*)0)`, y `<stddef.h>` ofrece
 `nullptr_t` como alias de `void *`.

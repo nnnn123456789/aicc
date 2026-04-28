@@ -303,11 +303,15 @@ double) заполняют регистр, а callee читает заявлен
 всегда возвращают `0`, а `__builtin_offsetof(T, m)` использует
 классический трюк с нулевым указателем. Дополнительные битовые и
 утилитарные built-in'ы реализованы через макросы-выражения-блоки:
-`__builtin_popcount` / `__builtin_popcountl` (подсчёт единичных битов),
-`__builtin_clz` / `__builtin_clzl` (ведущие нули),
-`__builtin_ctz` / `__builtin_ctzl` (хвостовые нули),
-`__builtin_bswap32` / `__builtin_bswap64` (переворот байтов),
-`__builtin_abs` / `__builtin_labs` / `__builtin_llabs` (модуль).
+`__builtin_popcount` / `__builtin_popcountl` / `__builtin_popcountll`
+(подсчёт единичных битов), `__builtin_clz` / `__builtin_clzl` /
+`__builtin_clzll` (ведущие нули), `__builtin_ctz` / `__builtin_ctzl` /
+`__builtin_ctzll` (хвостовые нули), `__builtin_ffs` / `__builtin_ffsl`
+/ `__builtin_ffsll` (позиция младшего 1-бита, 1-based; 0 при нулевом
+входе), `__builtin_parity` / `__builtin_parityl` / `__builtin_parityll`
+(бит чётности popcount), `__builtin_bswap16` / `__builtin_bswap32` /
+`__builtin_bswap64` (переворот байтов), `__builtin_abs` /
+`__builtin_labs` / `__builtin_llabs` (модуль).
 C23-`nullptr` — тоже
 предопределённый макрос, раскрывающийся в `((void*)0)`, а
 `<stddef.h>` даёт `nullptr_t` как typedef для `void *`.

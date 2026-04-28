@@ -322,9 +322,13 @@ C: حسابيّات، مقارنات، `&&`/`||`/`!`، عمليات بتّية،
 
 تتوفّر أيضاً وحدات عدّ البتات والأدوات المساعدة بوصفها ماكرو تعبير-جملة
 حتى تُنتج نتائج صحيحة دون الحاجة إلى أي مكتبة:
-`__builtin_popcount` / `__builtin_popcountl` (عدد البتات المضبوطة)،
-`__builtin_clz` / `__builtin_clzl` (الأصفار البادئة)،
-`__builtin_ctz` / `__builtin_ctzl` (الأصفار الختامية)،
+`__builtin_popcount` / `__builtin_popcountl` / `__builtin_popcountll`
+(عدد البتات المضبوطة)، `__builtin_clz` / `__builtin_clzl` /
+`__builtin_clzll` (الأصفار البادئة)، `__builtin_ctz` / `__builtin_ctzl`
+/ `__builtin_ctzll` (الأصفار الختامية)، `__builtin_ffs` /
+`__builtin_ffsl` / `__builtin_ffsll` (موضع أدنى بت مضبوط، 1-based؛
+يعيد 0 إذا كان الدخل صفراً)، `__builtin_parity` / `__builtin_parityl`
+/ `__builtin_parityll` (بت تكافؤ popcount)، `__builtin_bswap16` /
 `__builtin_bswap32` / `__builtin_bswap64` (عكس ترتيب البايتات)،
 و`__builtin_abs` / `__builtin_labs` / `__builtin_llabs` (القيمة المطلقة).
 

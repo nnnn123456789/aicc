@@ -308,11 +308,15 @@ macros prédéfinies : `__builtin_expect(e, v)` renvoie `e`,
 renvoient toujours `0`, et `__builtin_offsetof(T, m)` utilise la
 ruse classique du pointeur nul. Des builtins de comptage de bits et
 utilitaires sont également fournis via des macros à expression-instruction :
-`__builtin_popcount` / `__builtin_popcountl` (bits à 1),
-`__builtin_clz` / `__builtin_clzl` (zéros de tête),
-`__builtin_ctz` / `__builtin_ctzl` (zéros de queue),
-`__builtin_bswap32` / `__builtin_bswap64` (inversion d'octets),
-et `__builtin_abs` / `__builtin_labs` / `__builtin_llabs` (valeur absolue).
+`__builtin_popcount` / `__builtin_popcountl` / `__builtin_popcountll`
+(bits à 1), `__builtin_clz` / `__builtin_clzl` / `__builtin_clzll`
+(zéros de tête), `__builtin_ctz` / `__builtin_ctzl` / `__builtin_ctzll`
+(zéros de queue), `__builtin_ffs` / `__builtin_ffsl` / `__builtin_ffsll`
+(position du bit 1 de poids faible, base 1 ; 0 si l'entrée vaut 0),
+`__builtin_parity` / `__builtin_parityl` / `__builtin_parityll`
+(bit de parité du popcount), `__builtin_bswap16` / `__builtin_bswap32`
+/ `__builtin_bswap64` (inversion d'octets), et `__builtin_abs` /
+`__builtin_labs` / `__builtin_llabs` (valeur absolue).
 Le `nullptr` de C23 est lui aussi
 une macro prédéfinie développée en `((void*)0)`, et `<stddef.h>`
 expose `nullptr_t` comme alias de `void *`.

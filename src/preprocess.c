@@ -636,14 +636,36 @@ void init_predefined_macros(void) {
         "({ unsigned __v=(unsigned)(x); int __n=0; while(__v){__v&=__v-1;__n++;} __n; })");
     add_builtin_func_macro("__builtin_popcountl", "x",
         "({ unsigned long __v=(unsigned long)(x); int __n=0; while(__v){__v&=__v-1;__n++;} __n; })");
+    add_builtin_func_macro("__builtin_popcountll", "x",
+        "({ unsigned long __v=(unsigned long)(x); int __n=0; while(__v){__v&=__v-1;__n++;} __n; })");
     add_builtin_func_macro("__builtin_clz",  "x",
         "({ unsigned __v=(unsigned)(x); int __n=0; if(!__v) __n=32; else { while(!(__v&0x80000000u)){__v<<=1;__n++;} } __n; })");
     add_builtin_func_macro("__builtin_clzl", "x",
+        "({ unsigned long __v=(unsigned long)(x); int __n=0; if(!__v) __n=64; else { while(!(__v&0x8000000000000000ul)){__v<<=1;__n++;} } __n; })");
+    add_builtin_func_macro("__builtin_clzll", "x",
         "({ unsigned long __v=(unsigned long)(x); int __n=0; if(!__v) __n=64; else { while(!(__v&0x8000000000000000ul)){__v<<=1;__n++;} } __n; })");
     add_builtin_func_macro("__builtin_ctz",  "x",
         "({ unsigned __v=(unsigned)(x); int __n=0; if(!__v) __n=32; else { while(!(__v&1u)){__v>>=1;__n++;} } __n; })");
     add_builtin_func_macro("__builtin_ctzl", "x",
         "({ unsigned long __v=(unsigned long)(x); int __n=0; if(!__v) __n=64; else { while(!(__v&1ul)){__v>>=1;__n++;} } __n; })");
+    add_builtin_func_macro("__builtin_ctzll", "x",
+        "({ unsigned long __v=(unsigned long)(x); int __n=0; if(!__v) __n=64; else { while(!(__v&1ul)){__v>>=1;__n++;} } __n; })");
+    // ffs(x): position of least-significant 1 bit, 1-based; 0 if x==0.
+    add_builtin_func_macro("__builtin_ffs",  "x",
+        "({ unsigned __v=(unsigned)(x); int __n=0; if(__v) { while(!(__v&1u)){__v>>=1;__n++;} __n+=1; } __n; })");
+    add_builtin_func_macro("__builtin_ffsl", "x",
+        "({ unsigned long __v=(unsigned long)(x); int __n=0; if(__v) { while(!(__v&1ul)){__v>>=1;__n++;} __n+=1; } __n; })");
+    add_builtin_func_macro("__builtin_ffsll","x",
+        "({ unsigned long __v=(unsigned long)(x); int __n=0; if(__v) { while(!(__v&1ul)){__v>>=1;__n++;} __n+=1; } __n; })");
+    // parity(x): low bit of popcount (0 or 1).
+    add_builtin_func_macro("__builtin_parity",  "x",
+        "({ unsigned __v=(unsigned)(x); int __n=0; while(__v){__v&=__v-1;__n++;} __n&1; })");
+    add_builtin_func_macro("__builtin_parityl", "x",
+        "({ unsigned long __v=(unsigned long)(x); int __n=0; while(__v){__v&=__v-1;__n++;} __n&1; })");
+    add_builtin_func_macro("__builtin_parityll","x",
+        "({ unsigned long __v=(unsigned long)(x); int __n=0; while(__v){__v&=__v-1;__n++;} __n&1; })");
+    add_builtin_func_macro("__builtin_bswap16", "x",
+        "({ unsigned __v=(unsigned)(x); (unsigned short)(((__v>>8)&0xffu)|((__v<<8)&0xff00u)); })");
     add_builtin_func_macro("__builtin_bswap32", "x",
         "({ unsigned __v=(unsigned)(x); ((__v>>24)|((__v>>8)&0xff00u)|((__v<<8)&0xff0000u)|(__v<<24)); })");
     add_builtin_func_macro("__builtin_bswap64", "x",

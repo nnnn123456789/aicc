@@ -405,10 +405,13 @@ Token *tokenize(char *p) {
                 cur->ty = fty;
                 cur->fval = dval;
             } else {
+                // Use unsigned parsing so values with the high bit
+                // set (e.g. 0x8000000000000000ul) preserve their bit
+                // pattern when stored as a signed long.
                 char *end;
-                long val = strtol(scratch, &end, 0);
+                unsigned long val = strtoull(scratch, &end, 0);
                 cur = cur->next = new_token(TK_NUM, q, p);
-                cur->val = val;
+                cur->val = (long)val;
             }
             cur->at_bol = at_bol; at_bol = 0; cur->line_no = line_no;
             continue;

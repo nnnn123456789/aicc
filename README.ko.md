@@ -283,11 +283,15 @@ GCC/clang 의 `__builtin_*` 중 몇 개는 예약 매크로로 등록되어 있�
 
 비트 조작 및 유틸리티 빌트인 함수도 구문-식(statement-expression) 매크로로 제공되어
 어떤 라이브러리 없이도 올바른 결과를 낸다:
-`__builtin_popcount` / `__builtin_popcountl` (세트 비트 수),
-`__builtin_clz` / `__builtin_clzl` (선행 0 비트 수),
-`__builtin_ctz` / `__builtin_ctzl` (후행 0 비트 수),
-`__builtin_bswap32` / `__builtin_bswap64` (바이트 반전),
-그리고 `__builtin_abs` / `__builtin_labs` / `__builtin_llabs` (절댓값).
+`__builtin_popcount` / `__builtin_popcountl` / `__builtin_popcountll`
+(세트 비트 수), `__builtin_clz` / `__builtin_clzl` / `__builtin_clzll`
+(선행 0 비트 수), `__builtin_ctz` / `__builtin_ctzl` / `__builtin_ctzll`
+(후행 0 비트 수), `__builtin_ffs` / `__builtin_ffsl` / `__builtin_ffsll`
+(최하위 1 비트 위치, 1-based; 입력이 0 이면 0), `__builtin_parity` /
+`__builtin_parityl` / `__builtin_parityll` (popcount 의 패리티 비트),
+`__builtin_bswap16` / `__builtin_bswap32` / `__builtin_bswap64` (바이트
+반전), 그리고 `__builtin_abs` / `__builtin_labs` / `__builtin_llabs`
+(절댓값).
 
 커맨드라인의 `-D name[=val]` / `-U name` 은 전처리 시작 전에
 매크로 테이블에 올라간다 — cc/gcc 와 동일한 관행.

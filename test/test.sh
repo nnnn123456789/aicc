@@ -2263,6 +2263,20 @@ assert_raw 0  'static_assert(sizeof(int) == 4, "int is 4"); int main() { return 
 assert_raw 0  'static_assert(1+1 == 2); int main() { return 0; }'
 assert_raw 5  'int main() { int x = __builtin_choose_expr(sizeof(long) == 8, 5, "wrong"); return x; }'
 
+# Stage 131: more GCC builtins (bswap16, *ll, ffs*, parity*) + hex literal fix
+# 0x8000000000000000ul previously rounded to LONG_MAX in the tokenizer.
+assert_raw 1  'int main() { unsigned long m=0x8000000000000000ul; return (m>>63)==1; }'
+assert_raw 63 'int main() { return __builtin_clzll(1ul); }'
+assert_raw 63 'int main() { return __builtin_clzl(1ul); }'
+assert_raw 31 'int main() { return __builtin_clz(1u); }'
+assert_raw 3  'int main() { return __builtin_ctzll(8ul); }'
+assert_raw 3  'int main() { return __builtin_popcountll(7ul); }'
+assert_raw 4  'int main() { return __builtin_ffs(8); }'
+assert_raw 0  'int main() { return __builtin_ffs(0); }'
+assert_raw 1  'int main() { return __builtin_parity(7); }'
+assert_raw 0  'int main() { return __builtin_parity(15); }'
+assert_raw 18 'int main() { return (int)(__builtin_bswap16(0x1234) & 0xff); }'  # 0x12 = 18
+
 # --help prints help and exits 0.
 if out=$("$AICC" --help 2>&1) \
     && echo "$out" | grep -q "USAGE" \

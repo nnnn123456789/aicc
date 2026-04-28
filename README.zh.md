@@ -254,8 +254,12 @@ double)把宽值塞进寄存器,被调用方按声明的窄类型从寄存器里
 `__builtin_constant_p(x)` 与 `__builtin_types_compatible_p(a,b)`
 都恒返回 `0`(兼容探测落到可移植分支)、`__builtin_offsetof(T, m)`
 走经典的空指针技巧。另提供一组位计数与工具内建宏:`__builtin_popcount` /
-`__builtin_popcountl`(计置位数)、`__builtin_clz` / `__builtin_clzl`
-(前导零)、`__builtin_ctz` / `__builtin_ctzl`(尾随零)、
+`__builtin_popcountl` / `__builtin_popcountll`(计置位数)、
+`__builtin_clz` / `__builtin_clzl` / `__builtin_clzll`(前导零)、
+`__builtin_ctz` / `__builtin_ctzl` / `__builtin_ctzll`(尾随零)、
+`__builtin_ffs` / `__builtin_ffsl` / `__builtin_ffsll`(最低位 1 的
+位置,1-based;输入为 0 时返回 0)、`__builtin_parity` / `__builtin_parityl`
+/ `__builtin_parityll`(置位数的奇偶位)、`__builtin_bswap16` /
 `__builtin_bswap32` / `__builtin_bswap64`(字节反转)、
 `__builtin_abs` / `__builtin_labs` / `__builtin_llabs`(绝对值)。
 C23 的 `nullptr` 同样是预定义宏,展开成

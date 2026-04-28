@@ -306,11 +306,15 @@ and `__builtin_types_compatible_p(a, b)` both always return `0`
 `__builtin_offsetof(T, m)` uses the classic null-pointer trick.
 Bit-counting and utility builtins are also provided via statement-expression
 macros so they produce correct results without linking to any library:
-`__builtin_popcount` / `__builtin_popcountl` (count set bits),
-`__builtin_clz` / `__builtin_clzl` (leading zeros),
-`__builtin_ctz` / `__builtin_ctzl` (trailing zeros),
-`__builtin_bswap32` / `__builtin_bswap64` (byte reversal),
-and `__builtin_abs` / `__builtin_labs` / `__builtin_llabs` (absolute value).
+`__builtin_popcount` / `__builtin_popcountl` / `__builtin_popcountll`
+(count set bits), `__builtin_clz` / `__builtin_clzl` / `__builtin_clzll`
+(leading zeros), `__builtin_ctz` / `__builtin_ctzl` / `__builtin_ctzll`
+(trailing zeros), `__builtin_ffs` / `__builtin_ffsl` / `__builtin_ffsll`
+(position of least-significant 1, 1-based; 0 if input is 0),
+`__builtin_parity` / `__builtin_parityl` / `__builtin_parityll`
+(low bit of popcount), `__builtin_bswap16` / `__builtin_bswap32` /
+`__builtin_bswap64` (byte reversal), and `__builtin_abs` /
+`__builtin_labs` / `__builtin_llabs` (absolute value).
 C23 `nullptr` is likewise a predefined macro expanding to
 `((void*)0)`, and `<stddef.h>` provides `nullptr_t` as a typedef
 for `void *`.
