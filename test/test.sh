@@ -2277,6 +2277,11 @@ assert_raw 1  'int main() { return __builtin_parity(7); }'
 assert_raw 0  'int main() { return __builtin_parity(15); }'
 assert_raw 18 'int main() { return (int)(__builtin_bswap16(0x1234) & 0xff); }'  # 0x12 = 18
 
+# Stage 132: __thread and thread_local keyword aliases (treated as static).
+assert_raw 5 '__thread int x = 5; int main() { return x; }'
+assert_raw 7 'thread_local int x = 7; int main() { return x; }'
+assert_raw 12 '__thread int a = 5; thread_local int b = 7; int main() { return a + b; }'
+
 # --help prints help and exits 0.
 if out=$("$AICC" --help 2>&1) \
     && echo "$out" | grep -q "USAGE" \

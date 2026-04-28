@@ -727,6 +727,7 @@ static int is_typename(Token *tok) {
         equal(tok, "__restrict") || equal(tok, "__inline__") ||
         equal(tok, "__inline") || equal(tok, "__extension__") ||
         equal(tok, "_Noreturn") || equal(tok, "_Thread_local") ||
+        equal(tok, "__thread") || equal(tok, "thread_local") ||
         equal(tok, "_Alignas") || equal(tok, "typeof") ||
         equal(tok, "__typeof__") || equal(tok, "_Atomic") ||
         equal(tok, "auto") || equal(tok, "__auto_type") ||
@@ -797,7 +798,8 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
             equal(tok, "__restrict__")|| equal(tok, "__restrict")  ||
             equal(tok, "__inline__")  || equal(tok, "__inline")   ||
             equal(tok, "__extension__") ||
-            equal(tok, "_Noreturn")   || equal(tok, "_Thread_local")) {
+            equal(tok, "_Noreturn")   || equal(tok, "_Thread_local") ||
+            equal(tok, "__thread")    || equal(tok, "thread_local")) {
             tok = tok->next;
             continue;
         }
