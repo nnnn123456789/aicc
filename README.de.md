@@ -193,9 +193,12 @@ Attributspezifizierer werden in beiden Formen akzeptiert — GCCs
 Stellen, wo Fremd-Header oder moderner C23-Code sie platzieren (vor
 einem Declarator, zwischen `struct`/`union` und Tag, nach einem
 Declarator, und an Statement-Position für z. B. `[[fallthrough]];`).
-aicc parst die Syntax großzügig und verwirft sie danach. Am
-generierten Code ändert sich nichts, aber attributreiche Drittcode
-scheitert nicht mehr beim Parsen.
+Die meisten Attribute werden geparst und verworfen, zwei sind aber
+auf Struct-Typen wirksam: `packed` (und `__packed__`) entfernt das
+Padding zwischen Mitgliedern und erzwingt Struct-Alignment 1;
+`aligned(N)` (und `__aligned__(N)`) hebt das Alignment — und damit
+auch `sizeof` — auf mindestens N. Beide Positionen (vor dem Tag
+und nach `}`) werden erkannt.
 
 ### Funktionen
 

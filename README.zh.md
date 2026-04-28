@@ -167,8 +167,11 @@ then, else)` 类似,但根据编译期整数条件选择;未被选中的分支�
 属性说明符同时支持两种风格:GCC 的 `__attribute__((...))` 与
 C23 / C++11 的 `[[name(...)]]`。在厂商头与现代 C23 代码常放置的
 位置都被识别(declarator 之前、`struct`/`union` 关键字和 tag 之间、
-declarator 之后,以及语句位置比如 `[[fallthrough]];`),识别之后
-直接丢弃。生成代码不受影响,但写满属性的第三方代码仍然能解析。
+declarator 之后,以及语句位置比如 `[[fallthrough]];`)。多数属性识别
+后直接丢弃,但 struct 上的两种属性会真正生效:`packed` /
+`__packed__` 取消成员之间的 padding 并把 struct 对齐设为 1;
+`aligned(N)` / `__aligned__(N)` 把 struct 的对齐(以及 `sizeof`)
+抬到至少 N。两种位置(tag 之前、`}` 之后)都能识别。
 
 ### 函数
 

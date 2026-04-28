@@ -2282,6 +2282,15 @@ assert_raw 5 '__thread int x = 5; int main() { return x; }'
 assert_raw 7 'thread_local int x = 7; int main() { return x; }'
 assert_raw 12 '__thread int a = 5; thread_local int b = 7; int main() { return a + b; }'
 
+# Stage 133: __attribute__((packed)) and __attribute__((aligned(N))) on structs.
+assert_raw 12 'struct A { char a; int b; char c; }; int main() { return (int)sizeof(struct A); }'
+assert_raw 6  'struct __attribute__((packed)) A { char a; int b; char c; }; int main() { return (int)sizeof(struct A); }'
+assert_raw 6  'struct A { char a; int b; char c; } __attribute__((packed)); int main() { return (int)sizeof(struct A); }'
+assert_raw 1  'struct __attribute__((packed)) A { char a; int b; char c; }; int main() { return _Alignof(struct A); }'
+assert_raw 16 'struct __attribute__((aligned(16))) A { char a; }; int main() { return (int)sizeof(struct A); }'
+assert_raw 16 'struct A { char a; } __attribute__((aligned(16))); int main() { return _Alignof(struct A); }'
+assert_raw 18 'struct __attribute__((packed)) S { char a; int b; char c; }; int main() { struct S s; s.a=1; s.b=12; s.c=5; return s.a+s.b+s.c; }'
+
 # --help prints help and exits 0.
 if out=$("$AICC" --help 2>&1) \
     && echo "$out" | grep -q "USAGE" \

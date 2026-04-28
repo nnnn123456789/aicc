@@ -192,10 +192,15 @@ Attribute specifiers are accepted in both the GCC
 `__attribute__((...))` and the C23 / C++11 `[[name(...)]]` forms,
 wherever vendor headers or modern C23 code place them (before a
 declarator, between `struct`/`union` and the tag, after a declarator,
-or at statement position for things like `[[fallthrough]];`). aicc
-parses the syntax permissively and throws it away: nothing
-observable changes in the generated code, but third-party code that
-sprinkles attributes still compiles.
+or at statement position for things like `[[fallthrough]];`). Most
+attributes are syntactically consumed and otherwise ignored, but
+two are honoured for struct types: `packed` (and `__packed__`)
+removes inter-member padding and forces the struct's alignment to 1,
+and `aligned(N)` (and `__aligned__(N)`) raises the struct's
+alignment — and therefore its `sizeof` — to at least N. Both forms
+are recognised pre-tag and post-brace, e.g.
+`struct __attribute__((packed)) S { ... }` and
+`struct S { ... } __attribute__((packed))`.
 
 ### Functions
 

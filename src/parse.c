@@ -484,32 +484,77 @@ static int is_attribute_start(Token *tok) {
     return 0;
 }
 
-static Token *skip_attribute(Token *tok) {
+// Aggregate attribute info caller cares about. Pass NULL when caller
+// just wants the syntactic form consumed.
+typedef struct {
+    int is_packed;     // saw `packed` or `__packed__`
+    int aligned;       // requested alignment from `aligned(N)`, 0 if none
+} AttrInfo;
+
+// Recognize `packed` / `__packed__` and `aligned(N)` / `__aligned__(N)`
+// inside an attribute argument list and accumulate them into `out`.
+// The walker doesn't validate other names — it skips over them.
+static void scan_attr_args(Token *tok, Token *end, AttrInfo *out) {
+    while (tok && tok != end && tok->kind != TK_EOF) {
+        if (equal(tok, "packed") || equal(tok, "__packed__")) {
+            if (out) out->is_packed = 1;
+            tok = tok->next;
+            continue;
+        }
+        if ((equal(tok, "aligned") || equal(tok, "__aligned__")) &&
+            equal(tok->next, "(")) {
+            Token *p = tok->next->next;  // first token after '('
+            // best-effort: read a single integer constant
+            if (p->kind == TK_NUM) {
+                if (out && p->val > out->aligned) out->aligned = (int)p->val;
+                p = p->next;
+            }
+            // walk to matching ')'
+            int depth = 1;
+            while (p->kind != TK_EOF && depth > 0) {
+                if (equal(p, "(")) depth++;
+                else if (equal(p, ")")) { depth--; if (!depth) { p = p->next; break; } }
+                p = p->next;
+            }
+            tok = p;
+            continue;
+        }
+        tok = tok->next;
+    }
+}
+
+static Token *skip_attribute_into(Token *tok, AttrInfo *out) {
     while (is_attribute_start(tok)) {
         if (equal(tok, "[")) {
-            // C23 [[...]] form. Skip until matching ]].
-            tok = tok->next->next;
+            // C23 [[...]] form. Scan until matching ]].
+            Token *start = tok->next->next;
+            tok = start;
             while (tok->kind != TK_EOF) {
-                if (equal(tok, "]") && equal(tok->next, "]")) {
-                    tok = tok->next->next;
-                    break;
-                }
+                if (equal(tok, "]") && equal(tok->next, "]")) break;
                 tok = tok->next;
             }
+            scan_attr_args(start, tok, out);
+            if (equal(tok, "]") && equal(tok->next, "]")) tok = tok->next->next;
             continue;
         }
         tok = skip(tok->next, "(");
         tok = skip(tok, "(");
+        Token *start = tok;
         int depth = 1;
         while (depth > 0 && tok->kind != TK_EOF) {
             if (equal(tok, "(")) depth++;
             else if (equal(tok, ")")) { depth--; if (!depth) break; }
             tok = tok->next;
         }
+        scan_attr_args(start, tok, out);
         tok = skip(tok, ")");
         tok = skip(tok, ")");
     }
     return tok;
+}
+
+static Token *skip_attribute(Token *tok) {
+    return skip_attribute_into(tok, NULL);
 }
 static Type *typename(Token **rest, Token *tok);
 static Type *type_suffix(Token **rest, Token *tok, Type *ty);
@@ -1006,15 +1051,17 @@ static void struct_members(Token **rest, Token *tok, Type *ty) {
     int bit_cursor = 0;   // bits consumed in the current packing unit
     int word_size = 0;    // sizeof() of the in-flight packing unit
     ty->align = 1;
+    int packed = ty->is_packed;
     for (Member *m = head.next; m; m = m->next) {
         if (ty->is_union) {
             m->offset = 0;
             if (m->is_bitfield) m->bit_offset = 0;
             int s = m->ty->size;
             if (ty->size < s) ty->size = s;
-            if (ty->align < m->ty->align) ty->align = m->ty->align;
+            if (!packed && ty->align < m->ty->align) ty->align = m->ty->align;
             continue;
         }
+        int memb_align = packed ? 1 : m->ty->align;
         if (m->is_bitfield) {
             int unit = m->ty->size;
             int unit_bits = unit * 8;
@@ -1031,11 +1078,11 @@ static void struct_members(Token **rest, Token *tok, Type *ty) {
                     bit_cursor = 0;
                     word_size = 0;
                 }
-                if (ty->align < m->ty->align) ty->align = m->ty->align;
+                if (!packed && ty->align < m->ty->align) ty->align = m->ty->align;
                 continue;
             }
             if (bit_cursor == 0) {
-                offset = align_to(offset, m->ty->align);
+                offset = align_to(offset, memb_align);
                 word_size = unit;
             }
             m->offset = offset;
@@ -1047,11 +1094,11 @@ static void struct_members(Token **rest, Token *tok, Type *ty) {
                 bit_cursor = 0;
                 word_size = 0;
             }
-            offset = align_to(offset, m->ty->align);
+            offset = align_to(offset, memb_align);
             m->offset = offset;
             offset += m->ty->size;
         }
-        if (ty->align < m->ty->align) ty->align = m->ty->align;
+        if (!packed && ty->align < m->ty->align) ty->align = m->ty->align;
     }
     if (!ty->is_union) {
         if (bit_cursor > 0) offset += word_size;
@@ -1063,10 +1110,13 @@ static void struct_members(Token **rest, Token *tok, Type *ty) {
 
 // struct-or-union-decl = ident? ("{" struct-members)?
 static Type *struct_union_decl(Token **rest, Token *tok, int is_union) {
-    // `struct __attribute__((packed)) S { ... };` — attribute sits
-    // between the keyword and the tag. We're called already past the
-    // keyword; tolerate the attribute here.
-    tok = skip_attribute(tok);
+    // Attributes can sit before the tag (`struct __attribute__((packed))
+    // S { ... }`) and after the closing brace
+    // (`struct S { ... } __attribute__((packed))`). Capture both into
+    // a single AttrInfo so the layout pass can honour `packed` /
+    // `aligned(N)`.
+    AttrInfo attr = {0};
+    tok = skip_attribute_into(tok, &attr);
 
     Token *tag = NULL;
     if (tok->kind == TK_IDENT) {
@@ -1094,7 +1144,27 @@ static Type *struct_union_decl(Token **rest, Token *tok, int is_union) {
         ty->is_union = is_union;
         if (tag) push_tag_scope(tag, ty);
     }
-    struct_members(rest, skip(tok, "{"), ty);
+    // Peek at the trailing attribute (after `}`) before laying out, so
+    // `struct S { ... } __attribute__((packed))` packs correctly without
+    // a redundant re-layout pass.
+    Token *body_start = skip(tok, "{");
+    Token *body_end = body_start;
+    int depth = 1;
+    while (body_end->kind != TK_EOF && depth) {
+        if (equal(body_end, "{")) depth++;
+        else if (equal(body_end, "}")) { depth--; if (!depth) break; }
+        body_end = body_end->next;
+    }
+    AttrInfo trailing = {0};
+    if (equal(body_end, "}")) skip_attribute_into(body_end->next, &trailing);
+    if (attr.is_packed || trailing.is_packed) ty->is_packed = 1;
+    struct_members(rest, body_start, ty);
+    *rest = skip_attribute_into(*rest, NULL);
+    int requested = attr.aligned > trailing.aligned ? attr.aligned : trailing.aligned;
+    if (requested > ty->align) {
+        ty->align = requested;
+        ty->size = align_to(ty->size, ty->align);
+    }
     return ty;
 }
 

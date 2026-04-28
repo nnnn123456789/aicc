@@ -198,9 +198,13 @@ Los especificadores de atributos se aceptan en ambas formas —
 C++11 — en todas las posiciones donde los headers de terceros o
 el código C23 moderno los colocan (antes de un declarador, entre
 `struct`/`union` y la etiqueta, tras un declarador, o en posición
-de sentencia para cosas como `[[fallthrough]];`). aicc analiza la
-sintaxis permisivamente y la descarta: el código generado no cambia,
-pero el código ajeno lleno de atributos sigue compilando.
+de sentencia para cosas como `[[fallthrough]];`). La mayoría se
+analizan y descartan, pero dos sí se honran sobre tipos struct:
+`packed` (y `__packed__`) elimina el padding entre miembros y
+fuerza el alineamiento del struct a 1; `aligned(N)` (y
+`__aligned__(N)`) eleva el alineamiento — y por tanto el `sizeof` —
+a al menos N. Ambas posiciones (antes de la etiqueta y después de
+`}`) se reconocen.
 
 ### Funciones
 

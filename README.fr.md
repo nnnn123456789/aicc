@@ -196,9 +196,12 @@ Les spécificateurs d'attributs sont acceptés dans les deux formes,
 à tous les emplacements où les en-têtes tiers ou le code C23 moderne
 les placent (avant un déclarateur, entre `struct`/`union` et
 l'étiquette, après un déclarateur, ou en position d'instruction
-pour `[[fallthrough]];`). aicc analyse la syntaxe puis la jette :
-rien ne change dans le code généré, mais le code externe truffé
-d'attributs passe désormais l'analyse.
+pour `[[fallthrough]];`). La plupart des attributs sont consommés
+puis ignorés, mais deux sont honorés sur les types struct : `packed`
+(et `__packed__`) supprime le padding entre membres et force
+l'alignement du struct à 1 ; `aligned(N)` (et `__aligned__(N)`)
+relève l'alignement — et donc le `sizeof` — à au moins N. Les deux
+positions (avant l'étiquette et après `}`) sont reconnues.
 
 ### Fonctions
 

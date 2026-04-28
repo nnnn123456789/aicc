@@ -283,6 +283,7 @@ struct Type {
 
     // TY_STRUCT
     int is_union;      // 1 iff declared with `union` (all members at offset 0)
+    int is_packed;     // 1 iff `__attribute__((packed))` — no member padding
     Member *members;
 
     // TY_FUNC
