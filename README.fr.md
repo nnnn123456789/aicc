@@ -203,6 +203,16 @@ l'alignement du struct à 1 ; `aligned(N)` (et `__aligned__(N)`)
 relève l'alignement — et donc le `sizeof` — à au moins N. Les deux
 positions (avant l'étiquette et après `}`) sont reconnues.
 
+`_Alignas(N)` (équivalent à `__attribute__((aligned(N)))`) sur une
+déclaration de variable relève l'alignement de stockage de cette
+variable : les globales obtiennent un `.p2align` plus fort et les
+locales sont placées à un offset de pile arrondi à N. `#pragma pack(N)`,
+`#pragma pack(push, N)`, `#pragma pack(pop)` et `#pragma pack()`
+plafonnent l'alignement des membres pour toute définition de struct
+qui suit, à la position où le pragma apparaît ; le préprocesseur
+injecte un marqueur dans le flot de tokens pour que chaque struct
+récupère la valeur de pack active à sa position source.
+
 ### Fonctions
 
 Définitions, prototypes (`int f(int, int);`) et appels récursifs.

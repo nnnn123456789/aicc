@@ -1343,9 +1343,9 @@ Token *preprocess(Token *tok) {
             }
 
             if (equal(directive, "pragma")) {
-                // `#pragma once` marks the containing file so it
-                // only expands once per translation unit. Everything
-                // else is still accepted and ignored.
+                // `#pragma once` — file-scoped include guard.
+                // `#pragma pack(N)` / `pack(push,N)` / `pack(pop)`
+                // — affects struct member alignment going forward.
                 Token *a = directive->next;
                 if (a && a->kind == TK_IDENT &&
                     a->len == 4 && !memcmp(a->loc, "once", 4) &&
@@ -1353,6 +1353,43 @@ Token *preprocess(Token *tok) {
                     if (pragma_once_count < MAX_PRAGMA_ONCE)
                         pragma_once_paths[pragma_once_count++] =
                             strdup(tok->file);
+                } else if (a && a->kind == TK_IDENT &&
+                           a->len == 4 && !memcmp(a->loc, "pack", 4)) {
+                    // Emit a synthetic TK_PRAGMA_PACK token in stream
+                    // order so the parser can apply pack settings at
+                    // each struct definition's actual position.
+                    static int pp_stack[64];
+                    static int pp_depth;
+                    static int pp_current;
+                    Token *p = a->next;
+                    int new_pack = pp_current;
+                    if (equal(p, "(")) {
+                        Token *q = p->next;
+                        if (equal(q, ")")) {
+                            new_pack = 0;
+                        } else if (q->kind == TK_IDENT &&
+                                   q->len == 4 && !memcmp(q->loc, "push", 4)) {
+                            if (pp_depth < 64) pp_stack[pp_depth++] = pp_current;
+                            Token *r = q->next;
+                            if (equal(r, ",") && r->next && r->next->kind == TK_NUM)
+                                new_pack = (int)r->next->val;
+                        } else if (q->kind == TK_IDENT &&
+                                   q->len == 3 && !memcmp(q->loc, "pop", 3)) {
+                            if (pp_depth > 0) new_pack = pp_stack[--pp_depth];
+                            else              new_pack = 0;
+                        } else if (q->kind == TK_NUM) {
+                            new_pack = (int)q->val;
+                        }
+                    }
+                    pp_current = new_pack;
+                    Token *m = calloc(1, sizeof(Token));
+                    m->kind = TK_PRAGMA_PACK;
+                    m->val = new_pack;
+                    m->loc = directive->loc;
+                    m->len = 0;
+                    m->file = directive->file;
+                    m->line_no = directive->line_no;
+                    cur = cur->next = m;
                 }
                 tok = skip_to_next_line(directive->next);
                 continue;

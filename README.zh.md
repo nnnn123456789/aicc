@@ -173,6 +173,13 @@ declarator 之后,以及语句位置比如 `[[fallthrough]];`)。多数属性识
 `aligned(N)` / `__aligned__(N)` 把 struct 的对齐(以及 `sizeof`)
 抬到至少 N。两种位置(tag 之前、`}` 之后)都能识别。
 
+变量声明上的 `_Alignas(N)`(等价于 `__attribute__((aligned(N)))`)
+会真正抬高该变量的存储对齐:全局变量得到更强的 `.p2align`,局部变量
+的栈偏移按 N 向上对齐。`#pragma pack(N)`、`#pragma pack(push, N)`、
+`#pragma pack(pop)` 和 `#pragma pack()` 在其后定义的 struct 上充当
+按位置生效的成员对齐上限——预处理器把一个同步位置标记注入 token 流,
+让每个 struct 拿到其源代码位置上当时生效的 pack 值。
+
 ### 函数
 
 支持定义、原型声明(`int f(int, int);`)和递归调用。前 8 个参数按

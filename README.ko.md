@@ -185,6 +185,15 @@ f(&(struct Point){5, 7});            // 복합 리터럴의 주소
 (와 `__aligned__(N)`) 은 정렬 — 따라서 `sizeof` — 을 최소 N
 까지 끌어올린다. 두 위치 (태그 앞, `}` 뒤) 모두 인식된다.
 
+변수 선언에 붙은 `_Alignas(N)` (`__attribute__((aligned(N)))` 과 동등)
+은 그 변수의 저장 정렬을 실제로 끌어올린다: 전역은 더 강한
+`.p2align` 을 받고, 지역은 N 으로 올림된 스택 오프셋에 배치된다.
+`#pragma pack(N)`, `#pragma pack(push, N)`, `#pragma pack(pop)`,
+`#pragma pack()` 은 이후 등장하는 struct 정의에 대해 멤버 정렬
+상한을 위치 의존적으로 적용한다. 전처리기가 토큰 스트림에 동기
+마커를 삽입해, 각 struct 는 그 소스 위치에서 활성화된 pack 값을
+가져간다.
+
 ### 함수
 
 정의, 프로토타입 선언(`int f(int, int);`), 재귀 호출 지원. 처음

@@ -2291,6 +2291,23 @@ assert_raw 16 'struct __attribute__((aligned(16))) A { char a; }; int main() { r
 assert_raw 16 'struct A { char a; } __attribute__((aligned(16))); int main() { return _Alignof(struct A); }'
 assert_raw 18 'struct __attribute__((packed)) S { char a; int b; char c; }; int main() { struct S s; s.a=1; s.b=12; s.c=5; return s.a+s.b+s.c; }'
 
+# Stage 134: _Alignas(N) on variables and #pragma pack
+assert_raw 0 '_Alignas(64) int g; int main() { return (int)((long)&g % 64); }'
+assert_raw 0 '__attribute__((aligned(32))) int g; int main() { return (int)((long)&g % 32); }'
+assert_raw 0 'int main() { _Alignas(16) char buf[5]; return (int)((long)buf % 16); }'
+assert_raw 5 '
+#pragma pack(1)
+struct S { char a; int b; };
+int main() { return (int)sizeof(struct S); }
+'
+assert_raw 13 '
+#pragma pack(push,1)
+struct A { char a; int b; };
+#pragma pack(pop)
+struct B { char a; int b; };
+int main() { return (int)sizeof(struct A) + (int)sizeof(struct B); }  /* 5+8 */
+'
+
 # --help prints help and exits 0.
 if out=$("$AICC" --help 2>&1) \
     && echo "$out" | grep -q "USAGE" \

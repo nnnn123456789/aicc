@@ -202,6 +202,16 @@ are recognised pre-tag and post-brace, e.g.
 `struct __attribute__((packed)) S { ... }` and
 `struct S { ... } __attribute__((packed))`.
 
+`_Alignas(N)` (and the equivalent `__attribute__((aligned(N)))`) on
+an individual variable declaration raises that variable's storage
+alignment: globals get a stronger `.p2align` directive and locals are
+laid out at a stack offset rounded up to N. `#pragma pack(N)`,
+`#pragma pack(push, N)`, `#pragma pack(pop)`, and `#pragma pack()`
+work as a position-indexed cap on member alignment for any struct
+definition that follows; the preprocessor emits a synthetic position
+marker into the token stream so each struct picks up the pack value
+that was active at its source position.
+
 ### Functions
 
 Definitions, prototypes (`int f(int, int);`), and recursive calls.

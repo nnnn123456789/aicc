@@ -19,6 +19,8 @@ typedef enum {
     TK_KEYWORD,
     TK_NUM,
     TK_STR,
+    TK_PRAGMA_PACK,  // synthetic: marks a `#pragma pack(N)` boundary;
+                      // `val` carries the new pack value (0 = reset)
     TK_EOF,
 } TokenKind;
 
@@ -55,6 +57,11 @@ void warn_tok(Token *tok, char *fmt, ...);
 extern int parse_in_recovery;
 extern jmp_buf parse_err_jmp;
 extern int parse_error_count;
+
+// Current `#pragma pack(N)` value, 0 if not in effect. Set by the
+// preprocessor and consulted by struct layout in parse.c — limits
+// each member's effective alignment to min(member-align, pack).
+extern int current_pack_align;
 
 // Warning flags. Configured by main.c via -W… command-line flags and
 // consulted throughout parse / codegen when deciding whether to emit

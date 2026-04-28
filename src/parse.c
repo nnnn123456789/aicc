@@ -6,6 +6,10 @@ static char *current_func_name;   // for C99 __func__ inside a body
 // Globals accumulated across the whole translation unit.
 static Obj *globals;
 
+// Current `#pragma pack(N)` value (0 = no override). Driven by the
+// preprocessor; see struct_members() for how it caps member alignment.
+int current_pack_align;
+
 // Lexical scope stack mapping source-level names to Obj*. Entries push
 // onto the front; a function records the scope top on entry and pops
 // back to it on exit so locals stop being visible outside the body.
@@ -432,6 +436,8 @@ typedef struct VarAttr {
     int is_typedef;
     int is_static;
     int is_extern;
+    int align;       // requested alignment from `_Alignas(N)` /
+                      // `__attribute__((aligned(N)))`, 0 if none
 } VarAttr;
 
 static Node *declaration(Token **rest, Token *tok);
@@ -790,6 +796,11 @@ static Node *compound_stmt(Token **rest, Token *tok) {
     Node head = {0};
     Node *cur = &head;
     while (!equal(tok, "}")) {
+        if (tok->kind == TK_PRAGMA_PACK) {
+            current_pack_align = (int)tok->val;
+            tok = tok->next;
+            continue;
+        }
         if (consume_static_assert(&tok, tok)) continue;
         // C23 / GCC statement-position attributes: swallow then
         // re-dispatch on whatever follows.
@@ -862,15 +873,23 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
         }
         if (equal(tok, "_Alignas")) {
             tok = skip(tok->next, "(");
-            // Either a type-name or a constant integer expression;
-            // either way we ignore the requested alignment.
-            if (is_typename(tok)) typename(&tok, tok);
-            else                  (void)conditional(&tok, tok);
+            // Either a type-name (use its alignof) or a constant
+            // integer expression. Capture into VarAttr if provided.
+            int n = 0;
+            if (is_typename(tok)) {
+                Type *t = typename(&tok, tok);
+                if (t) n = t->align;
+            } else {
+                n = (int)eval(conditional(&tok, tok));
+            }
             tok = skip(tok, ")");
+            if (attr && n > attr->align) attr->align = n;
             continue;
         }
         if (is_attribute_start(tok)) {
-            tok = skip_attribute(tok);
+            AttrInfo ai = {0};
+            tok = skip_attribute_into(tok, &ai);
+            if (attr && ai.aligned > attr->align) attr->align = ai.aligned;
             continue;
         }
         break;
@@ -1052,6 +1071,7 @@ static void struct_members(Token **rest, Token *tok, Type *ty) {
     int word_size = 0;    // sizeof() of the in-flight packing unit
     ty->align = 1;
     int packed = ty->is_packed;
+    int pack = current_pack_align;  // 0 = no cap
     for (Member *m = head.next; m; m = m->next) {
         if (ty->is_union) {
             m->offset = 0;
@@ -1062,6 +1082,7 @@ static void struct_members(Token **rest, Token *tok, Type *ty) {
             continue;
         }
         int memb_align = packed ? 1 : m->ty->align;
+        if (pack && memb_align > pack) memb_align = pack;
         if (m->is_bitfield) {
             int unit = m->ty->size;
             int unit_bits = unit * 8;
@@ -1098,7 +1119,11 @@ static void struct_members(Token **rest, Token *tok, Type *ty) {
             m->offset = offset;
             offset += m->ty->size;
         }
-        if (!packed && ty->align < m->ty->align) ty->align = m->ty->align;
+        if (!packed) {
+            int eff = m->ty->align;
+            if (pack && eff > pack) eff = pack;
+            if (ty->align < eff) ty->align = eff;
+        }
     }
     if (!ty->is_union) {
         if (bit_cursor > 0) offset += word_size;
@@ -1413,6 +1438,15 @@ static Node *declaration(Token **rest, Token *tok) {
         if (i++ > 0) tok = skip(tok, ",");
 
         Type *ty = declarator(&tok, tok, basety);
+        // Clone the type and bump alignment if `_Alignas(N)` /
+        // `__attribute__((aligned(N)))` was on this declaration.
+        if (attr.align > ty->align) {
+            Type *cloned = calloc(1, sizeof(Type));
+            *cloned = *ty;
+            cloned->align = attr.align;
+            cloned->size = align_to(cloned->size, attr.align);
+            ty = cloned;
+        }
 
         if (attr.is_typedef) {
             push_typedef(get_ident(ty->name), ty);
@@ -2810,6 +2844,13 @@ static Token *global_variable(Token *tok, Type *basety, VarAttr *attr) {
         first = 0;
 
         Type *ty = declarator(&tok, tok, basety);
+        if (attr->align > ty->align) {
+            Type *cloned = calloc(1, sizeof(Type));
+            *cloned = *ty;
+            cloned->align = attr->align;
+            cloned->size = align_to(cloned->size, attr->align);
+            ty = cloned;
+        }
         Obj *var = new_gvar(get_ident(ty->name), ty);
         var->is_static = attr->is_static;
         if (attr->is_extern) var->is_definition = 0;
@@ -2896,6 +2937,11 @@ Obj *parse(Token *tok) {
     parse_in_recovery = 1;
     parse_error_count = 0;
     while (tok->kind != TK_EOF) {
+        if (tok->kind == TK_PRAGMA_PACK) {
+            current_pack_align = (int)tok->val;
+            tok = tok->next;
+            continue;
+        }
         if (consume_static_assert(&tok, tok)) continue;
 
         // Install a recovery target. If any error_tok() in the

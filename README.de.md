@@ -200,6 +200,16 @@ Padding zwischen Mitgliedern und erzwingt Struct-Alignment 1;
 auch `sizeof` — auf mindestens N. Beide Positionen (vor dem Tag
 und nach `}`) werden erkannt.
 
+`_Alignas(N)` (entspricht `__attribute__((aligned(N)))`) auf einer
+Variablendeklaration hebt die Speicher-Ausrichtung dieser Variable
+an: Globale erhalten ein stärkeres `.p2align`, lokale Variablen
+liegen an einem auf N aufgerundeten Stack-Offset. `#pragma pack(N)`,
+`#pragma pack(push, N)`, `#pragma pack(pop)` und `#pragma pack()`
+deckeln das Member-Alignment für jede danach folgende Struct-
+Definition. Der Präprozessor injiziert einen synthetischen
+Positionsmarker in den Token-Strom, damit jede Struct den Pack-
+Wert übernimmt, der an ihrer Quellposition aktiv war.
+
 ### Funktionen
 
 Definitionen, Prototypen (`int f(int, int);`) und rekursive Aufrufe.

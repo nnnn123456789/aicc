@@ -206,6 +206,16 @@ fuerza el alineamiento del struct a 1; `aligned(N)` (y
 a al menos N. Ambas posiciones (antes de la etiqueta y después de
 `}`) se reconocen.
 
+`_Alignas(N)` (equivalente a `__attribute__((aligned(N)))`) sobre la
+declaración de una variable eleva la alineación de almacenamiento de
+esa variable: los globales reciben un `.p2align` más fuerte y los
+locales se colocan en un offset de pila redondeado a N.
+`#pragma pack(N)`, `#pragma pack(push, N)`, `#pragma pack(pop)` y
+`#pragma pack()` actúan como tope de alineación de miembros para las
+definiciones de struct que siguen; el preprocesador inyecta un
+marcador sintético en el flujo de tokens para que cada struct tome
+el valor de pack activo en su posición fuente.
+
 ### Funciones
 
 Definiciones, prototipos (`int f(int, int);`) y llamadas recursivas.
