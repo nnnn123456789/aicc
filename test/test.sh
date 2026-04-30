@@ -2308,6 +2308,11 @@ struct B { char a; int b; };
 int main() { return (int)sizeof(struct A) + (int)sizeof(struct B); }  /* 5+8 */
 '
 
+# Stage 135: K&R-style function declarations (already supported, regression tests).
+assert_raw 7  'int kr_add(a, b) int a; int b; { return a + b; } int main() { return kr_add(3, 4); }'
+assert_raw 17 'int kr_func(a, b) long a; int b; { return (int)a + b; } int main() { return kr_func(10L, 7); }'
+assert_raw 6  'int kr_p(a, b) char *a; int b; { return *a + b; } int main() { char buf[2]; buf[0]=1; buf[1]=0; return kr_p(buf, 5); }'
+
 # --help prints help and exits 0.
 if out=$("$AICC" --help 2>&1) \
     && echo "$out" | grep -q "USAGE" \
